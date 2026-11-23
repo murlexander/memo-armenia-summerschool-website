@@ -22,7 +22,7 @@ The menu's three words compose the title. Russian comes first; English and Armen
 docs/
   brief.md               What the Person in History team asked for, and open decisions
   architecture.md        Stack, routes, content model, publication gate, deploy
-  content-pipeline.md    Drive → private staging → approved content in this repo
+  content-pipeline.md    Drive to private staging to approved content in this repo
   collage-algorithm.md   Placement contract for the object field
   references/            Design references
   brand/                 Partner marks used in tooling

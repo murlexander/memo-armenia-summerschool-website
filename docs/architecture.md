@@ -4,7 +4,7 @@ Current technical decisions for the real-content site. The prototype-phase plan 
 
 ## Stack
 
-- **Astro, static output, TypeScript.** The site is a few page types plus ~40 project pages and a longread, so it needs real shareable URLs, content collections and a build-time image pipeline, not a client-side app.
+- **Astro, static output, TypeScript.** The site is a few page types plus about 40 project pages and a longread, so it needs real shareable URLs, content collections and a build-time image pipeline, not a client-side app.
 - **Astro markup and a small script for the object field.** The collage uses the seeded solver in `site/src/lib/collage-layout.ts` ([placement contract](collage-algorithm.md)). Astro renders the links, labels and images; the browser receives only the geometry needed to place them for its screen. Resizing, fresh visit seeds and Back restoration work without a client framework.
 - **MDX** for the longread, so it can place photos and YouTube embeds inline.
 - **One build path, one deploy.** GitHub Actions builds `site/` and deploys it to GitHub Pages, with Astro's `base` set to `/memo-armenia-summerschool-website/` until the project has its own domain. Until the cutover, the `gh-pages` branch serves the team alpha (first names only, never a participant's surname), deployed from the private repo's `tools/deploy-alpha.mjs`; at cutover, delete `prototype/` and the `gh-pages` branch.
@@ -13,7 +13,7 @@ Current technical decisions for the real-content site. The prototype-phase plan 
 
 1. Scaffold `site/`. Prove one real project with several objects, the FOUND catalogue and the longread before importing everything.
 2. Check the base path, direct reloads of every route, image paths, keyboard navigation and the browser Back button.
-3. Measure the collage with every real cut-out (up to ~100): mobile layout time, image payload, extreme aspect ratios, and scroll position on return.
+3. Measure the collage with every real cut-out, up to about 100: mobile layout time, image payload, extreme aspect ratios, and scroll position on return.
 4. Switch over in one step and remove the prototype's two build variants.
 
 Rename nothing in `prototype/` beforehand. The new site replaces it.
