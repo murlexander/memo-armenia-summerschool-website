@@ -2,6 +2,8 @@
 // Map of places, drawn as a static SVG from map.yaml and map-base.json (no tiles, no third-party requests).
 // mode="full": the whole village with numbered markers and a list of places. Each marker is an in-page link to its
 // row in the list (the row holds the project links); the script scrolls there smoothly and highlights the row.
+// The number that starts a row is a button that shows the place on the drawing. On phones the drawing stays at the
+// top of the screen while the list scrolls under it (global.css).
 // mode="project": a small «where is it» map around one project's places, leading to the full map; renders nothing
 // if it has none.
 import { getEntry } from 'astro:content';
@@ -143,9 +145,10 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
             <ol class="place-map-list">
               {group.places.map((place) => {
                 const name = nameOf(place);
+                // Out of the tab order: focusing the row's link shows the place just the same.
+                const key = <button type="button" class={`pm-key pm-${place.kind}`} data-locate tabindex="-1" aria-label={`${strings.showOnMap}: ${name ?? strings.placePending}`}>{place.number ?? ''}</button>;
                 const label = (
                   <>
-                    <span class={`pm-key pm-${place.kind}`} aria-hidden="true">{place.number ?? ''}</span>
                     <span class="pm-text">
                       <span class="pm-name">{name ?? <Pending text={strings.placePending} />}</span>
                       {place.links.length === 1 && !(name && place.links[0].title?.toLowerCase() === name.toLowerCase()) && <span class="pm-item-project">{place.links[0].title ?? <Pending text={ui.pendingTitle} />}</span>}
@@ -156,10 +159,11 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                   </>
                 );
                 if (place.links.length === 1) {
-                  return <li id={rowId(place.id)} data-place={place.id}><a class="pm-item" href={place.links[0].href}>{label}</a></li>;
+                  return <li id={rowId(place.id)} data-place={place.id}>{key}<a class="pm-item" href={place.links[0].href}>{label}</a></li>;
                 }
                 return (
                   <li id={rowId(place.id)} data-place={place.id}>
+                    {key}
                     <div class="pm-item">{label}</div>
                     {place.links.length > 1 && (
                       <ul class="pm-links">
@@ -204,7 +208,8 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
 
 <script>
   // Progressive enhancement: pointing at a marker or a list entry highlights both and shows the name by the marker;
-  // clicking a marker (or Enter on it) scrolls to its row and keeps both highlighted.
+  // clicking a marker (or Enter on it) scrolls to its row and keeps both highlighted; the number that starts a row
+  // does the reverse and shows its marker on the drawing.
   for (const root of document.querySelectorAll<HTMLElement>('[data-place-map]')) {
     const main = root.querySelector<HTMLElement>('.place-map-main');
     const figure = root.querySelector<HTMLElement>('.place-map-figure');
@@ -214,6 +219,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     // Wide screens keep the title and the drawing in view while the list scrolls: centre them vertically and size
     // the drawing to the screen below the title (CSS needs both heights).
     const measure = () => {
+      if (!main.offsetHeight) return; // phones: the title scrolls away and the drawing alone stays, sized in CSS
       root.style.setProperty('--map-half', `${main.offsetHeight / 2}px`);
       root.style.setProperty('--map-head', `${main.offsetHeight - figure.offsetHeight}px`);
     };
@@ -221,14 +227,18 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     const resized = new ResizeObserver(measure);
     resized.observe(main);
     resized.observe(figure);
-    // Where the drawing scrolls, start at its middle and let the keyboard scroll it too.
+    // Where the drawing swipes inside its frame (sideways, and on phones up and down too), start at its middle and
+    // let the keyboard move it too.
     const scroller = root.querySelector<HTMLElement>('.place-map-scroll');
-    if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+    const motion = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+    if (scroller && (scroller.scrollWidth > scroller.clientWidth || scroller.scrollHeight > scroller.clientHeight)) {
       // Centre on where most project markers are, rather than on the drawing.
       const dots = [...svg.querySelectorAll('.pm-project .pm-dot')].map((dot) => dot.getBoundingClientRect());
       const scrollerBox = scroller.getBoundingClientRect();
       const middle = dots.length ? dots.reduce((sum, dot) => sum + dot.left + dot.width / 2, 0) / dots.length - scrollerBox.left : scroller.scrollWidth / 2;
+      const centre = dots.length ? dots.reduce((sum, dot) => sum + dot.top + dot.height / 2, 0) / dots.length - scrollerBox.top : scroller.scrollHeight / 2;
       scroller.scrollLeft = middle - scroller.clientWidth / 2;
+      scroller.scrollTop = centre - scroller.clientHeight / 2;
       scroller.tabIndex = 0;
       scroller.setAttribute('role', 'region');
       scroller.setAttribute('aria-label', svg.getAttribute('aria-label') ?? '');
@@ -238,6 +248,22 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     let hovered: string | null = null;
     let selected: string | null = null;
     let current = '';
+    const dotOf = (id: string) => svg.querySelector(`.pm-marker[data-place="${id}"] .pm-dot`)?.getBoundingClientRect();
+    // The name sits by its marker, and goes with it while the drawing moves inside its frame; out of the frame it hides.
+    const placeTip = () => {
+      const id = hovered ?? selected;
+      const name = id ? rowOf(id)?.querySelector('.pm-name')?.textContent?.trim() : undefined;
+      const dot = id ? dotOf(id) : undefined;
+      const box = figure.getBoundingClientRect();
+      const x = dot ? dot.left + dot.width / 2 - box.left : -1;
+      const y = dot ? dot.top + dot.height / 2 - box.top : -1;
+      tip.hidden = !name || !dot || x < 0 || x > box.width || y < 0 || y > box.height;
+      if (tip.hidden) return;
+      tip.textContent = name!;
+      tip.style.left = `${x}px`;
+      tip.style.top = `${dot!.top - box.top}px`;
+      tip.dataset.side = x > box.width / 2 ? 'left' : 'right';
+    };
     const render = () => {
       const key = `${hovered} ${selected}`;
       if (key === current) return;
@@ -248,20 +274,27 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
         svg.querySelector(`.pm-marker[data-place="${id}"]`)?.setAttribute('data-active', '');
         rowOf(id)?.setAttribute('data-active', '');
       }
-      tip.hidden = true;
-      const id = hovered ?? selected;
-      if (!id) return;
-      const marker = svg.querySelector<SVGGraphicsElement>(`.pm-marker[data-place="${id}"]`);
-      const item = rowOf(id);
-      const name = item?.querySelector('.pm-name')?.textContent?.trim();
-      if (!marker || !name) return;
-      const dot = marker.querySelector<SVGGraphicsElement>('.pm-dot')!.getBoundingClientRect();
-      const box = figure.getBoundingClientRect();
-      tip.textContent = name;
-      tip.hidden = false;
-      tip.style.left = `${dot.left + dot.width / 2 - box.left}px`;
-      tip.style.top = `${dot.top - box.top}px`;
-      tip.dataset.side = dot.left + dot.width / 2 - box.left > box.width / 2 ? 'left' : 'right';
+      placeTip();
+    };
+    let moving = false;
+    scroller?.addEventListener('scroll', () => {
+      if (moving) return;
+      moving = true;
+      requestAnimationFrame(() => {
+        moving = false;
+        placeTip();
+      });
+    }, { passive: true });
+    // Where the drawing swipes inside its frame, move a marker that is outside it, or at its very edge, to its middle.
+    const bringIntoFrame = (id: string) => {
+      const dot = dotOf(id);
+      if (!scroller || !dot) return;
+      const frame = scroller.getBoundingClientRect();
+      const edge = 40;
+      const x = dot.left + dot.width / 2;
+      const y = dot.top + dot.height / 2;
+      if (x >= frame.left + edge && x <= frame.right - edge && y >= frame.top + edge && y <= frame.bottom - edge) return;
+      scroller.scrollTo({ left: scroller.scrollLeft + x - frame.left - frame.width / 2, top: scroller.scrollTop + y - frame.top - frame.height / 2, behavior: motion() });
     };
     const show = (id: string | null) => {
       hovered = id;
@@ -274,18 +307,28 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       if (!scrolling) show(placeOf(event.target));
     });
     root.addEventListener('pointerleave', () => show(null));
-    root.addEventListener('focusin', (event) => show(placeOf(event.target)));
+    root.addEventListener('focusin', (event) => {
+      const id = placeOf(event.target);
+      show(id);
+      // A row reached from the keyboard shows its marker even when the drawing was swiped away from it.
+      if (id && event.target instanceof Element && event.target.matches(':focus-visible') && event.target.closest('.place-map-list')) bringIntoFrame(id);
+    });
     root.addEventListener('focusout', () => show(null));
 
     // Bring a row into view: centred on the screen, but where the drawing stays in view (wide screens), only as
-    // far as keeps it fully in place.
+    // far as keeps it fully in place. Where the drawing stays at the top of the screen (phones), the row goes right
+    // under it: its scroll margin in CSS is the drawing's height.
     const reveal = (item: HTMLElement) => {
       const box = item.getBoundingClientRect();
       const margin = 16;
-      if (box.top >= margin && box.bottom <= innerHeight - margin) return;
+      const pinned = getComputedStyle(figure).position === 'sticky';
+      const covered = pinned ? Math.max(0, figure.getBoundingClientRect().bottom) : 0;
+      if (box.top >= covered + margin && box.bottom <= innerHeight - margin) return;
       let top = scrollY + box.top + box.height / 2 - innerHeight / 2;
       const style = getComputedStyle(main);
-      if (style.position === 'sticky') {
+      if (pinned) {
+        top = scrollY + box.top - (parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
+      } else if (style.position === 'sticky') {
         const layout = main.parentElement!.getBoundingClientRect();
         const stuck = parseFloat(style.top) || 0;
         top = Math.min(Math.max(top, scrollY + layout.top - stuck), scrollY + layout.bottom - stuck - main.offsetHeight);
@@ -296,8 +339,21 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       };
       addEventListener('scrollend', done, { once: true });
       setTimeout(done, 1500);
-      scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      scrollTo({ top, behavior: motion() });
     };
+    // The number that starts a row shows its place on the drawing: highlighted, inside the frame, and on the screen
+    // where the drawing doesn't stay in view by itself.
+    root.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest('[data-locate]') : null;
+      const id = placeOf(button);
+      if (!id) return;
+      selected = id;
+      hovered = null;
+      render();
+      const box = figure.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > innerHeight) figure.scrollIntoView({ block: 'nearest', behavior: motion() });
+      bringIntoFrame(id);
+    });
     // On a phone the dots are small and close together: a tap within 24px of a dot counts as a tap on the nearest
     // one, which makes every marker a 48px target and picks the right one where their hit areas overlap.
     const markers = [...svg.querySelectorAll<SVGElement>('.pm-marker')];

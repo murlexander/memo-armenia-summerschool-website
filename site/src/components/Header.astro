@@ -13,8 +13,10 @@ interface Props {
 const { site, lang, section, sectionIndex } = Astro.props;
 const ui = uiFor(lang);
 const current = (name: string) => (section === name ? (sectionIndex ? 'page' : 'true') : undefined);
+// LOST opens with the title as its poster. On every other page a phone gets the title on one line (global.css).
+const compact = !(section === 'lost' && sectionIndex);
 ---
-<header class="site-header">
+<header class="site-header" data-compact={compact ? 'true' : undefined}>
   <nav class="title-menu" aria-label={ui.sections}>
     <a href={href('', lang)} aria-current={current('lost')}>{site.menu.lost}</a>
     <span class="title-amp" aria-hidden="true">&amp;</span>

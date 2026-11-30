@@ -161,6 +161,8 @@ type MapStrings = {
   notes: string;
   where: string;
   allPlaces: string;
+  /** Label of the numbered button in a row of the list; the place's name follows it. */
+  showOnMap: string;
   /** Stand-in for a place name or note written only in Russian. */
   placePending: string;
   noProject: string;
@@ -176,6 +178,7 @@ export const mapStrings: Record<Lang, MapStrings> = {
     notes: 'Заметки о деревне',
     where: 'Где это',
     allPlaces: 'Все места на карте',
+    showOnMap: 'Показать на карте',
     placePending: 'Название места',
     noProject: 'Проект не определён',
     outside: { north: 'км к северу', south: 'км к югу', east: 'км к востоку', west: 'км к западу' },
@@ -187,6 +190,7 @@ export const mapStrings: Record<Lang, MapStrings> = {
     notes: 'Village notes',
     where: 'Where it is',
     allPlaces: 'All places on the map',
+    showOnMap: 'Show on the map',
     placePending: 'Place name coming',
     noProject: 'Project not identified',
     outside: { north: 'km north', south: 'km south', east: 'km east', west: 'km west' },
@@ -198,6 +202,7 @@ export const mapStrings: Record<Lang, MapStrings> = {
     notes: 'Նշումներ գյուղի մասին',
     where: 'Որտեղ է',
     allPlaces: 'Բոլոր վայրերը քարտեզի վրա',
+    showOnMap: 'Ցույց տալ քարտեզի վրա',
     placePending: 'Վայրի անվանումը պատրաստվում է',
     noProject: 'Նախագիծը որոշված չէ',
     outside: { north: 'կմ դեպի հյուսիս', south: 'կմ դեպի հարավ', east: 'կմ դեպի արևելք', west: 'կմ դեպի արևմուտք' },

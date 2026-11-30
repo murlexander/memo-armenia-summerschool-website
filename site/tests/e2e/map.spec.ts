@@ -86,3 +86,60 @@ test('a finger tap near a dot selects it; a mouse picks the marker under the poi
     await expect(row).not.toHaveAttribute('data-active', '');
   }
 });
+
+test('on a phone the map stays at the top of the screen while the list scrolls, and rows and markers find each other', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-360', 'only phones pin the map');
+  await page.goto(`${base}pokr-ayrum/`);
+  const map = page.locator('#map');
+  const figure = map.locator('.place-map-figure');
+  const frame = map.locator('.place-map-scroll');
+  const row = map.locator('.place-map-list > li').first();
+  const id = await row.getAttribute('data-place');
+  const marker = map.locator(`.pm-marker[data-place="${id}"]`);
+  const dot = () => marker.locator('.pm-dot').evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const around = element.closest('.place-map-scroll')!.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, left: around.left, right: around.right, top: around.top, bottom: around.bottom };
+  });
+
+  // The strip leaves more than half of the screen to the list.
+  const strip = (await figure.boundingBox())!;
+  expect(strip.height).toBeGreaterThanOrEqual(200);
+  expect(strip.height).toBeLessThanOrEqual(page.viewportSize()!.height / 2);
+
+  // The number that starts a row shows its marker, even after the drawing was swiped as far from it as it goes.
+  await row.scrollIntoViewIfNeeded();
+  const start = await dot();
+  await frame.evaluate((element, [x, y]) => {
+    const box = element.getBoundingClientRect();
+    element.scrollTo({ left: x < box.left + box.width / 2 ? element.scrollWidth : 0, top: y < box.top + box.height / 2 ? element.scrollHeight : 0, behavior: 'instant' });
+  }, [start.x, start.y]);
+  await row.locator('[data-locate]').tap();
+  await expect(marker).toHaveAttribute('data-active', '');
+  await expect(row).toHaveAttribute('data-active', '');
+  await expect.poll(async () => {
+    const at = await dot();
+    return at.x > at.left + 20 && at.x < at.right - 20 && at.y > at.top + 20 && at.y < at.bottom - 20;
+  }).toBe(true);
+
+  // Scrolled on, the drawing stays at the top and the first row goes under it.
+  const scrolled = await figure.evaluate((element) => {
+    const top = Math.min(scrollY + element.getBoundingClientRect().top + 160, document.documentElement.scrollHeight - innerHeight);
+    scrollTo({ top, behavior: 'instant' });
+    return scrollY > top - 161;
+  });
+  test.skip(!scrolled, 'the page is too short to scroll past the map');
+  await expect.poll(async () => (await figure.boundingBox())!.y).toBe(0);
+  expect((await row.boundingBox())!.y).toBeLessThan(strip.height);
+
+  // A tap on the marker brings its row back, right under the drawing. (Chromium snaps a real tap to a nearby
+  // target, so send the touch click directly, as above.)
+  const at = await dot();
+  await page.evaluate(([x, y]) => {
+    document.elementFromPoint(x, y)!.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1, pointerType: 'touch' }));
+  }, [at.x, at.y]);
+  await expect(row).toHaveAttribute('data-active', '');
+  await expect.poll(async () => (await row.boundingBox())!.y).toBeGreaterThanOrEqual(strip.height);
+  await expect(row).toBeInViewport({ ratio: 1 });
+  expect((await figure.boundingBox())!.y).toBe(0);
+});
