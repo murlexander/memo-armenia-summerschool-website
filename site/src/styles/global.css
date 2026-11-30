@@ -598,13 +598,18 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .place-map-figure { margin: 0; }
   .place-map-svg { border-radius: .8rem; }
 }
-/* Where the drawing doesn't swipe, the title and the whole drawing fit on the screen together. */
+/* Where the drawing doesn't swipe, the title and the whole drawing fit on the screen together. On a short screen
+   (a phone on its side) it keeps the swiping drawing's scale instead, so the markers stay readable and tappable;
+   the page scrolls past it. */
+.place-map-figure { --map-fit: calc((100svh - 2rem - var(--map-head, 4.5rem)) * var(--map-aspect, 1.2)); }
 @container (min-width: 40rem) {
-  .place-map-figure { width: min(100%, calc((100svh - 2rem - var(--map-head, 4.5rem)) * var(--map-aspect, 1.2))); }
+  .place-map-figure { width: min(100%, max(40rem, var(--map-fit))); }
 }
 /* Wide (iPad landscape and up): the map on the left, the list beside it, starting level with the drawing. */
 @container (min-width: 56rem) {
   .place-map-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); align-items: start; }
+  /* Beside the list the drawing stays in view, so there it always fits the screen. */
+  .place-map-figure { width: min(100%, var(--map-fit)); }
   /* The title and the drawing stay in the vertical centre of the screen while the list scrolls (without the
      script, at the top). */
   .place-map-main { position: sticky; top: max(1rem, calc(50vh - var(--map-half, 50vh))); }
