@@ -645,10 +645,15 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .filter-group { gap: .1rem; }
   .filter-group-label { line-height: 1.4; }
   .filter-status { grid-column: 1; }
-  /* One row per group that runs off both screen edges and scrolls; the padding keeps focus rings visible. */
+  /* One row per group that runs off both screen edges and scrolls; the padding keeps focus rings visible. The row
+     fades out towards the right edge, so a row with more chips always shows it, whatever chip the edge falls on;
+     the wider right padding lets the last chip scroll clear of the fade. */
   .filter-chips {
+    --fade: 3rem;
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-    margin: 0 calc(-1 * var(--gutter)); padding: 5px var(--gutter); scroll-padding-inline: var(--gutter);
+    margin: 0 calc(-1 * var(--gutter)); padding: 5px var(--fade) 5px var(--gutter); scroll-padding-inline: var(--gutter) var(--fade);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--fade)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - var(--fade)), transparent);
   }
   .filter-chips::-webkit-scrollbar { display: none; }
 }
