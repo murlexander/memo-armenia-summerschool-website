@@ -56,3 +56,33 @@ for (const lang of ['', 'en/']) {
     expect(page.url()).toBe(url);
   });
 }
+
+test('a finger tap near a dot selects it; a mouse picks the marker under the pointer', async ({ page }, testInfo) => {
+  await page.goto(`${base}pokr-ayrum/`);
+  const map = page.locator('#map');
+  await map.locator('.place-map-figure').scrollIntoViewIfNeeded();
+  const dots = await map.locator('.pm-marker').evaluateAll((markers) => markers.map((marker) => {
+    const box = marker.querySelector('.pm-dot')!.getBoundingClientRect();
+    const hit = marker.querySelector('.pm-hit')!.getBoundingClientRect();
+    return { id: (marker as SVGElement).dataset.place!, x: box.left + box.width / 2, y: box.top + box.height / 2, reach: hit.width / 2 };
+  }));
+  // A dot with no neighbour within 60px, so a point just outside its own hit circle is still nearest to it.
+  const inView = (dot: { x: number; y: number }) => dot.x > 30 && dot.y > 30 && dot.x < page.viewportSize()!.width - 50 && dot.y < page.viewportSize()!.height - 30;
+  const lone = dots.filter(inView).find((dot) => dots.every((other) => other === dot || Math.hypot(other.x - dot.x, other.y - dot.y) > 60));
+  test.skip(!lone, 'every dot has a close neighbour in this content');
+  const row = map.locator(`#place-${lone!.id}`);
+  if (testInfo.project.name === 'mobile-360') {
+    // Just past the dot's own hit circle, so only the nearest-dot rule (24px) can select it.
+    const offset = lone!.reach + 3;
+    test.skip(offset > 22, 'the hit circle already reaches the nearest-dot distance');
+    // Chromium snaps a real tap to a nearby target by itself (Safari doesn't), so send the touch click directly.
+    await page.evaluate(([x, y]) => {
+      document.elementFromPoint(x, y)!.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, detail: 1, pointerType: 'touch' }));
+    }, [lone!.x + offset, lone!.y]);
+    await expect(row).toHaveAttribute('data-active', '');
+  } else {
+    // Outside the dot's hit area a mouse click selects nothing.
+    await page.mouse.click(lone!.x + 40, lone!.y);
+    await expect(row).not.toHaveAttribute('data-active', '');
+  }
+});

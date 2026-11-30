@@ -241,12 +241,13 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .catalogue-title { margin-top: .5rem; font-size: 1.15rem; font-weight: 650; line-height: 1.25; }
 .catalogue-tile:hover .catalogue-title { text-decoration: underline; }
 .catalogue-team { color: var(--muted); font-size: .9rem; line-height: 1.4; }
-/* The smallest phones (320px) still get two tiles in a row, as wider phones do; long words in a title hyphenate
-   there. Narrower than that (a zoomed-in phone) one tile per row reads better. */
+/* The smallest phones (320px) still get two tiles in a row, as wider phones do. Narrower than that (a zoomed-in
+   phone) one tile per row reads better. Up to 359px a tile is narrow enough that long words in a title hyphenate. */
 @media (min-width: 300px) and (max-width: 339px) {
   .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalogue-title { font-size: 1.05rem; hyphens: auto; overflow-wrap: break-word; }
+  .catalogue-title { font-size: 1.05rem; }
 }
+@media (min-width: 300px) and (max-width: 359px) { .catalogue-title { hyphens: auto; overflow-wrap: break-word; } }
 
 /* Project page */
 .back-row { margin: 0 0 1.5rem; }
@@ -308,8 +309,12 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
 .project-main-media:empty { display: none; }
-/* One column (phones, portrait tablets): the piece itself, its photo or video, comes before the texts about it. */
-@media (max-width: 899px) { .project-main-media { order: -1; } }
+/* The piece itself, its photo or video, comes first in the page: on one column (phones, portrait tablets) above the
+   texts about it, on two columns beside them, to the right. */
+@media (min-width: 900px) {
+  .project-story > .project-texts { grid-column: 1; grid-row: 1; }
+  .project-story > .project-main-media { grid-column: 2; grid-row: 1; }
+}
 .project-process { margin-top: clamp(3rem, 8vw, 5.5rem); }
 .process-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .process-row a { display: block; cursor: zoom-in; }
@@ -363,7 +368,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(20 18 16 / 94%); cursor: zoom-out; }
 .lightbox[open] { display: grid; place-items: center; }
 /* While a photo is open, a swipe doesn't scroll the page behind it. */
-html:has(dialog.lightbox[open]) { overflow: hidden; }
+html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lightbox::backdrop { background: rgb(20 18 16 / 70%); }
 .lightbox-image { max-width: 96vw; max-height: 92dvh; object-fit: contain; }
 .lightbox-close {

@@ -147,15 +147,6 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
     </div>
 
     <div class="project-row project-story">
-      <div class="project-texts">
-        {[['history', ui.history, text.history], ['from-author', ui.fromAuthor, text.fromAuthor]].map(([id, heading, body]) => (body !== '' || preview) && (
-          <section class="project-text" aria-labelledby={id}>
-            <h2 id={id}>{heading}</h2>
-            {body === null ? <Pending text={ui.pendingText} block /> : body ? <Prose source={body} /> : <p class="placeholder-text">{ui.noText}</p>}
-          </section>
-        ))}
-      </div>
-
       <div class="project-main-media" aria-label={ui.media}>
         {video?.type === 'youtube' ? (
           <YouTube id={video.id} title={text.media[videoIndex].alt ?? ui.pendingTitle} poster={video.poster} />
@@ -193,6 +184,15 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
         ) : (
           preview && <p class="placeholder-box main-media-placeholder">{ui.noPhotos}</p>
         )}
+      </div>
+
+      <div class="project-texts">
+        {[['history', ui.history, text.history], ['from-author', ui.fromAuthor, text.fromAuthor]].map(([id, heading, body]) => (body !== '' || preview) && (
+          <section class="project-text" aria-labelledby={id}>
+            <h2 id={id}>{heading}</h2>
+            {body === null ? <Pending text={ui.pendingText} block /> : body ? <Prose source={body} /> : <p class="placeholder-text">{ui.noText}</p>}
+          </section>
+        ))}
       </div>
     </div>
 

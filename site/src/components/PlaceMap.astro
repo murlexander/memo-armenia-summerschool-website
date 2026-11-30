@@ -317,8 +317,11 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     };
     svg.addEventListener('click', (event) => {
       const target = event.target instanceof Element ? event.target.closest<SVGElement>('.pm-marker') : null;
-      // A click from the keyboard has no position.
-      const marker = event.detail === 0 ? target : nearest(event.clientX, event.clientY) ?? target;
+      // A click from the keyboard has no position, and a mouse picks exactly the dot its hover shows; only a finger
+      // gets the nearest dot. Browsers without pointerType on click fall back to the pointer media query.
+      const pointer = (event as PointerEvent).pointerType;
+      const finger = pointer ? pointer !== 'mouse' : matchMedia('(pointer: coarse)').matches;
+      const marker = event.detail === 0 || !finger ? target : nearest(event.clientX, event.clientY) ?? target;
       const id = marker?.dataset.place;
       const item = id ? rowOf(id) : null;
       if (!id || !item) return;
