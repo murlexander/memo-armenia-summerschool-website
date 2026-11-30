@@ -307,6 +307,9 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .main-media-placeholder { margin: 0; aspect-ratio: 4 / 3; }
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
+.project-main-media:empty { display: none; }
+/* One column (phones, portrait tablets): the piece itself, its photo or video, comes before the texts about it. */
+@media (max-width: 899px) { .project-main-media { order: -1; } }
 .project-process { margin-top: clamp(3rem, 8vw, 5.5rem); }
 .process-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .process-row a { display: block; cursor: zoom-in; }
