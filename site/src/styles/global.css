@@ -362,6 +362,8 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 /* Full-screen photo */
 .lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(20 18 16 / 94%); cursor: zoom-out; }
 .lightbox[open] { display: grid; place-items: center; }
+/* While a photo is open, a swipe doesn't scroll the page behind it. */
+html:has(dialog.lightbox[open]) { overflow: hidden; }
 .lightbox::backdrop { background: rgb(20 18 16 / 70%); }
 .lightbox-image { max-width: 96vw; max-height: 92dvh; object-fit: contain; }
 .lightbox-close {
