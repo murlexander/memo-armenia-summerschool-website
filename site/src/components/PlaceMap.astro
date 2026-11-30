@@ -298,8 +298,27 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       setTimeout(done, 1500);
       scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     };
+    // On a phone the dots are small and close together: a tap within 24px of a dot counts as a tap on the nearest
+    // one, which makes every marker a 48px target and picks the right one where their hit areas overlap.
+    const markers = [...svg.querySelectorAll<SVGElement>('.pm-marker')];
+    const nearest = (x: number, y: number) => {
+      let best: SVGElement | null = null;
+      let reach = 24;
+      for (const candidate of markers) {
+        const dot = candidate.querySelector('.pm-dot')?.getBoundingClientRect();
+        if (!dot) continue;
+        const distance = Math.hypot(dot.left + dot.width / 2 - x, dot.top + dot.height / 2 - y);
+        if (distance <= reach) {
+          best = candidate;
+          reach = distance;
+        }
+      }
+      return best;
+    };
     svg.addEventListener('click', (event) => {
-      const marker = event.target instanceof Element ? event.target.closest<SVGElement>('.pm-marker') : null;
+      const target = event.target instanceof Element ? event.target.closest<SVGElement>('.pm-marker') : null;
+      // A click from the keyboard has no position.
+      const marker = event.detail === 0 ? target : nearest(event.clientX, event.clientY) ?? target;
       const id = marker?.dataset.place;
       const item = id ? rowOf(id) : null;
       if (!id || !item) return;
