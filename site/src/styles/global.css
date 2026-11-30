@@ -550,7 +550,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .place-map-tip[data-side="left"] { transform: translate(calc(-100% - .9rem), -50%); }
 .place-map-tip[hidden] { display: none; }
 
-.place-map-lists { display: grid; gap: 2rem; align-content: start; }
+.place-map-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-content: start; } /* the column never grows to a long word (zoomed-in phones) */
 .place-map-group h3 { margin: 0 0 .5rem; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
 .place-map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); column-gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
 /* The row of the marker pointed at or clicked gets a clay wash reaching a little past the text. */
@@ -570,7 +570,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .pm-key.pm-note { border: 1.5px solid var(--muted); color: var(--muted); }
 .pm-key.pm-camp { border-radius: .3rem; background: var(--lichen); }
 .place-map-list > li[data-active] .pm-key.pm-project { background: var(--ink); }
-.pm-text { display: grid; gap: .1rem; min-width: 0; line-height: 1.35; }
+.pm-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
 .pm-name { font-weight: 600; }
 .pm-item-project, .pm-item-note { color: var(--muted); font-size: .9rem; }
 .pm-issue { color: var(--clay); font-size: .8rem; font-weight: 600; }
