@@ -241,6 +241,12 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .catalogue-title { margin-top: .5rem; font-size: 1.15rem; font-weight: 650; line-height: 1.25; }
 .catalogue-tile:hover .catalogue-title { text-decoration: underline; }
 .catalogue-team { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+/* The smallest phones (320px) still get two tiles in a row, as wider phones do; long words in a title hyphenate
+   there. Narrower than that (a zoomed-in phone) one tile per row reads better. */
+@media (min-width: 300px) and (max-width: 339px) {
+  .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .catalogue-title { font-size: 1.05rem; hyphens: auto; overflow-wrap: break-word; }
+}
 
 /* Project page */
 .back-row { margin: 0 0 1.5rem; }
