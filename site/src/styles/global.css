@@ -492,6 +492,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; }
   .variant-switch { left: max(12px, env(safe-area-inset-left)); right: auto; margin: 0; }
   .variant-switch-label { display: none; }
 }
+/* The smallest phones: narrower buttons, so the two switches don't overlap. */
+@media (max-width: 359px) { .variant-switch a { min-width: 40px; } }
 /* Keep the last footer line clear of the switch. */
 .site-footer { padding-bottom: calc(clamp(2rem, 5vw, 3.5rem) + 3.5rem); }
 
@@ -598,6 +600,8 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .place-map-open:hover .place-map-svg { box-shadow: 0 0 0 2px var(--clay); }
 .place-map-small figcaption { display: flex; justify-content: flex-end; margin-top: .4rem; }
 .place-map-credit-inline { color: var(--muted); font-size: .7rem; }
+/* A 44px touch target around the small line, reaching into the empty space below it. */
+.place-map-credit-inline a { display: inline-block; margin: -.5rem 0 -1.4rem; padding: .5rem 0 1.4rem; }
 
 @media (min-width: 640px) {
   .place-map-figure { margin: 0; }
