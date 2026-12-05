@@ -1,79 +1,96 @@
 # Responsive collage algorithm
 
-This is the implementation contract for the prototype collection. It translates the approved vault brief into measurable behavior without treating phone, tablet, and desktop as separate designs.
+This is the contract for the LOST object field on the home page. The solver is `site/src/lib/collage-layout.ts`. `site/src/components/ObjectField.astro` renders it and lays it out again in the browser. One solver serves every width: phone, tablet and desktop are the same plane at different sizes, not separate designs.
 
 ## Experience target
 
 - The collection is a loose field of found cut-outs with no hierarchy, not a grid or catalogue.
-- Every object is one direct link to a participant project. With a fine pointer, motion shows that it is a link. Touch layouts show a plain object title and ↗.
-- All thirty fictional entries remain present at every width.
+- A visitor can make out every object. Cut-outs may touch and tuck under each other at the edges, but none is buried.
+- The field has no rows, lanes or repeated pair rhythm, and a new visit arranges it differently.
+- Every object is one direct link to a participant project, and every object is present at every width.
 - The look stays light, warm and slightly grainy.
-- The instruction "Choose an object to open its project" appears once before the field.
+- The instruction to choose an object appears once before the field.
 
 ## Object descriptor
 
-The rendered descriptor for every object stores:
+The build passes these fields for every object (`FieldObject`):
 
-- a stable ID and localized project URL;
-- localized object label, project title, and useful alternative text;
-- intrinsic dimensions and normalized visible-alpha bounds;
-- padding around the protected click area;
-- optional visual weight; and
-- the placeholder cut-out profile used by the prototype.
+- a stable ID and the localized project URL;
+- the localized object label, story, project title and alternative text;
+- the image with its smaller candidate, the pixel size of the original cut-out, and the normalized bounding box of its visible pixels;
+- an optional visual weight between 0.94 and 1.06, which no content supplies yet.
 
-Every object is one semantic link. Its protected link rectangle is always at least `48 × 48` CSS pixels. The cut-out may extend beyond that rectangle, but the link rectangles and their labels never overlap.
+In the team preview a project without a settled object takes a place as a circle: grey when its object is uncertain, red when none is known. The solver treats a circle as a square cut-out.
+
+Every object is one semantic link. Its link rectangle is at least `48 × 48` CSS pixels, and no two link rectangles overlap. The cut-out is larger than its link rectangle and is centred on it.
+
+## Card modes
+
+The measured width and the pointer decide how a card looks (`fieldMode`):
+
+| Mode | When | Card |
+| --- | --- | --- |
+| `single` | under 320 px wide | one object after another, each with its title and ↗ under it |
+| `compact` | touch screen, two footprints (320 px up to about 611 px) | the object alone: no title, no arrow, no hover card |
+| `touch` | touch screen, three footprints or more | the object with its title and ↗ under it |
+| `fine` | mouse or trackpad | the object alone; hover and focus show its story |
 
 ## Placement method
 
-1. A fresh seed is created when the collection mounts. Values are derived from `hash(seed, object ID, property)` so resizing or adding one record cannot scramble unrelated values.
-2. The seed controls visual order, width and height variation, rotation, two-dimensional position, layer, mirroring, and peripheral drift.
-3. The usable width is the measured collection width after fluid safe gutters.
-4. Density is content-based. The solver estimates how many readable footprints the width can support at roughly `184–198` CSS pixels, up to eight, and never fewer than two once `288` CSS pixels are usable (a 320px phone and up). This estimate sizes the plane; it is not a set of columns or lanes.
-5. On multi-footprint layouts, every object samples hundreds of continuous `(x, y)` candidates across the whole plane. Candidates are rejected when protected link rectangles overlap, the same placeholder silhouette is too close to itself, four centres would form a narrow horizontal band, or the leading edge would become a flat first row.
-6. Remaining candidates are scored as a two-dimensional field. Soft Gaussian penalties resist shared top, centre, and left alignments; local crowding penalties prevent clusters; and a mild isolation penalty prevents empty islands. There is no gravity pass, nearest-neighbour chain, row cycle, or anchor cluster.
-7. Fine-pointer cards use compact protected rectangles so the much larger cut-outs can interlock and overlap peripherally without creating overlapping links. Seeded scale, rotation, drift, mirroring, and layer variation keep identical placeholder assets from looking like copies of one image.
-8. Placeholder silhouettes are distributed evenly across the thirty fictional records: each of the eleven atlas cells appears two or three times. This is a prototype-only anti-repetition measure, not an editorial rule for future real objects.
-9. Single-footprint layouts reserve one plain line for the localized object title and ↗, then give the remaining compact height to a large cut-out. They stay a single readable column instead of narrow label columns.
-10. Canvas height is the maximum solved object bottom. Constrained widths become taller instead of hiding content or introducing horizontal scroll.
+1. **Seed.** The browser draws a fresh seed for each visit and keeps it in session storage. Returning with Back restores the previous seed, so the field looks as the visitor left it. Every random value comes from `hash(seed, object ID, property)`, so resizing or adding one object does not scramble the others.
+2. **Footprints.** The solver counts how many footprints of roughly `184–198` px fit into the width inside its gutters, up to eight, and never fewer than two once `288` px are usable. The count sets object size and the tuning below. It is not a set of columns, and positions are continuous.
+3. **Size.** Every object gets the same visible area whatever its proportions, so a round plate is no bigger than a long knife. The visible box has the area of a square whose side is a share of the footprint: 0.8 on two footprints, rising to 0.88 at six or more, and 0.7 where a title rests under each object. The seed varies the side by ±10%. A box is scaled down when it would be wider than 45% of a phone's width (54% for an object more than twice as wide as tall), or more than 1.7 times that side on wider planes (2.1 times for a long object), or taller than 1.7 times that side.
+4. **Rotation and layer.** The seed turns each cut-out by up to 7° on two footprints and 8° on wider planes. The solver then works with the bounding box of the turned cut-out, which is what a visitor sees. Smaller boxes lie on higher layers, so where two objects overlap the small one stays whole and the large one loses little.
+5. **Link rectangle.** The link rectangle is the middle 78% of the box. Where a title rests under the object it is the middle 88%, at least 112 px wide, plus a title row of 36 px.
+6. **Order.** The seed sets the order in which objects are placed. That order is also the reading and tab order.
+7. **Candidates.** Each object tries 720 seeded positions anywhere on the plane. The plane's target height follows from the boxes filling 72% of it. A position is rejected when:
+   - its link rectangle, title included, comes within 4–9 px of another;
+   - its box would share more than 16% of the smaller box with any one neighbour, a limit that rises with the footprint count to 20% at six or more;
+   - all neighbours together would cover more than one and a half times that share of any one box, its own included;
+   - it would put more than three centres within 72 px of height (four at seven footprints or more), which reads as a row;
+   - it would start in the first 108 px when two objects already do (three at six footprints or more).
+8. **Score.** Among the positions left, the lowest score wins. The score adds a penalty for sharing a centre line with a nearby object, for crowding closer than 28 px, for standing more than 36 px from every neighbour, and for running past the target height. It also adds a pull towards the top, which keeps the plane compact, and a little seeded noise.
+9. **No free position.** If every candidate is rejected, the object drops into the highest place where its whole card touches nothing.
+10. **Gap filling.** The steps above leave holes that no later candidate happened to hit. A last pass takes up to ten objects from the foot of the plane, lowest first, and sets each into the widest empty spot higher up that accepts it under the rules of step 7. It skips a move that would leave a bare strip across the whole plane.
+11. **Height.** The field is as tall as its lowest card plus 24 px. Narrow screens get a taller field. Nothing is hidden and nothing scrolls sideways. Every cut-out's box stays inside the field.
 
-The seed keeps object order and each object's visual traits for the whole visit. The density estimate changes only when another readable footprint fits, and returning to a previous measured width reproduces that arrangement.
+Under 320 px the plane is a single stream: objects follow each other at a pitch of about 288 px and are turned by up to 4.5°.
+
+The build renders the field at 1024 px with a fixed seed and hides it until the script has laid it out for the visitor's screen. If the script does not run, the server layout appears after three seconds with working links.
+
+The seed keeps the order and each object's size and rotation for the whole visit. Resizing solves the plane again for the new width, and returning to a width restores its arrangement.
 
 ## Interaction
 
-- Fine-pointer layouts show no resting title or arrow. Hover and keyboard focus raise only the active object, straighten its rotation, increase its scale a little, and darken the shadow and outline over `190 ms` without reflow.
-- Narrow and non-hover layouts show the localized object title and ↗ at rest. They do not show the project title.
-- The touch title has no capsule, border, fill, shadow, blur, or framed arrow. The first tap follows the link.
-- There is no autonomous or resting object movement.
-- Reduced motion removes animated transitions while preserving focus, contrast, and hierarchy.
-- Keyboard order follows the stable seeded collection order for the visit.
+- With a mouse or trackpad nothing rests under the objects. Hover and keyboard focus lift the active object above its neighbours, straighten it, enlarge it by 3.5% and deepen its shadow over `190 ms`. A small card under the object shows its name and story. Nothing else moves.
+- On a touch screen the first tap follows the link. Tablets show each object's title and ↗ at rest, without a capsule, border or fill. Phones with two footprints show the objects alone.
+- Keyboard focus draws an outline around the link rectangle in every mode.
+- Objects do not move on their own.
+- Reduced motion removes the transitions and keeps focus, contrast and order.
 
 ## Hard constraints
 
-At every supported width: every object appears exactly once; there is no horizontal scroll; no protected rectangle or visible touch label is clipped; protected links never overlap; targets are at least `48 × 48` CSS pixels; the touch cue does not depend on hover; hover and focus never reorder the layout; and narrow layouts never drop objects.
+At every supported width: every object appears exactly once; there is no horizontal scroll; no link rectangle, title or cut-out box crosses the field's edge; link rectangles never overlap; targets are at least `48 × 48` CSS pixels; no pair of boxes and no object's neighbours together exceed the shares in step 7; hover and focus never reorder the layout.
 
-If a future real asset cannot remain legible at the current footprint estimate, reduce the density estimate and re-solve the whole plane. Never solve a collision by clipping content or covering a target.
+The overlap limits count bounding boxes, not ink. A sparse cut-out, such as a bent wire, can lose more of its visible pixels than its box share suggests when a neighbour lies on the corner where its ink is. The solver has no measure of where an object's ink sits.
 
-## Responsive acceptance matrix
+## Reference widths
 
-| Width condition | Density | Visible overlap | Expected result |
-| --- | --- | --- | --- |
-| Under 320px wide | 1 footprint | None | Compact single stream; roughly three object cards per `844px` of collection height; first-tap links and resting labels |
-| Several readable footprints fit | 2–5 footprint estimate | Negligible to peripheral | Continuous two-dimensional placement; no repeated row, lane, or pair rhythm; object-only presentation on fine pointers |
-| Broad plane | 6–8 footprint estimate | Peripheral, targeting the approved 15–20% collage feel | Many enlarged, unrelated objects in view at once; no object becomes the centre of a cluster |
+| Width | Footprints | Result |
+| --- | --- | --- |
+| Under 320 px | 1 | Single stream with titles |
+| 320, 360, 390, 440 px | 2 | Loose two-dimensional scatter; objects alone |
+| 768 px | 3 | Scatter; on touch, a title under each object |
+| 1024 px | 4 | Scatter |
+| 1440 px | 6 | Broad plane, larger objects, overlap up to 20% |
+| 1920 px | 8 | Broad plane, four centres may share a band |
 
-Reference audit points: `320 → 2`, `360 → 2`, `390 → 2`, `768 → 3`, `1024 → 4`, `1440 → 6`, and `1920 → 8` estimated footprints. These are outcomes of the content-fit calculation, not hard-coded device breakpoints. Open: on phones the two-footprint plane is a stopgap; the placement should move towards the same loose canvas composition as on wide screens.
+These follow from the footprint count, not from device breakpoints. On two footprints two objects often sit side by side, because two fit across the screen. The alignment penalty and the band rule keep those pairs from stacking into rows.
 
 ## Verification gates
 
-- Pure layout sweep from `280` through `2560` CSS pixels.
-- Browser checks at `320`, `390`, `768`, `1024`, `1440`, and `1920` pixels.
-- No missing or duplicate object, clipping, horizontal scroll, small target, protected-target collision, repeated instruction, dominant silhouette, or alignment band.
-- Same seed preserves object order and reproduces each width; refresh changes the arrangement.
-- Going from the collection to a project and back works with a real link.
-- English, Armenian, and Russian routes each render all thirty objects and the localized instruction.
-- Keyboard focus and reduced-motion behavior remain usable.
-- Before real-content launch, test recognition with at least three people, including one older or less web-confident visitor. On touch, a project link should be identifiable within roughly three seconds; otherwise strengthen the plain title, arrow, or instruction without adding a frame.
-
-## Prototype boundary
-
-The current cut-outs and records are fictional placeholders. Real objects, translations, credits, pseudonyms, consent, and sensitive-material decisions require team approval. Map browsing, physics, dragging, and a structured catalogue are outside this collage pass.
+- `collage-layout.test.ts` sweeps widths from `280` through `2560` px for 1, 5, 14, 30 and 100 objects, with and without touch. It fails on a missing or duplicate object, a small or clipped target, overlapping link rectangles, a cut-out past the field's edge, a pair or an object over its overlap share, a horizontal band or a flat first row.
+- The same file pins the solved geometry for a set of widths and seeds. A change to the solver that moves anything fails there, and the commit that updates the hashes says why.
+- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that Back returns to the same field, that resizing keeps order and focus, and that the server layout works without JavaScript.
+- For a visual change, compare same-seed screenshots at 440, 390, 768 and 1440 px before and after.
+- Before the public launch, test recognition with at least three people, including one older or less web-confident visitor. A visitor should recognise an object as a link to a project within roughly three seconds. On a phone the objects carry no title, so the instruction before the field has to do that work.
