@@ -30,20 +30,27 @@ export type FieldObject = {
   visualWeight?: number;
 };
 
-export type CollageItem = Pick<FieldObject, 'id' | 'visualWeight'>;
-
-/** What the browser needs to lay out the field again; the rest of an object is already in the markup. */
+/** What the solver and the browser need to lay the field out; the rest of an object is already in the markup. */
 export type FieldGeometry = Pick<FieldObject, 'id' | 'visualWeight' | 'intrinsicSize' | 'visibleAlphaBounds'>;
+export type CollageItem = FieldGeometry;
+
+/**
+ * How a card shows its cut-out: one wide stream with a resting label ("single"), several
+ * footprints with a resting label on touch ("touch"), or label-free ("fine", and "compact" on phones).
+ */
+export type CardMode = 'single' | 'touch' | 'fine' | 'compact';
 
 export type CollagePlacement = {
   id: string;
+  /** The protected link rectangle. */
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Size of the visible cut-out before rotation. It is centred on the link rectangle, above the label where one rests. */
+  artWidth: number;
+  artHeight: number;
   rotation: number;
-  objectScale: number;
-  objectOffset: number;
   layer: number;
 };
 
@@ -146,166 +153,259 @@ export function layoutMetrics(containerWidth: number) {
   const minimumColumns = usableWidth >= 288 ? 2 : 1;
   const densityColumns = clamp(minimumColumns, Math.floor((usableWidth + protectedGap) / (targetCellWidth + protectedGap)), 8);
   const nominalWidth = (usableWidth - protectedGap * (densityColumns - 1)) / densityColumns;
-  return { safeWidth, gutter, usableWidth, protectedGap, densityColumns, nominalWidth };
+  // Scattered cut-outs keep this far from the field's sides.
+  const edge = clamp(6, safeWidth * .0125, 14);
+  return { safeWidth, gutter, usableWidth, protectedGap, densityColumns, nominalWidth, edge };
 }
 
-export function createCollageLayout(objects: CollageItem[], containerWidth: number, seed: number): CollageLayout {
-  const { safeWidth, gutter, usableWidth, protectedGap, densityColumns, nominalWidth } = layoutMetrics(containerWidth);
-  const single = densityColumns === 1;
-  const roomyFactor = clamp(0, (nominalWidth - 178) / 72, 1);
-  const ordered = [...objects].sort((a, b) => randomUnit(seed, `${a.id}:order`) - randomUnit(seed, `${b.id}:order`));
-  const placements: CollagePlacement[] = [];
-  const estimatedCardWidth = nominalWidth * (single ? .88 : .64);
-  const estimatedCardHeight = single ? 286 : 184;
-  const targetCanvasHeight = single
-    ? objects.length * 288
-    : Math.max(780, objects.length * estimatedCardWidth * estimatedCardHeight / (usableWidth * .64));
-  const topBandCapacity = densityColumns >= 6 ? 3 : 2;
+/** Phones with two footprints: no resting labels and no hover card (iOS would need a second tap), just the objects. */
+export function fieldMode(layout: Pick<CollageLayout, 'densityColumns'>, touch: boolean): CardMode {
+  if (layout.densityColumns === 1) return 'single';
+  if (touch) return layout.densityColumns <= 2 ? 'compact' : 'touch';
+  return 'fine';
+}
 
-  ordered.forEach((object, placementIndex) => {
-    // Fixed while this object is placed: computed once rather than for each of its candidates.
-    const leadingRowFull = placements.filter((placement) => placement.y < 108).length >= topBandCapacity;
-    const rejectsLeadingRow = (candidateY: number) => candidateY < 108 && leadingRowFull;
-    const createsHorizontalBand = horizontalBandTest(placements);
-    const candidateXUnit = seededSequence(seed, `${object.id}:candidate-x:`);
-    const candidateYUnit = seededSequence(seed, `${object.id}:candidate-y:`);
-    const candidateScoreUnit = seededSequence(seed, `${object.id}:candidate-score:`);
+/** Height of the resting label row of "single" and "touch" cards; must match `.object-card` in global.css. */
+export const LABEL_HEIGHT = 36;
+/** A resting label is at least this wide, so a short name stays on one line under a narrow object. */
+const LABEL_MIN_WIDTH = 112;
+
+// Tuning of the scattered plane. See "Placement method" in docs/collage-algorithm.md.
+/** A cut-out's visible box gets the area of a square with this share of the nominal footprint as its side. */
+const ART_SIDE = .8;
+/** The link rectangle is this share of the cut-out's rotated box, so neighbours can tuck in at the edges. */
+const CORE = .78;
+/** Under a resting label the link covers more of the cut-out, so a neighbour stays off the name. */
+const LABELLED_CORE = .88;
+/** Share of the plane that the rotated boxes fill; sets the height the solver aims for. */
+const PACKING = .72;
+/** Two rotated boxes may share at most this much of the smaller one. */
+const PAIR_OVERLAP = .16;
+const CANDIDATES = 720;
+const FIELD_TOP = 10;
+const FIELD_BOTTOM = 24;
+const LEADING_ROW = 108;
+
+function visibleSize(object: FieldGeometry) {
+  return {
+    width: Math.max(1, object.intrinsicSize.width * object.visibleAlphaBounds.width),
+    height: Math.max(1, object.intrinsicSize.height * object.visibleAlphaBounds.height),
+  };
+}
+
+/** A placement without its position, plus what the solver needs to keep cut-outs apart. */
+type Shape = Omit<CollagePlacement, 'x' | 'y'> & {
+  /** Bounding box of the visible cut-out once rotated. */
+  boxWidth: number;
+  boxHeight: number;
+  /** Height of the part of the link rectangle the cut-out is centred in; the rest is the label row. */
+  figureHeight: number;
+};
+
+function shapeOf(object: FieldGeometry, seed: number, art: { width: number; height: number }, rotation: number, label: number): Shape {
+  const radians = Math.abs(rotation) * Math.PI / 180;
+  const boxWidth = art.width * Math.cos(radians) + art.height * Math.sin(radians);
+  const boxHeight = art.width * Math.sin(radians) + art.height * Math.cos(radians);
+  const core = label ? LABELLED_CORE : CORE;
+  const figureHeight = Math.max(MIN_TARGET, boxHeight * core);
+  return {
+    id: object.id,
+    width: Math.max(MIN_TARGET, boxWidth * core, label ? LABEL_MIN_WIDTH : 0),
+    height: figureHeight + label,
+    artWidth: art.width,
+    artHeight: art.height,
+    rotation,
+    layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * 8),
+    boxWidth,
+    boxHeight,
+    figureHeight,
+  };
+}
+
+/** The rotated visible box of a shape whose link rectangle starts at (x, y). */
+function artBox(shape: Pick<Shape, 'width' | 'boxWidth' | 'boxHeight' | 'figureHeight'>, x: number, y: number): Rect {
+  return {
+    x: x + (shape.width - shape.boxWidth) / 2,
+    y: y + (shape.figureHeight - shape.boxHeight) / 2,
+    width: shape.boxWidth,
+    height: shape.boxHeight,
+  };
+}
+
+function intersection(a: Rect, b: Rect) {
+  const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+  const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+  return width > 0 && height > 0 ? width * height : 0;
+}
+
+type Metrics = ReturnType<typeof layoutMetrics>;
+
+/** Under 320px: one object after another, each with its label, at a fixed pitch. */
+function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWidth, protectedGap }: Metrics, seed: number) {
+  let nextY = 0;
+  return ordered.map((object, index) => {
     const weight = clamp(.94, object.visualWeight ?? 1, 1.06);
-    const widthVariation = single
-      ? .76 + randomUnit(seed, `${object.id}:width`) * .22
-      : .54 + randomUnit(seed, `${object.id}:width`) * .18;
-    const width = Math.max(MIN_TARGET, Math.min(usableWidth, nominalWidth * widthVariation * weight));
-    const height = Math.max(MIN_TARGET, single
-      ? 260 + randomUnit(seed, `${object.id}:mobile-height`) * 30 + (weight - 1) * 12
-      : 158 + randomUnit(seed, `${object.id}:height`) * 42 + (weight - 1) * 12);
+    const width = Math.max(MIN_TARGET, Math.min(usableWidth, nominalWidth * (.76 + randomUnit(seed, `${object.id}:width`) * .22) * weight));
+    const height = Math.max(MIN_TARGET, 260 + randomUnit(seed, `${object.id}:mobile-height`) * 30 + (weight - 1) * 12);
+    const scale = 1 + randomUnit(seed, `${object.id}:scale`) * .08;
+    const visible = visibleSize(object);
+    const fit = Math.min(width * .72 / visible.width, (height - LABEL_HEIGHT) * .8 / visible.height) * scale;
+    const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * 4.5;
+    const shape = shapeOf(object, seed, { width: visible.width * fit, height: visible.height * fit }, rotation, LABEL_HEIGHT);
+    const y = Math.max(index * 288 + 8, nextY);
+    nextY = y + height + protectedGap;
+    return {
+      ...shape,
+      x: gutter + randomUnit(seed, `${object.id}:mobile-x`) * Math.max(0, usableWidth - width),
+      y,
+      width,
+      height,
+      figureHeight: height - LABEL_HEIGHT,
+    };
+  });
+}
 
-    let bestX = gutter;
-    let bestY = 12;
+/** Size, rotation and link rectangle of one object on the scattered plane. */
+function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nominalWidth }: Metrics, seed: number, label: number) {
+  const visible = visibleSize(object);
+  const aspect = visible.width / visible.height;
+  const weight = clamp(.94, object.visualWeight ?? 1, 1.06);
+  // Equal visible-box area whatever the proportions, so a round, solid object is no bigger than a long, thin one.
+  const side = nominalWidth * ART_SIDE * (.9 + randomUnit(seed, `${object.id}:width`) * .2) * weight;
+  const long = aspect > 2;
+  const maxWidth = densityColumns <= 2 ? safeWidth * (long ? .54 : .45) : nominalWidth * (long ? 1.7 : 1.35);
+  const maxHeight = nominalWidth * 1.35;
+  const fit = Math.min(1, maxWidth / (side * Math.sqrt(aspect)), maxHeight / (side / Math.sqrt(aspect)));
+  const art = { width: side * Math.sqrt(aspect) * fit, height: side / Math.sqrt(aspect) * fit };
+  const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * (densityColumns <= 2 ? 7 : 8);
+  return shapeOf(object, seed, art, rotation, label);
+}
+
+type Placed = Shape & Rect & { box: Rect; boxArea: number; centreX: number; centreY: number };
+
+/** Two or more footprints: every object looks for its place anywhere on one continuous plane. */
+function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label: number) {
+  const { safeWidth, edge, protectedGap: gap, densityColumns } = metrics;
+  const shapes = ordered.map((object) => scatterShape(object, metrics, seed, label));
+  const filled = shapes.reduce((sum, shape) => sum + shape.boxWidth * shape.boxHeight + shape.width * label, 0);
+  const planeHeight = Math.max(600, filled / ((safeWidth - edge * 2) * PACKING));
+  const topCapacity = densityColumns >= 6 ? 3 : 2;
+  const placed: Placed[] = [];
+
+  for (const shape of shapes) {
+    const { id, width, height } = shape;
+    // How far the cut-out's box reaches past its link rectangle, sideways and upwards.
+    const overhangX = Math.max(0, (shape.boxWidth - width) / 2);
+    const overhangY = Math.max(0, (shape.boxHeight - shape.figureHeight) / 2);
+    const minX = edge + overhangX;
+    const spanX = Math.max(0, safeWidth - edge - overhangX - width - minX);
+    const minY = FIELD_TOP + overhangY;
+    const boxArea = shape.boxWidth * shape.boxHeight;
+    // Fixed while this object is placed: computed once rather than for each of its candidates.
+    const leadingRowFull = placed.filter((placement) => placement.y < LEADING_ROW).length >= topCapacity;
+    const createsHorizontalBand = horizontalBandTest(placed);
+    const candidateXUnit = seededSequence(seed, `${id}:candidate-x:`);
+    const candidateYUnit = seededSequence(seed, `${id}:candidate-y:`);
+    const candidateScoreUnit = seededSequence(seed, `${id}:candidate-score:`);
+
+    let bestX = minX;
+    let bestY = Number.NaN;
     let bestScore = Number.POSITIVE_INFINITY;
-    const candidateCount = single ? 1 : 720;
-    for (let candidateIndex = 0; candidateIndex < candidateCount; candidateIndex += 1) {
+    candidates: for (let candidateIndex = 0; candidateIndex < CANDIDATES; candidateIndex += 1) {
       const envelopeGrowth = 1 + Math.floor(candidateIndex / 180) * .03;
-      const candidateX = single
-        ? gutter + randomUnit(seed, `${object.id}:mobile-x`) * Math.max(0, usableWidth - width)
-        : gutter + candidateXUnit(candidateIndex) * Math.max(0, usableWidth - width);
-      const candidateY = single
-        ? placementIndex * 288 + 8
-        : 10 + candidateYUnit(candidateIndex)
-          * Math.max(0, targetCanvasHeight * envelopeGrowth - height - 20);
-      const candidate = { x: candidateX, y: candidateY, width, height };
-      if (placements.some((placement) => protectedOverlap(candidate, placement, protectedGap))) continue;
+      const x = minX + candidateXUnit(candidateIndex) * spanX;
+      const y = minY + candidateYUnit(candidateIndex) * Math.max(0, planeHeight * envelopeGrowth - height - 20);
+      if (y < LEADING_ROW && leadingRowFull) continue;
+      const centreX = x + width / 2;
+      const centreY = y + height / 2;
+      if (createsHorizontalBand(centreY)) continue;
+      const box = artBox(shape, x, y);
 
-      const centerX = candidateX + width / 2;
-      const centerY = candidateY + height / 2;
-      if (!single && createsHorizontalBand(centerY)) continue;
-      if (rejectsLeadingRow(candidateY)) continue;
-
+      let nearest = Number.POSITIVE_INFINITY;
       let alignmentPenalty = 0;
-      let nearestDistance = Number.POSITIVE_INFINITY;
-      let closeNeighbours = 0;
-      let localCrowdingPenalty = 0;
-
-      placements.forEach((placement) => {
-        const dx = centerX - (placement.x + placement.width / 2);
-        const dy = centerY - (placement.y + placement.height / 2);
-        const distance = Math.hypot(dx, dy);
-        nearestDistance = Math.min(nearestDistance, distance);
-        const topAlignment = Math.abs(candidateY - placement.y);
-        alignmentPenalty += Math.exp(-.5 * (topAlignment / 72) ** 2) * 76;
-        const centerAlignment = Math.abs(centerY - (placement.y + placement.height / 2));
-        alignmentPenalty += Math.exp(-.5 * (centerAlignment / 66) ** 2) * 64;
-        const leftAlignment = Math.abs(candidateX - placement.x);
-        alignmentPenalty += Math.exp(-.5 * (leftAlignment / 52) ** 2) * 14;
-        if (distance < nominalWidth * 1.65) closeNeighbours += 1;
-        localCrowdingPenalty += Math.max(0, nominalWidth * 1.42 - distance) * .5;
-      });
-
-      const isolationThreshold = nominalWidth * 2.25;
-      const spacingPenalty = Number.isFinite(nearestDistance)
-        ? Math.max(0, nearestDistance - isolationThreshold) * .4
-        : 0;
-      const crowdingPenalty = localCrowdingPenalty + Math.max(0, closeNeighbours - 2) * 54;
-      const overflowPenalty = Math.max(0, candidateY + height - targetCanvasHeight) * 8;
-      const seededVariation = candidateScoreUnit(candidateIndex) * 24;
-      const score = alignmentPenalty + spacingPenalty + crowdingPenalty + overflowPenalty + seededVariation;
+      let crowdingPenalty = 0;
+      for (const other of placed) {
+        const gapX = Math.max(other.x - (x + width), x - (other.x + other.width));
+        const gapY = Math.max(other.y - (y + height), y - (other.y + other.height));
+        if (gapX < gap && gapY < gap) continue candidates;
+        const shared = intersection(box, other.box);
+        if (shared > PAIR_OVERLAP * Math.min(boxArea, other.boxArea)) continue candidates;
+        const distance = Math.hypot(Math.max(0, gapX), Math.max(0, gapY));
+        nearest = Math.min(nearest, distance);
+        // A shared centre line reads as a row, unless the two are at opposite ends of a wide plane.
+        if (Math.abs(centreX - other.centreX) < safeWidth * .75) alignmentPenalty += Math.exp(-.5 * ((centreY - other.centreY) / 40) ** 2) * 55;
+        crowdingPenalty += Math.max(0, 28 - distance) * .8;
+      }
+      const isolationPenalty = Number.isFinite(nearest) ? Math.max(0, nearest - 36) * 3 : 0;
+      const overflowPenalty = Math.max(0, y + height - planeHeight) * 8;
+      // The pull towards the top keeps the plane compact: an object takes the highest spot that suits it.
+      const score = alignmentPenalty + crowdingPenalty + isolationPenalty + overflowPenalty + y * .35 + candidateScoreUnit(candidateIndex) * 30;
       if (score < bestScore) {
         bestScore = score;
-        bestX = candidateX;
-        bestY = candidateY;
+        bestX = x;
+        bestY = y;
       }
     }
 
     if (!Number.isFinite(bestScore)) {
+      // No free spot among the candidates: drop the whole cut-out, label included, into the highest gap that takes it without touching anything.
+      const outerWidth = Math.max(width, shape.boxWidth);
+      const outerHeight = Math.max(height, (shape.figureHeight + shape.boxHeight) / 2) + overhangY;
+      const outers = placed.map((other) => outerRect(other, other.x, other.y));
+      const lowestCentre = Math.max(0, ...placed.map((other) => other.centreY));
       for (let fallbackIndex = 0; fallbackIndex < 96; fallbackIndex += 1) {
-        const candidateX = gutter + randomUnit(seed, `${object.id}:fallback-x:${fallbackIndex}`) * Math.max(0, usableWidth - width);
-        const candidateY = lowestOpenY(candidateX, width, height, 10, placements, protectedGap);
-        const centerY = candidateY + height / 2;
-        if (!single && createsHorizontalBand(centerY)) continue;
-        if (rejectsLeadingRow(candidateY)) continue;
-        if (candidateY < bestY || !Number.isFinite(bestScore)) {
-          bestX = candidateX;
-          bestY = candidateY;
-          bestScore = candidateY;
+        const x = minX + randomUnit(seed, `${id}:fallback-x:${fallbackIndex}`) * spanX;
+        const outerX = x - overhangX;
+        let outerY = lowestOpenY(outerX, outerWidth, outerHeight, leadingRowFull ? LEADING_ROW : FIELD_TOP, outers, gap);
+        // Below the lowest centre nothing can form a band, so this ends.
+        while (outerY < lowestCentre + BAND_SPAN && createsHorizontalBand(outerY + overhangY + height / 2)) {
+          outerY = lowestOpenY(outerX, outerWidth, outerHeight, outerY + 9, outers, gap);
+        }
+        if (!(outerY + overhangY >= bestY)) {
+          bestX = x;
+          bestY = outerY + overhangY;
         }
       }
     }
 
-    if (!Number.isFinite(bestScore)) {
-      bestX = gutter + randomUnit(seed, `${object.id}:last-resort-x`) * Math.max(0, usableWidth - width);
-      bestY = Math.max(10, ...placements.map((placement) => placement.y + placement.height + protectedGap));
-    }
+    const box = artBox(shape, bestX, bestY);
+    placed.push({ ...shape, x: bestX, y: bestY, box, boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2 });
+  }
+  return placed;
+}
 
-    const x = bestX;
-    const y = bestY;
-    const rotationRange = single ? 4.5 : 6 + roomyFactor * 3;
-    const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * rotationRange;
-    const scaleVariation = single
-      ? 1 + randomUnit(seed, `${object.id}:scale`) * .08
-      : .98 + randomUnit(seed, `${object.id}:scale`) * .16;
-    const expansion = single ? 1 : 1 + roomyFactor * (.08 + randomUnit(seed, `${object.id}:expansion`) * .12);
-    const objectScale = scaleVariation * expansion;
-    const desiredOffset = single
-      ? 0
-      : (randomUnit(seed, `${object.id}:drift-direction`) > .5 ? 1 : -1)
-        * (5 + randomUnit(seed, `${object.id}:drift`) * (14 + roomyFactor * 20));
-    const visualWidth = visualBox({ width, height }, single ? 'single' : 'fine').width * objectScale;
-    const radians = Math.abs(rotation) * Math.PI / 180;
-    const visualHalfWidth = visualWidth * (Math.cos(radians) + (4 / 3) * Math.sin(radians)) / 2;
-    const cardCenterX = x + width / 2;
-    const objectOffset = clamp(visualHalfWidth - cardCenterX + 14, desiredOffset, safeWidth - visualHalfWidth - cardCenterX - 14);
-
-    placements.push({
-      id: object.id,
-      x,
-      y,
-      width,
-      height,
-      rotation,
-      objectScale,
-      objectOffset,
-      layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * 8),
-    });
-  });
-
-  const canvasHeight = Math.max(0, ...placements.map(({ y, height }) => y + height)) + 28;
-  return { canvasHeight: Math.ceil(canvasHeight), densityColumns, placements };
+/** Everything a card shows: its link rectangle, label row and the cut-out's rotated box. */
+function outerRect(shape: Shape, x: number, y: number): Rect {
+  const box = artBox(shape, x, y);
+  const left = Math.min(x, box.x);
+  const top = Math.min(y, box.y);
+  return {
+    x: left,
+    y: top,
+    width: Math.max(x + shape.width, box.x + box.width) - left,
+    height: Math.max(y + shape.height, box.y + box.height) - top,
+  };
 }
 
 /**
- * How a card shows its cut-out: one wide stream with a resting label ("single"), several
- * footprints with a resting label on touch ("touch"), or label-free with overflow ("fine").
+ * Lays the field out for a width. `touch` tells whether cards rest with a label under them
+ * (see fieldMode), which the solver then keeps clear as part of each link rectangle.
  */
-export type CardMode = 'single' | 'touch' | 'fine' | 'compact';
-
-/** Height reserved for the resting one-line label. */
-export const LABEL_HEIGHT = 36;
-
-/** Box the visible cut-out is fitted into, before seeded scale. */
-export function visualBox(card: { width: number; height: number }, mode: CardMode) {
-  if (mode === 'single') return { width: card.width * .72, height: (card.height - LABEL_HEIGHT) * .8 };
-  if (mode === 'touch') return { width: Math.min(card.width * 1.2, 240), height: card.height - LABEL_HEIGHT };
-  // Fine pointers and touch phones (compact): small targets, larger cut-outs that may overlap peripherally.
-  return { width: Math.min(card.width * 1.55, 272), height: card.height * 1.18 };
+export function createCollageLayout(objects: CollageItem[], containerWidth: number, seed: number, touch = false): CollageLayout {
+  const metrics = layoutMetrics(containerWidth);
+  const { densityColumns } = metrics;
+  const mode = fieldMode({ densityColumns }, touch);
+  const ordered = [...objects].sort((a, b) => randomUnit(seed, `${a.id}:order`) - randomUnit(seed, `${b.id}:order`));
+  const solved = mode === 'single' ? singleStream(ordered, metrics, seed) : scatter(ordered, metrics, seed, mode === 'touch' ? LABEL_HEIGHT : 0);
+  const bottom = Math.max(0, ...solved.map((shape) => {
+    const outer = outerRect(shape, shape.x, shape.y);
+    return outer.y + outer.height;
+  }));
+  return {
+    canvasHeight: Math.ceil(bottom + FIELD_BOTTOM),
+    densityColumns,
+    placements: solved.map(({ id, x, y, width, height, artWidth, artHeight, rotation, layer }) => ({ id, x, y, width, height, artWidth, artHeight, rotation, layer })),
+  };
 }
 
 /** Width range of the hover story card; must match `.object-story` in global.css (17rem–22rem). */
@@ -325,53 +425,28 @@ export function storyAlignment(card: { x: number; width: number }, fieldWidth: n
   return 'center';
 }
 
-/**
- * Size and offset of the image so that its visible pixels fill a box and are centred in it.
- * Transparent padding never counts towards the object's apparent size.
- */
-export function fitVisibleBounds(
-  intrinsic: { width: number; height: number },
-  bounds: VisibleBounds,
-  box: { width: number; height: number },
-) {
-  const visibleWidth = Math.max(1, intrinsic.width * bounds.width);
-  const visibleHeight = Math.max(1, intrinsic.height * bounds.height);
-  const scale = Math.min(box.width / visibleWidth, box.height / visibleHeight);
-  const width = intrinsic.width * scale;
-  const height = intrinsic.height * scale;
-  return {
-    width,
-    height,
-    // Offset from the box centre to the image centre that puts the visible centre in the middle.
-    offsetX: (.5 - (bounds.x + bounds.width / 2)) * width,
-    offsetY: (.5 - (bounds.y + bounds.height / 2)) * height,
-  };
-}
-
 /** The build lays the field out at this width and seed; the visitor's browser then lays it out again. */
 export const SERVER_WIDTH = 1024;
 export const SERVER_SEED = 20261112;
-/** A placeholder circle is a little smaller than the box an object would fill, so it reads as a marker. */
-export const CIRCLE_SCALE = .62;
-
-/** Phones with two footprints: no resting labels and no hover card (iOS would need a second tap), just the objects. */
-export function fieldMode(layout: CollageLayout, touch: boolean): CardMode {
-  if (layout.densityColumns === 1) return 'single';
-  if (touch) return layout.densityColumns <= 2 ? 'compact' : 'touch';
-  return 'fine';
-}
+/** A placeholder circle fills its link rectangle rather than the box an object would, so it reads as a marker. */
+export const CIRCLE_SCALE = CORE;
 
 /** Inline styles and attributes of one card, shared by the build's markup and the browser's layout. */
-export function cardLayout(object: FieldGeometry, placement: CollagePlacement, mode: CardMode, fieldWidth: number, index: number) {
-  const fit = fitVisibleBounds(object.intrinsicSize, object.visibleAlphaBounds, visualBox(placement, mode));
+export function cardLayout(object: FieldGeometry, placement: CollagePlacement, fieldWidth: number, index: number) {
+  const bounds = object.visibleAlphaBounds;
+  // The whole image, sized so that its visible pixels measure artWidth × artHeight and sit in the middle.
+  const width = placement.artWidth * object.intrinsicSize.width / visibleSize(object).width;
+  const height = width * object.intrinsicSize.height / object.intrinsicSize.width;
+  const offsetX = (.5 - (bounds.x + bounds.width / 2)) * width;
+  const offsetY = (.5 - (bounds.y + bounds.height / 2)) * height;
   return {
     style: `left:${placement.x}px;top:${placement.y}px;width:${placement.width}px;height:${placement.height}px;z-index:${placement.layer};`
-      + `--object-rotation:${placement.rotation.toFixed(2)}deg;--object-scale:${Number(placement.objectScale.toFixed(3))};--object-offset:${placement.objectOffset.toFixed(1)}px`,
+      + `--object-rotation:${placement.rotation.toFixed(2)}deg`,
     storyAlign: storyAlignment(placement, fieldWidth),
-    circleStyle: `width:${(fit.width * CIRCLE_SCALE).toFixed(1)}px;height:${(fit.height * CIRCLE_SCALE).toFixed(1)}px`,
-    sizes: `${Math.ceil(fit.width)}px`,
+    circleStyle: `width:${(placement.artWidth * CIRCLE_SCALE).toFixed(1)}px;height:${(placement.artHeight * CIRCLE_SCALE).toFixed(1)}px`,
+    sizes: `${Math.ceil(width)}px`,
     loading: index < 8 ? 'eager' as const : 'lazy' as const,
-    imageStyle: `width:${fit.width.toFixed(1)}px;height:${fit.height.toFixed(1)}px;`
-      + `transform:translate(calc(-50% + ${fit.offsetX.toFixed(1)}px), calc(-50% + ${fit.offsetY.toFixed(1)}px))`,
+    imageStyle: `width:${width.toFixed(1)}px;height:${height.toFixed(1)}px;`
+      + `transform:translate(calc(-50% + ${offsetX.toFixed(1)}px), calc(-50% + ${offsetY.toFixed(1)}px))`,
   };
 }

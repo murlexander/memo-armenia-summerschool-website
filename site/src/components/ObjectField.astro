@@ -35,7 +35,7 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
   {layout.placements.map((placement, index) => {
     const object = objectById.get(placement.id);
     if (!object) return null;
-    const card = cardLayout(object, placement, mode, SERVER_WIDTH, index);
+    const card = cardLayout(object, placement, SERVER_WIDTH, index);
     return (
       <a id={`${anchorPrefix}${object.id}`} class="object-card" href={object.href} style={card.style} data-object={object.id} data-testid="field-object">
         <span class="object-label">
@@ -113,7 +113,7 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
     let touch = touchQuery.matches;
 
     const render = () => {
-      const layout = createCollageLayout(objects, width, seed);
+      const layout = createCollageLayout(objects, width, seed, touch);
       const mode = fieldMode(layout, touch);
       field.dataset.layoutColumns = String(layout.densityColumns);
       field.dataset.mode = mode;
@@ -122,7 +122,7 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
         const element = cards.get(placement.id);
         const object = objectById.get(placement.id);
         if (!element || !object) return;
-        const card = cardLayout(object, placement, mode, width, index);
+        const card = cardLayout(object, placement, width, index);
         element.setAttribute('style', card.style);
         element.querySelector<HTMLElement>('.object-story')?.setAttribute('data-align', card.storyAlign);
         element.querySelector<HTMLElement>('.object-circle')?.setAttribute('style', card.circleStyle);

@@ -159,7 +159,8 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .object-card {
   position: absolute;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* The label row's height must match LABEL_HEIGHT in collage-layout.ts: the solver keeps it clear. */
+  grid-template-rows: minmax(0, 1fr) 36px;
   grid-template-areas: "figure" "label";
   min-width: 48px; min-height: 48px;
   border-radius: 1.2rem;
@@ -172,7 +173,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   position: relative;
   min-height: 0;
   pointer-events: none;
-  transform: translateX(var(--object-offset)) rotate(var(--object-rotation)) scale(var(--object-scale));
+  transform: rotate(var(--object-rotation));
   transition: transform 190ms cubic-bezier(.2,.78,.2,1), filter 190ms ease;
 }
 /* Team preview: a project's place without a settled object. Grey: object uncertain; red: none known yet. */
@@ -207,7 +208,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .object-field[data-mode="fine"] .object-card:hover,
 .object-card:focus-visible { z-index: 60 !important; transform: translateY(-9px); filter: brightness(1.025); }
 .object-field[data-mode="fine"] .object-card:hover .object-figure,
-.object-card:focus-visible .object-figure { transform: translateX(var(--object-offset)) rotate(0deg) scale(calc(var(--object-scale) * 1.035)); }
+.object-card:focus-visible .object-figure { transform: rotate(0deg) scale(1.035); }
 .object-field[data-mode="fine"] .object-card:hover img,
 .object-card:focus-visible img { filter: drop-shadow(0 20px 14px rgb(47 35 23 / 22%)); }
 .object-card:focus-visible { outline: 3px solid var(--lichen); outline-offset: 6px; }
