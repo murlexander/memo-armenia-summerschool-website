@@ -159,8 +159,8 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .object-card {
   position: absolute;
   display: grid;
-  /* The label row's height must match LABEL_HEIGHT in collage-layout.ts: the solver keeps it clear. */
-  grid-template-rows: minmax(0, 1fr) 36px;
+  /* The title row: padding and lines as labelRowHeight in collage-layout.ts, which sets --label-lines per card and keeps the row clear. */
+  grid-template-rows: minmax(0, 1fr) calc(.6rem + var(--label-lines, 1) * 1.125rem);
   grid-template-areas: "figure" "label";
   min-width: 48px; min-height: 48px;
   border-radius: 1.2rem;
@@ -193,11 +193,16 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   grid-area: label;
   position: relative; z-index: 2;
   display: flex; align-items: baseline; justify-content: space-between; gap: .6rem;
-  min-width: 0; padding: .35rem .25rem 0;
+  min-width: 0; padding: .35rem .25rem .25rem;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.object-label b { font-size: .9rem; font-weight: 650; }
+/* The solver sizes each card for its title's lines; should the font run wider than it estimated, the title is cut short rather than spill out. */
+.object-label b {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--label-lines, 3);
+  overflow: hidden;
+  font-size: .9rem; font-weight: 650;
+}
 .object-arrow { flex: none; font-size: 1rem; line-height: 1; }
 /* Fine pointers: no resting label, the whole card is the figure; motion on hover/focus. */
 .object-field:is([data-mode="fine"], [data-mode="compact"]) .object-figure { position: absolute; inset: 0; }

@@ -131,6 +131,34 @@ test('the server-rendered object field keeps usable project links without JavaSc
   }
 });
 
+test('on touch tablets every title fits its card in full, in the real font', async ({ browser, baseURL }) => {
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 1366 }]) {
+    const context = await browser.newContext({ baseURL, viewport, hasTouch: true, isMobile: true });
+    try {
+      const page = await context.newPage();
+      for (const path of [base, `${base}en/`, `${base}hy/`]) {
+        await page.goto(path);
+        await expect(page.locator('.object-field[data-ready="true"][data-mode="touch"]')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const titles = await page.locator('.object-field a[data-testid="field-object"]').evaluateAll((cards) => cards.map((card) => {
+          const title = card.querySelector<HTMLElement>('.object-label b')!;
+          const outer = card.getBoundingClientRect();
+          const inner = title.getBoundingClientRect();
+          return {
+            text: title.textContent,
+            clamped: title.scrollHeight > title.clientHeight + 1,
+            inside: inner.left >= outer.left - .5 && inner.right <= outer.right + .5 && inner.bottom <= outer.bottom + .5,
+          };
+        }));
+        expect(titles.length).toBeGreaterThan(0);
+        for (const title of titles) expect(title, `${path} at ${viewport.width}px`).toMatchObject({ clamped: false, inside: true });
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('a project links its cut-outs back to the field', async ({ page }) => {
   const [path] = await projectPaths(page);
   await page.goto(path);

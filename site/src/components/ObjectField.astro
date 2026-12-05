@@ -19,7 +19,7 @@ const layout = createCollageLayout(objects, SERVER_WIDTH, SERVER_SEED);
 const objectById = new Map(objects.map((object) => [object.id, object]));
 const mode = fieldMode(layout, false);
 // What the script needs to lay the field out again; everything else is already in the markup.
-const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize, visibleAlphaBounds }) => ({ id, visualWeight, intrinsicSize, visibleAlphaBounds }));
+const geometry: FieldGeometry[] = objects.map(({ id, label, visualWeight, intrinsicSize, visibleAlphaBounds }) => ({ id, label, visualWeight, intrinsicSize, visibleAlphaBounds }));
 ---
 <section
   class="object-field"

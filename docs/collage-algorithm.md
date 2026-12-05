@@ -16,7 +16,7 @@ This is the contract for the LOST object field on the home page. The solver is `
 The build passes these fields for every object (`FieldObject`):
 
 - a stable ID and the localized project URL;
-- the localized object label, story, project title and alternative text;
+- the localized object label (the title that rests under it on touch screens), story, project title and alternative text;
 - the image with its smaller candidate, the pixel size of the original cut-out, and the normalized bounding box of its visible pixels;
 - an optional visual weight between 0.94 and 1.06, which no content supplies yet.
 
@@ -41,10 +41,11 @@ The measured width and the pointer decide how a card looks (`fieldMode`):
 2. **Footprints.** The solver counts how many footprints of roughly `184–198` px fit into the width inside its gutters, up to eight, and never fewer than two once `288` px are usable. The count sets object size and the tuning below. It is not a set of columns, and positions are continuous.
 3. **Size.** Every object gets the same visible area whatever its proportions, so a round plate is no bigger than a long knife. The visible box has the area of a square whose side is a share of the footprint: 0.8 on two footprints, rising to 0.88 at six or more, and 0.7 where a title rests under each object. The seed varies the side by ±10%. A box is scaled down when it would be wider than 45% of a phone's width (54% for an object more than twice as wide as tall), or more than 1.7 times that side on wider planes (2.1 times for a long object), or taller than 1.7 times that side.
 4. **Rotation and layer.** The seed turns each cut-out by up to 7° on two footprints and 8° on wider planes. The solver then works with the bounding box of the turned cut-out, which is what a visitor sees. Smaller boxes lie on higher layers, so where two objects overlap the small one stays whole and the large one loses little.
-5. **Link rectangle.** The link rectangle is the middle 78% of the box. Where a title rests under the object it is the middle 88%, at least 112 px wide, plus a title row of 36 px.
+5. **Link rectangle.** The link rectangle is the middle 78% of the box. Where a title rests under the object it is the middle 88%, at least 112 px wide, plus a title row sized for that title. The solver estimates the title's lines at the card's width from the advance widths of the title font, rounded up per class of characters, so the estimate never runs short. A card whose title would take more than three lines widens until it fits in three, up to one footprint (the whole usable width in the single stream). The row is `.6rem` of padding plus `1.125rem` a line; the card passes its line count to the CSS as `--label-lines`, which sets the row and clamps the title to that many lines. The clamp cuts a title short only if the font ever runs wider than the estimate, or a title is too long for three lines on a card one footprint wide.
 6. **Order.** The seed sets the order in which objects are placed. That order is also the reading and tab order.
 7. **Candidates.** Each object tries 720 seeded positions anywhere on the plane. The plane's target height follows from the boxes filling 72% of it. A position is rejected when:
    - its link rectangle, title included, comes within 4–9 px of another;
+   - its box would lie on a neighbour's title lines, or a neighbour's box on its own (with 1 px to spare, because the page rounds rotations and sizes);
    - its box would share more than 16% of the smaller box with any one neighbour, a limit that rises with the footprint count to 20% at six or more;
    - all neighbours together would cover more than one and a half times that share of any one box, its own included;
    - it would put more than three centres within 72 px of height (four at seven footprints or more), which reads as a row;
@@ -70,7 +71,9 @@ The seed keeps the order and each object's size and rotation for the whole visit
 
 ## Hard constraints
 
-At every supported width: every object appears exactly once; there is no horizontal scroll; no link rectangle, title or cut-out box crosses the field's edge; link rectangles never overlap; targets are at least `48 × 48` CSS pixels; no pair of boxes and no object's neighbours together exceed the shares in step 7; hover and focus never reorder the layout.
+At every supported width: every object appears exactly once; there is no horizontal scroll; no link rectangle, title or cut-out box crosses the field's edge; link rectangles never overlap; targets are at least `48 × 48` CSS pixels; no pair of boxes and no object's neighbours together exceed the shares in step 7; no title runs past its card and no neighbour's box lies on it; hover and focus never reorder the layout.
+
+A cut-out's own box reaches 6% of its height below the figure, into the top of its own title row, so a tall object can touch the first line of its own title.
 
 The overlap limits count bounding boxes, not ink. A sparse cut-out, such as a bent wire, can lose more of its visible pixels than its box share suggests when a neighbour lies on the corner where its ink is. The solver has no measure of where an object's ink sits.
 
@@ -89,8 +92,9 @@ These follow from the footprint count, not from device breakpoints. On two footp
 
 ## Verification gates
 
-- `collage-layout.test.ts` sweeps widths from `280` through `2560` px for 1, 5, 14, 30 and 100 objects, with and without touch. It fails on a missing or duplicate object, a small or clipped target, overlapping link rectangles, a cut-out past the field's edge, a pair or an object over its overlap share, a horizontal band or a flat first row.
-- The same file pins the solved geometry for a set of widths and seeds. A change to the solver that moves anything fails there, and the commit that updates the hashes says why.
-- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that Back returns to the same field, that resizing keeps order and focus, and that the server layout works without JavaScript.
+- `collage-layout.test.ts` sweeps widths from `280` through `2560` px (every 16 px for 30 objects, every 48 px for 1, 5 and 14, every 80 px for 100) with seeds 71391, 223 and 44109, each with a fine pointer and with touch. It fails on a missing or duplicate object, a small or clipped target, overlapping link rectangles, a cut-out past the field's edge, a pair or an object over its overlap share at that width (16% and 24% on two footprints, rising to 20% and 30% at six or more), a title row that disagrees with its title's estimated lines, a title cut short on a card that could still widen, a title row that leaves less than 48 px for the figure, or a cut-out on a neighbour's title. The test titles run from 5 to 34 characters in Russian, English and Armenian.
+- The same file checks the horizontal bands and the first row at 768, 802, 1024, 1440 and 1920 px for seeds 223, 71391 and 44109, with a fine pointer.
+- It also pins the solved geometry for a set of widths and seeds. A change to the solver that moves anything fails there, and the commit that updates the hashes says why.
+- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that Back returns to the same field, that resizing keeps order and focus, and that the server layout works without JavaScript. At `768 × 1024` and `1024 × 1366` with touch it checks in the real font that every title is shown in full and stays inside its card.
 - For a visual change, compare same-seed screenshots at 440, 390, 768 and 1440 px before and after.
 - Before the public launch, test recognition with at least three people, including one older or less web-confident visitor. A visitor should recognise an object as a link to a project within roughly three seconds. On a phone the objects carry no title, so the instruction before the field has to do that work.
