@@ -178,6 +178,36 @@ test('keeps the plane from resolving into horizontal bands', () => {
   }
 });
 
+/** Radius of the largest empty disc between the first cut-out's top and the last one's bottom, centres on an 8px grid. */
+function largestHole(placements: CollagePlacement[], width: number) {
+  const boxes = placements.map(drawnBox);
+  const top = Math.min(...boxes.map((box) => box.y));
+  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
+  let best = 0;
+  for (let y = top; y <= bottom; y += 8) {
+    for (let x = 0; x <= width; x += 8) {
+      let distance = Math.min(x, width - x, y - top, bottom - y);
+      for (const box of boxes) {
+        if (distance <= best) break;
+        distance = Math.min(distance, Math.hypot(Math.max(box.x - x, 0, x - box.x - box.width), Math.max(box.y - y, 0, y - box.y - box.height)));
+      }
+      best = Math.max(best, distance);
+    }
+  }
+  return best;
+}
+
+test('fills the gaps: no empty hole more than 1.2 footprints across on tablets and laptops', () => {
+  // Without the gap-filling pass the worst of these 40 seeds leaves a hole 1.38 footprints across at 768px and 1.52 at 1024px.
+  for (const width of [768, 1024]) {
+    const limit = .6 * layoutMetrics(width).nominalWidth;
+    for (let index = 1; index <= 40; index += 1) {
+      const seed = index * 7919;
+      assert.ok(largestHole(createCollageLayout(objects, width, seed).placements, width) <= limit, `empty hole at ${width}px for seed ${seed}`);
+    }
+  }
+});
+
 test('sizes the image so that its visible pixels, not the transparent padding, take the solved size', () => {
   const placement = { id: 'o1', x: 100, y: 50, width: 120, height: 90, artWidth: 200, artHeight: 200, rotation: 3, layer: 2 };
   // Visible part is the middle 500×500 px of a 1000×500 image; drawn 200×200, so the whole image is 400×200.
