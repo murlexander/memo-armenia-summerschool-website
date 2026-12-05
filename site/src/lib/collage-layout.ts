@@ -142,8 +142,8 @@ export function layoutMetrics(containerWidth: number) {
   const usableWidth = safeWidth - gutter * 2;
   const protectedGap = clamp(4, safeWidth * .005, 9);
   const targetCellWidth = clamp(184, safeWidth * .15, 198);
-  // Phones get two footprints once they have ~300px to spare (Alex, 2026-11-12); only very narrow screens stay a single stream.
-  const minimumColumns = usableWidth >= 300 ? 2 : 1;
+  // Phones get two footprints from 320px screens up (288px usable; Alex, 2026-12-05); only narrower screens stay a single stream.
+  const minimumColumns = usableWidth >= 288 ? 2 : 1;
   const densityColumns = clamp(minimumColumns, Math.floor((usableWidth + protectedGap) / (targetCellWidth + protectedGap)), 8);
   const nominalWidth = (usableWidth - protectedGap * (densityColumns - 1)) / densityColumns;
   return { safeWidth, gutter, usableWidth, protectedGap, densityColumns, nominalWidth };
