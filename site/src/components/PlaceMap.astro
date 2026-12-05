@@ -227,6 +227,21 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     const resized = new ResizeObserver(measure);
     resized.observe(main);
     resized.observe(figure);
+    // Phones pin the drawing to the top of the screen. Safari shows the page through its status bar above that edge,
+    // so while pinned the strip carries a backdrop upwards (CSS) and the rows scrolling past stay hidden.
+    let pinPending = false;
+    const pin = () => {
+      pinPending = false;
+      figure.toggleAttribute('data-pinned', getComputedStyle(figure).position === 'sticky' && figure.getBoundingClientRect().top <= 1);
+    };
+    const schedulePin = () => {
+      if (pinPending) return;
+      pinPending = true;
+      requestAnimationFrame(pin);
+    };
+    pin();
+    window.addEventListener('scroll', schedulePin, { passive: true });
+    window.addEventListener('resize', schedulePin);
     // Where the drawing swipes inside its frame (sideways, and on phones up and down too), start at its middle and
     // let the keyboard move it too.
     const scroller = root.querySelector<HTMLElement>('.place-map-scroll');
