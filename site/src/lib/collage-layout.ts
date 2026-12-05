@@ -194,9 +194,29 @@ const LAYERS = 8;
 const CANDIDATES = 720;
 const FIELD_TOP = 10;
 const FIELD_BOTTOM = 24;
+/** Only so many objects may start in the plane's first strip of this height, so the top is no flat row. */
 const LEADING_ROW = 108;
+/** Two centres at the same height read as a row: the penalty at no offset, and the offset (px) at which it has fallen to 0.6 of that. */
+const ALIGNMENT_WEIGHT = 55;
+const ALIGNMENT_SPREAD = 40;
 /** Beyond this vertical distance two centres no longer count as aligned (the penalty is under 0.02 there). */
 const ALIGNMENT_REACH = 160;
+/** Seeded variation of a candidate's score, so equally good spots are not always taken in the same order. */
+const SCORE_NOISE = 30;
+
+// The pass that lifts the lowest objects into gaps (fillGaps).
+/** How many of the lowest objects it may try to lift. */
+const FILL_ROUNDS = 10;
+/** A gap counts from this radius, as a share of an object's side. */
+const FILL_RADIUS = .35;
+/** Grid on which gaps are looked for, in px. */
+const FILL_STEP = 16;
+/** How many of the widest gaps one object is tried in. */
+const FILL_GAPS_TRIED = 4;
+/** Where in a gap the object is tried, in steps of 0.4 of the gap's radius: its middle first, then around it. */
+const FILL_OFFSETS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [.7, .7], [-.7, .7], [.7, -.7], [-.7, -.7]];
+/** Lifting an object may not leave a bare strip taller than this across the whole plane, unless one that tall was there before. */
+const FILL_STRIP = 24;
 
 function visibleSize(object: FieldGeometry) {
   return {
@@ -308,7 +328,14 @@ function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nomina
   return { ...shape, layer: 1 + Math.floor(LAYERS * (1 - clamp(0, shape.boxWidth * shape.boxHeight / largest, .999))) };
 }
 
-type Placed = Shape & Rect & { box: Rect; boxArea: number; centreX: number; centreY: number; /** Area of its box under or over its neighbours' boxes. */ shared: number };
+type Placed = Shape & Rect & {
+  box: Rect;
+  boxArea: number;
+  centreX: number;
+  centreY: number;
+  /** Area of its box that lies under or over its neighbours' boxes. */
+  shared: number;
+};
 
 /** Two or more footprints: every object looks for its place anywhere on one continuous plane. */
 function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label: number) {
@@ -365,14 +392,14 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
         nearest = Math.min(nearest, distance);
         // A shared centre line reads as a row, unless the two are at opposite ends of a wide plane.
         const offsetY = Math.abs(centreY - other.centreY);
-        if (offsetY < ALIGNMENT_REACH && Math.abs(centreX - other.centreX) < safeWidth * .75) alignmentPenalty += Math.exp(-.5 * (offsetY / 40) ** 2) * 55;
+        if (offsetY < ALIGNMENT_REACH && Math.abs(centreX - other.centreX) < safeWidth * .75) alignmentPenalty += Math.exp(-.5 * (offsetY / ALIGNMENT_SPREAD) ** 2) * ALIGNMENT_WEIGHT;
         crowdingPenalty += Math.max(0, 28 - distance) * .8;
       }
       if (sharedTotal > totalOverlap * boxArea) continue;
       const isolationPenalty = Number.isFinite(nearest) ? Math.max(0, nearest - 36) * 3 : 0;
       const overflowPenalty = Math.max(0, y + height - planeHeight) * 8;
       // The pull towards the top keeps the plane compact: an object takes the highest spot that suits it.
-      const score = alignmentPenalty + crowdingPenalty + isolationPenalty + overflowPenalty + y * .35 + candidateScoreUnit(candidateIndex) * 30;
+      const score = alignmentPenalty + crowdingPenalty + isolationPenalty + overflowPenalty + y * .35 + candidateScoreUnit(candidateIndex) * SCORE_NOISE;
       if (score < bestScore) {
         bestScore = score;
         bestX = x;
@@ -410,7 +437,103 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
     }
     placed.push({ ...shape, x: bestX, y: bestY, box, boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2, shared: sharedTotal });
   }
+  fillGaps(placed, metrics, { pairOverlap, totalOverlap, topCapacity, gapRadius: metrics.nominalWidth * side * FILL_RADIUS });
   return placed;
+}
+
+/** Distance from a point to a rectangle; zero inside it. */
+function distanceTo(box: Rect, x: number, y: number) {
+  const dx = Math.max(box.x - x, 0, x - box.x - box.width);
+  const dy = Math.max(box.y - y, 0, y - box.y - box.height);
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Height of the tallest strip across the whole plane that no box reaches into. */
+function bareStrip(boxes: Rect[]) {
+  const sorted = [...boxes].sort((a, b) => a.y - b.y);
+  let covered = sorted[0].y + sorted[0].height;
+  let tallest = 0;
+  for (const box of sorted) {
+    tallest = Math.max(tallest, box.y - covered);
+    covered = Math.max(covered, box.y + box.height);
+  }
+  return tallest;
+}
+
+/** The widest empty spots: grid points farther than `least` from every box and from the plane's sides and foot. Widest first. */
+function emptySpots(boxes: Rect[], width: number, foot: number, least: number) {
+  const spots: Array<{ x: number; y: number; radius: number }> = [];
+  for (let y = FILL_STEP; y < foot - least; y += FILL_STEP) {
+    if (y <= least) continue;
+    // Only boxes that reach this close to the row can rule a point out.
+    const near = boxes.filter((box) => box.y - least < y && box.y + box.height + least > y);
+    for (let x = FILL_STEP; x < width - least; x += FILL_STEP) {
+      if (x <= least || near.some((box) => distanceTo(box, x, y) <= least)) continue;
+      let radius = Math.min(x, width - x, y, foot - y);
+      for (const box of boxes) radius = Math.min(radius, distanceTo(box, x, y));
+      spots.push({ x, y, radius });
+    }
+  }
+  return spots.sort((a, b) => b.radius - a.radius);
+}
+
+/**
+ * The greedy pass leaves gaps that no later candidate happened to hit. This takes the objects at the foot
+ * of the plane, lowest first, and sets each into the widest gap higher up that takes it under the same
+ * rules. It closes the largest holes and shortens the field; an object that fits nowhere stays where it was.
+ */
+function fillGaps(placed: Placed[], { safeWidth, edge, protectedGap: gap, densityColumns }: Metrics, rules: { pairOverlap: number; totalOverlap: number; topCapacity: number; gapRadius: number }) {
+  if (placed.length < 2) return;
+  const settled = new Set<Placed>();
+  const widestStrip = Math.max(FILL_STRIP, bareStrip(placed.map((shape) => shape.box)));
+  for (let round = 0; round < FILL_ROUNDS && settled.size < placed.length; round += 1) {
+    const mover = placed.reduce<Placed | undefined>((lowest, shape) => (!settled.has(shape) && (!lowest || shape.box.y + shape.box.height > lowest.box.y + lowest.box.height) ? shape : lowest), undefined)!;
+    settled.add(mover);
+    const others = placed.filter((shape) => shape !== mover);
+    const floor = Math.max(...others.map((shape) => shape.box.y + shape.box.height));
+    const spots = emptySpots(others.map((shape) => shape.box), safeWidth, floor, rules.gapRadius);
+    if (spots.length === 0) break;
+    for (const other of others) other.shared = others.reduce((sum, shape) => (shape === other ? sum : sum + intersection(other.box, shape.box)), 0);
+    const overhangX = Math.max(0, (mover.boxWidth - mover.width) / 2);
+    const overhangY = Math.max(0, (mover.boxHeight - mover.figureHeight) / 2);
+    const leadingRowFull = others.filter((shape) => shape.y < LEADING_ROW).length >= rules.topCapacity;
+    const createsHorizontalBand = horizontalBandTest(others, bandCapacity(densityColumns));
+
+    let best: { x: number; y: number; shared: number } | undefined;
+    const tried: typeof spots = [];
+    for (const spot of spots) {
+      // Neighbouring grid points describe the same gap: skip those inside one already tried.
+      if (tried.some((other) => (other.x - spot.x) ** 2 + (other.y - spot.y) ** 2 < other.radius ** 2)) continue;
+      if (tried.push(spot) > FILL_GAPS_TRIED) break;
+      for (const [stepX, stepY] of FILL_OFFSETS) {
+        const x = clamp(edge + overhangX, spot.x + stepX * spot.radius * .4 - mover.width / 2, Math.max(edge + overhangX, safeWidth - edge - overhangX - mover.width));
+        const y = Math.max(FIELD_TOP + overhangY, spot.y + stepY * spot.radius * .4 - mover.figureHeight / 2);
+        const box = artBox(mover, x, y);
+        if (Math.max(y + mover.height, box.y + box.height) > floor) continue;
+        if (y < LEADING_ROW && leadingRowFull) continue;
+        if (createsHorizontalBand(y + mover.height / 2)) continue;
+        let sharedTotal = 0;
+        const fits = others.every((other) => {
+          const gapX = Math.max(other.x - (x + mover.width), x - (other.x + other.width));
+          const gapY = Math.max(other.y - (y + mover.height), y - (other.y + other.height));
+          if (gapX < gap && gapY < gap) return false;
+          const shared = intersection(box, other.box);
+          sharedTotal += shared;
+          return shared <= rules.pairOverlap * Math.min(mover.boxArea, other.boxArea) && other.shared + shared <= rules.totalOverlap * other.boxArea;
+        });
+        if (fits && sharedTotal <= rules.totalOverlap * mover.boxArea && (!best || sharedTotal < best.shared)) best = { x, y, shared: sharedTotal };
+      }
+      if (best) break;
+    }
+    // Not if it was the bridge to an object lower down, which would be left under a bare strip.
+    if (!best || bareStrip([...others.map((shape) => shape.box), artBox(mover, best.x, best.y)]) > widestStrip) continue;
+    mover.x = best.x;
+    mover.y = best.y;
+    mover.box = artBox(mover, best.x, best.y);
+    mover.centreX = best.x + mover.width / 2;
+    mover.centreY = best.y + mover.height / 2;
+  }
+  for (const shape of placed) shape.shared = placed.reduce((sum, other) => (other === shape ? sum : sum + intersection(shape.box, other.box)), 0);
 }
 
 /** Everything a card shows: its link rectangle, label row and the cut-out's rotated box. */
