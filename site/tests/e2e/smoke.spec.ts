@@ -162,6 +162,56 @@ test('a project links its cut-outs back to the field', async ({ page }) => {
   await expect(page.locator(`[id="${id}"]`)).toBeFocused();
 });
 
+test('every processed image offers AVIF first, with WebP at the same widths as the fallback', async ({ page }) => {
+  const [project] = await projectPaths(page);
+  for (const path of [base, `${base}found/`, project]) {
+    await page.goto(path);
+    const images = await page.locator('img[src*="/_astro/"]').evaluateAll((elements) => elements.map((element) => {
+      const image = element as HTMLImageElement;
+      const source = image.parentElement?.matches('picture') ? image.parentElement.querySelector('source') : null;
+      const candidates = (srcset: string | null | undefined) => (srcset ?? '').split(',').map((candidate) => candidate.trim().split(/\s+/));
+      return {
+        src: image.getAttribute('src') ?? '',
+        webp: candidates(image.getAttribute('srcset') ?? image.getAttribute('src')),
+        avif: candidates(source?.getAttribute('srcset')),
+        type: source?.getAttribute('type'),
+        sizes: [image.getAttribute('sizes'), source?.getAttribute('sizes')],
+      };
+    }));
+    expect(images.length, path).toBeGreaterThan(0);
+    for (const image of images) {
+      expect(image.type, image.src).toBe('image/avif');
+      expect(image.webp.every(([url]) => url.endsWith('.webp')), image.src).toBe(true);
+      expect(image.avif.every(([url]) => url.endsWith('.avif')), image.src).toBe(true);
+      expect(image.avif.map(([, width]) => width), image.src).toEqual(image.webp.map(([, width]) => width));
+      expect(image.sizes[1], image.src).toBe(image.sizes[0]);
+    }
+  }
+});
+
+test('a browser without AVIF fetches only WebP', async ({ browser, baseURL }) => {
+  const formats = async (disableAvif: boolean) => {
+    const context = await browser.newContext({ baseURL });
+    try {
+      const page = await context.newPage();
+      if (disableAvif) await (await context.newCDPSession(page)).send('Emulation.setDisabledImageTypes', { imageTypes: ['avif'] });
+      const fetched = new Set<string>();
+      page.on('request', (request) => {
+        const match = new URL(request.url()).pathname.match(/\/_astro\/.*\.(avif|webp)$/);
+        if (match) fetched.add(match[1]);
+      });
+      await page.goto(base);
+      await expect(page.locator('.object-field[data-ready="true"]')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      return [...fetched];
+    } finally {
+      await context.close();
+    }
+  };
+  expect(await formats(false)).toEqual(['avif']);
+  expect(await formats(true)).toEqual(['webp']);
+});
+
 test('home shows one text with its keywords and the instruction, without a variant switch', async ({ page }) => {
   await page.goto(base);
   await expect(page.locator('.home-lead')).toHaveCount(1);

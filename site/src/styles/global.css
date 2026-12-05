@@ -42,6 +42,8 @@ main { flex: 1 0 auto; }
 main:focus { outline: none; }
 a { color: inherit; text-underline-offset: .2em; }
 img { max-width: 100%; height: auto; }
+/* <picture> only offers AVIF before WebP (Photo.astro); the <img> inside lays out as if it stood alone. */
+picture { display: contents; }
 h1, h2, h3 { line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 3px; }
 

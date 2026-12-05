@@ -1,7 +1,7 @@
 // Builds the serializable object descriptors for the LOST field at build time.
-import { getImage } from 'astro:assets';
 import type { FieldObject } from './collage-layout.ts';
 import { getObjects, getProjects, localizeObject, localizeProject, objectsOfProject, preview, projectHref, projectObjectStatus, type ObjectEntry } from './content.ts';
+import { webpAndAvif } from './images.ts';
 import { uiFor, type Lang } from './ui.ts';
 
 // Cards are at most ~420 px wide on a 2× screen; small cards and phones take the 400 px candidate.
@@ -46,7 +46,7 @@ async function fieldObject({ object, project }: ObjectEntry, lang: Lang): Promis
   const long = landscape ? data.width : data.height;
   const widths = LONG_EDGES.filter((edge) => edge < long).concat(long < LONG_EDGES[1] ? [long] : [])
     .map((edge) => Math.round(landscape ? edge : (edge * data.width) / data.height));
-  const image = await getImage({ src: data.image, format: 'webp', widths, width: widths.at(-1) });
+  const { webp: image, avif } = await webpAndAvif({ src: data.image, widths, width: widths.at(-1) });
   return {
     id: data.id,
     href: projectHref(project.data.slug, lang),
@@ -57,6 +57,7 @@ async function fieldObject({ object, project }: ObjectEntry, lang: Lang): Promis
     image: {
       src: image.src,
       srcset: image.srcSet.attribute,
+      avifSrcset: avif.srcSet.attribute,
       width: Number(image.attributes.width),
       height: Number(image.attributes.height),
     },

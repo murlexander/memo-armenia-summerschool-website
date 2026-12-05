@@ -3,7 +3,8 @@
 // the right; films, zines and projects without a place show their object there instead); its story with the main photo or
 // video; the process photos in one row.
 import type { ImageMetadata } from 'astro';
-import { getImage, Image } from 'astro:assets';
+import { getImage } from 'astro:assets';
+import Photo from '../components/Photo.astro';
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Lightbox from '../components/Lightbox.astro';
@@ -115,7 +116,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {objects.map(({ object, text: objectText }) => (
             <li class="project-object">
               <a class="project-object-link" href={`${href('', lang)}#${objectAnchor(object.data.id)}`}>
-                <Image src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="288px" format="webp" />
+                <Photo src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="288px" />
                 <span class="project-object-name">{objectText.label ?? <Pending text={ui.pendingTitle} />}<span class="visually-hidden"> — {ui.findOnField}</span><span aria-hidden="true">{'\u00a0'}↗</span></span>
               </a>
               {objectText.story !== undefined && (
@@ -162,16 +163,16 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
                 <label for={`${day}-night`}>{ui.night}</label>
                 <div class="daynight-frames">
                   <a class="zoomable daynight-frame daynight-frame-day" href={main.large} aria-label={ui.openPhoto}>
-                    <Image src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" format="webp" loading="eager" />
+                    <Photo src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" loading="eager" />
                   </a>
                   <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} aria-label={ui.openPhoto}>
-                    <Image src={main.night.src} alt={main.night.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" format="webp" />
+                    <Photo src={main.night.src} alt={main.night.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" />
                   </a>
                 </div>
               </div>
             ) : (
               <a class="zoomable" href={main.large} aria-label={ui.openPhoto}>
-                <Image src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" format="webp" loading="eager" />
+                <Photo src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) 45vw, calc(100vw - 2rem)" loading="eager" />
               </a>
             )}
             {(main.caption || main.credit) && (
@@ -203,7 +204,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {process.map((photo) => (
             <li>
               <a class="zoomable" href={photo.large} aria-label={ui.openPhoto}>
-                <Image src={photo.src} alt={photo.alt} widths={[320, 640]} sizes="(min-width: 900px) 16vw, 45vw" format="webp" />
+                <Photo src={photo.src} alt={photo.alt} widths={[320, 640]} sizes="(min-width: 900px) 16vw, 45vw" />
               </a>
             </li>
           ))}

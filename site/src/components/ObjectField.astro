@@ -49,18 +49,21 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
           {object.placeholder ? (
             <span class="object-circle" data-kind={object.placeholder} style={card.circleStyle} />
           ) : object.image && (
-            <img
-              src={object.image.src}
-              srcset={object.image.srcset}
-              sizes={card.sizes}
-              width={object.image.width}
-              height={object.image.height}
-              alt={object.alt}
-              loading="lazy"
-              decoding="async"
-              draggable="false"
-              style={card.imageStyle}
-            />
+            <picture>
+              <source type="image/avif" srcset={object.image.avifSrcset} sizes={card.sizes} />
+              <img
+                src={object.image.src}
+                srcset={object.image.srcset}
+                sizes={card.sizes}
+                width={object.image.width}
+                height={object.image.height}
+                alt={object.alt}
+                loading="lazy"
+                decoding="async"
+                draggable="false"
+                style={card.imageStyle}
+              />
+            </picture>
           )}
         </span>
       </a>
@@ -119,6 +122,9 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
         element.querySelector<HTMLElement>('.object-circle')?.setAttribute('style', card.circleStyle);
         const image = element.querySelector('img');
         if (image) {
+          // The AVIF <source> picks the file when the browser can show it, so its sizes must match too.
+          const source = element.querySelector('source');
+          if (source) source.sizes = card.sizes;
           image.sizes = card.sizes;
           image.loading = card.loading;
           image.setAttribute('style', card.imageStyle);

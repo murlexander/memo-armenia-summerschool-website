@@ -1,0 +1,18 @@
+---
+// Astro's <Image format="webp"> with an AVIF <source> in front of it (src/lib/images.ts). The <picture> is
+// `display: contents`, so the <img> keeps its place in the layout and every `… img` rule still applies.
+import type { LocalImageProps } from 'astro:assets';
+import type { UnresolvedImageTransform } from 'astro';
+import type { HTMLAttributes } from 'astro/types';
+import { webpAndAvif } from '../lib/images.ts';
+
+type Props = Omit<LocalImageProps, 'format' | 'quality'>;
+
+const { webp, avif } = await webpAndAvif(Astro.props as UnresolvedImageTransform);
+const additional: HTMLAttributes<'img'> = webp.srcSet.values.length > 0 ? { srcset: webp.srcSet.attribute } : {};
+const { class: className, ...attributes } = { ...additional, ...webp.attributes };
+---
+<picture>
+  <source type="image/avif" srcset={avif.srcSet.values.length > 0 ? avif.srcSet.attribute : avif.src} sizes={Astro.props.sizes} />
+  <img src={webp.src} {...attributes} class={className} />
+</picture>
