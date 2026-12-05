@@ -13,7 +13,7 @@ export type FieldObject = {
   id: string;
   /** Base-aware project URL. */
   href: string;
-  /** Short object name, shown as the touch label. */
+  /** Short object name: the link's accessible name and the heading of its hover story. */
   label: string;
   /** The object's story, shown on hover and focus with a fine pointer. */
   story?: string;
@@ -31,14 +31,8 @@ export type FieldObject = {
 };
 
 /** What the solver and the browser need to lay the field out; the rest of an object is already in the markup. */
-export type FieldGeometry = Pick<FieldObject, 'id' | 'label' | 'visualWeight' | 'intrinsicSize' | 'visibleAlphaBounds'>;
+export type FieldGeometry = Pick<FieldObject, 'id' | 'visualWeight' | 'intrinsicSize' | 'visibleAlphaBounds'>;
 export type CollageItem = FieldGeometry;
-
-/**
- * How a card shows its cut-out: one wide stream with a resting label ("single"), several
- * footprints with a resting label on touch ("touch"), or label-free ("fine", and "compact" on phones).
- */
-export type CardMode = 'single' | 'touch' | 'fine' | 'compact';
 
 export type CollagePlacement = {
   id: string;
@@ -47,13 +41,11 @@ export type CollagePlacement = {
   y: number;
   width: number;
   height: number;
-  /** Size of the visible cut-out before rotation. It is centred on the link rectangle, above the label where one rests. */
+  /** Size of the visible cut-out before rotation. It is centred on the link rectangle. */
   artWidth: number;
   artHeight: number;
   rotation: number;
   layer: number;
-  /** Lines of the title resting under the object ("single" and "touch"); absent where none rests. */
-  labelLines?: number;
 };
 
 export type CollageLayout = {
@@ -161,101 +153,15 @@ export function layoutMetrics(containerWidth: number) {
   return { safeWidth, gutter, usableWidth, protectedGap, densityColumns, nominalWidth, edge };
 }
 
-/** Phones with two footprints: no resting labels and no hover card (iOS would need a second tap), just the objects. */
-export function fieldMode(layout: Pick<CollageLayout, 'densityColumns'>, touch: boolean): CardMode {
-  if (layout.densityColumns === 1) return 'single';
-  if (touch) return layout.densityColumns <= 2 ? 'compact' : 'touch';
-  return 'fine';
-}
-
-// The title that rests under each object in "single" and "touch" mode. These must match `.object-label` in global.css.
-/** Its row's padding above the lines (.35rem) and below them (.25rem), at a 16px root. */
-const LABEL_PADDING_TOP = 5.6;
-const LABEL_PADDING_BOTTOM = 4;
-/** One line of the .9rem title at line-height 1.25. */
-const LABEL_LINE = 18;
-/** Width the title loses beside it: .25rem of padding on each side, the .6rem gap and the 1rem ↗ (12px). */
-const LABEL_INSET = 30;
-/** A title gets at most this many lines; the card widens until it fits, and CSS clamps whatever still does not. */
-export const LABEL_MAX_LINES = 3;
-/** A resting title is at least this wide, so a short name stays on one line under a narrow object. */
-const LABEL_MIN_WIDTH = 112;
-/**
- * Advance widths of the title font, Site Sans (Noto Sans) at weight 650, in em, each class rounded up to its widest
- * member: Latin, Cyrillic and Armenian were measured. Any other character counts as 0.68 em, a capital as 0.85 em.
- */
-const GLYPH_WIDTHS: Array<[string, number]> = [
-  [' ', .27],
-  ['ijl.,:;!\'’լյ', .31],
-  ['Ifrt-()[]/"“”ւչշ', .48],
-  ['&թֆգդև', .85],
-  ['mwMWЖМШЩЫЮжмшщыюфФ№—@%ախպտփԹԽ', 1.08],
-];
-const GLYPH_EM = new Map(GLYPH_WIDTHS.flatMap(([characters, width]) => [...characters].map((character) => [character, width] as const)));
-const LABEL_FONT_SIZE = 14.4;
-
-/** Width of one character of the title, rounded up from the font's own, so an estimate never runs short. */
-function glyphWidth(character: string) {
-  return (GLYPH_EM.get(character) ?? (character !== character.toLowerCase() ? .85 : .68)) * LABEL_FONT_SIZE;
-}
-
-/**
- * How many lines a title takes on a card this wide, breaking between words as the browser does and inside a
- * word only when it is wider than the line (overflow-wrap: anywhere). Never fewer than the browser's lines.
- */
-export function labelLineCount(text: string, cardWidth: number) {
-  const room = Math.max(1, cardWidth - LABEL_INSET);
-  const space = glyphWidth(' ');
-  let lines = 1;
-  let used = 0;
-  for (const word of text.trim().split(/ +/)) {
-    const width = [...word].reduce((sum, character) => sum + glyphWidth(character), 0);
-    if (used > 0 && used + space + width <= room) {
-      used += space + width;
-      continue;
-    }
-    if (used > 0) lines += 1;
-    used = 0;
-    if (width <= room) {
-      used = width;
-      continue;
-    }
-    for (const character of word) {
-      const advance = glyphWidth(character);
-      if (used > 0 && used + advance > room) {
-        lines += 1;
-        used = 0;
-      }
-      used += advance;
-    }
-  }
-  return lines;
-}
-
-/** Height of the title row for this many lines; the CSS computes the same from --label-lines. */
-export function labelRowHeight(lines: number) {
-  return LABEL_PADDING_TOP + LABEL_LINE * lines + LABEL_PADDING_BOTTOM;
-}
-
-/** The card width from `minimum` up to `maximum` at which a title first fits in LABEL_MAX_LINES, and its line count there. */
-function fitLabel(text: string, minimum: number, maximum: number) {
-  let width = minimum;
-  while (width < maximum && labelLineCount(text, width) > LABEL_MAX_LINES) width = Math.min(maximum, width + 8);
-  return { width, lines: Math.min(LABEL_MAX_LINES, labelLineCount(text, width)) };
-}
-
 // Tuning of the scattered plane. See "Placement method" in docs/collage-algorithm.md.
 /**
  * A cut-out's visible box gets the area of a square with this share of the nominal footprint as its side:
- * on a phone's two footprints, on a broad plane of six or more, and where a label rests under each object.
+ * on a phone's two footprints, and on a broad plane of six or more.
  */
 const ART_SIDE = .8;
 const WIDE_ART_SIDE = .88;
-const LABELLED_ART_SIDE = .7;
 /** The link rectangle is this share of the cut-out's rotated box, so neighbours can tuck in at the edges. */
 const CORE = .78;
-/** Under a resting title the link covers more of the cut-out, so neighbours tuck in less; titleRect keeps them off the title itself. */
-const LABELLED_CORE = .88;
 /** Share of the plane that the rotated boxes fill; sets the height the solver aims for. */
 const PACKING = .72;
 /** Two rotated boxes may share at most this much of the smaller one: on a phone, and on a broad plane. */
@@ -303,53 +209,30 @@ type Shape = Omit<CollagePlacement, 'x' | 'y'> & {
   /** Bounding box of the visible cut-out once rotated. */
   boxWidth: number;
   boxHeight: number;
-  /** Height of the part of the link rectangle the cut-out is centred in; the rest is the title row. */
-  figureHeight: number;
-  /** Lines of the resting title, and the height of its row; zero where none rests. */
-  labelLines: number;
-  labelHeight: number;
 };
 
-/** `widest`: how wide a card may grow so that its title fits in LABEL_MAX_LINES; zero where no title rests. */
-function shapeOf(object: FieldGeometry, art: { width: number; height: number }, rotation: number, widest: number): Shape {
+function shapeOf(object: FieldGeometry, art: { width: number; height: number }, rotation: number): Shape {
   const radians = Math.abs(rotation) * Math.PI / 180;
   const boxWidth = art.width * Math.cos(radians) + art.height * Math.sin(radians);
   const boxHeight = art.width * Math.sin(radians) + art.height * Math.cos(radians);
-  const core = widest ? LABELLED_CORE : CORE;
-  const figureHeight = Math.max(MIN_TARGET, boxHeight * core);
-  const width = Math.max(MIN_TARGET, boxWidth * core);
-  const label = widest ? fitLabel(object.label, Math.max(width, LABEL_MIN_WIDTH), Math.max(width, LABEL_MIN_WIDTH, widest)) : { width, lines: 0 };
-  const labelHeight = label.lines ? labelRowHeight(label.lines) : 0;
   return {
     id: object.id,
-    width: label.width,
-    height: figureHeight + labelHeight,
+    width: Math.max(MIN_TARGET, boxWidth * CORE),
+    height: Math.max(MIN_TARGET, boxHeight * CORE),
     artWidth: art.width,
     artHeight: art.height,
     rotation,
     layer: 1,
     boxWidth,
     boxHeight,
-    figureHeight,
-    labelLines: label.lines,
-    labelHeight,
   };
 }
 
-/**
- * Where the lines of a resting title lie on a card at (x, y), inside its row's padding, with 1px to spare: the page
- * rounds rotations and sizes, which can move a cut-out that just touches a title onto it. Null where none rests.
- */
-function titleRect(shape: Pick<Shape, 'width' | 'figureHeight' | 'labelLines'>, x: number, y: number): Rect | null {
-  if (!shape.labelLines) return null;
-  return { x: x + 3, y: y + shape.figureHeight + LABEL_PADDING_TOP - 1, width: shape.width - 6, height: LABEL_LINE * shape.labelLines + 2 };
-}
-
-/** The rotated visible box of a shape whose link rectangle starts at (x, y). */
-function artBox(shape: Pick<Shape, 'width' | 'boxWidth' | 'boxHeight' | 'figureHeight'>, x: number, y: number): Rect {
+/** The rotated visible box of a shape whose link rectangle starts at (x, y): centred on it. */
+function artBox(shape: Pick<Shape, 'width' | 'height' | 'boxWidth' | 'boxHeight'>, x: number, y: number): Rect {
   return {
     x: x + (shape.width - shape.boxWidth) / 2,
-    y: y + (shape.figureHeight - shape.boxHeight) / 2,
+    y: y + (shape.height - shape.boxHeight) / 2,
     width: shape.boxWidth,
     height: shape.boxHeight,
   };
@@ -364,30 +247,28 @@ function intersection(a: Rect, b: Rect) {
 type Metrics = ReturnType<typeof layoutMetrics>;
 
 /** Sizes and overlap grow from a phone's two footprints to a broad plane of six or more. */
-function planeTuning({ densityColumns }: Metrics, label: boolean) {
+function planeTuning({ densityColumns }: Metrics) {
   const roomy = clamp(0, (densityColumns - 2) / 4, 1);
   const pairOverlap = PAIR_OVERLAP + (WIDE_PAIR_OVERLAP - PAIR_OVERLAP) * roomy;
   return {
-    side: label ? LABELLED_ART_SIDE : ART_SIDE + (WIDE_ART_SIDE - ART_SIDE) * roomy,
+    side: ART_SIDE + (WIDE_ART_SIDE - ART_SIDE) * roomy,
     pairOverlap,
     totalOverlap: pairOverlap * TOTAL_OVERLAP,
   };
 }
 
-/** Under 320px: one object after another, each with its title, at a fixed pitch. */
+/** Under 320px: one object after another at a fixed pitch. */
 function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWidth, protectedGap }: Metrics, seed: number) {
   let nextY = 0;
   return ordered.map((object, index) => {
     const weight = clamp(.94, object.visualWeight ?? 1, 1.06);
-    const label = fitLabel(object.label, Math.max(MIN_TARGET, Math.min(usableWidth, nominalWidth * (.76 + randomUnit(seed, `${object.id}:width`) * .22) * weight)), usableWidth);
-    const { width } = label;
-    const labelHeight = labelRowHeight(label.lines);
+    const width = Math.max(MIN_TARGET, Math.min(usableWidth, nominalWidth * (.76 + randomUnit(seed, `${object.id}:width`) * .22) * weight));
     const height = Math.max(MIN_TARGET, 260 + randomUnit(seed, `${object.id}:mobile-height`) * 30 + (weight - 1) * 12);
     const scale = 1 + randomUnit(seed, `${object.id}:scale`) * .08;
     const visible = visibleSize(object);
-    const fit = Math.min(width * .72 / visible.width, (height - labelHeight) * .8 / visible.height) * scale;
+    const fit = Math.min(width * .72 / visible.width, height * .8 / visible.height) * scale;
     const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * 4.5;
-    const shape = { ...shapeOf(object, { width: visible.width * fit, height: visible.height * fit }, rotation, 0), layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * LAYERS) };
+    const shape = { ...shapeOf(object, { width: visible.width * fit, height: visible.height * fit }, rotation), layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * LAYERS) };
     const y = Math.max(index * 288 + 8, nextY);
     nextY = y + height + protectedGap;
     return {
@@ -396,15 +277,12 @@ function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWi
       y,
       width,
       height,
-      figureHeight: height - labelHeight,
-      labelLines: label.lines,
-      labelHeight,
     };
   });
 }
 
 /** Size, rotation and link rectangle of one object on the scattered plane. */
-function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nominalWidth }: Metrics, seed: number, label: boolean, artSide: number) {
+function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nominalWidth }: Metrics, seed: number, artSide: number) {
   const visible = visibleSize(object);
   const aspect = visible.width / visible.height;
   const weight = clamp(.94, object.visualWeight ?? 1, 1.06);
@@ -417,8 +295,7 @@ function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nomina
   const fit = Math.min(1, maxWidth / (side * Math.sqrt(aspect)), maxHeight / (side / Math.sqrt(aspect)));
   const art = { width: side * Math.sqrt(aspect) * fit, height: side / Math.sqrt(aspect) * fit };
   const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * (densityColumns <= 2 ? 7 : 8);
-  // A card may widen to one footprint so that its title fits in LABEL_MAX_LINES.
-  const shape = shapeOf(object, art, rotation, label ? nominalWidth : 0);
+  const shape = shapeOf(object, art, rotation);
   // Small and thin things lie on top of big ones, so where two overlap the big one loses little and the small one nothing.
   const largest = (nominalWidth * artSide * 1.1) ** 2 * 1.2;
   return { ...shape, layer: 1 + Math.floor(LAYERS * (1 - clamp(0, shape.boxWidth * shape.boxHeight / largest, .999))) };
@@ -426,7 +303,6 @@ function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nomina
 
 type Placed = Shape & Rect & {
   box: Rect;
-  title: Rect | null;
   boxArea: number;
   centreX: number;
   centreY: number;
@@ -435,11 +311,11 @@ type Placed = Shape & Rect & {
 };
 
 /** Two or more footprints: every object looks for its place anywhere on one continuous plane. */
-function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label: boolean) {
+function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number) {
   const { safeWidth, edge, protectedGap: gap, densityColumns } = metrics;
-  const { side, pairOverlap, totalOverlap } = planeTuning(metrics, label);
-  const shapes = ordered.map((object) => scatterShape(object, metrics, seed, label, side));
-  const filled = shapes.reduce((sum, shape) => sum + shape.boxWidth * shape.boxHeight + shape.width * shape.labelHeight, 0);
+  const { side, pairOverlap, totalOverlap } = planeTuning(metrics);
+  const shapes = ordered.map((object) => scatterShape(object, metrics, seed, side));
+  const filled = shapes.reduce((sum, shape) => sum + shape.boxWidth * shape.boxHeight, 0);
   const planeHeight = Math.max(600, filled / ((safeWidth - edge * 2) * PACKING));
   const topCapacity = densityColumns >= 6 ? 3 : 2;
   const placed: Placed[] = [];
@@ -448,7 +324,7 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
     const { id, width, height } = shape;
     // How far the cut-out's box reaches past its link rectangle, sideways and upwards.
     const overhangX = Math.max(0, (shape.boxWidth - width) / 2);
-    const overhangY = Math.max(0, (shape.boxHeight - shape.figureHeight) / 2);
+    const overhangY = Math.max(0, (shape.boxHeight - height) / 2);
     const minX = edge + overhangX;
     const spanX = Math.max(0, safeWidth - edge - overhangX - width - minX);
     const minY = FIELD_TOP + overhangY;
@@ -472,7 +348,6 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
       const centreY = y + height / 2;
       if (createsHorizontalBand(centreY)) continue;
       const box = artBox(shape, x, y);
-      const title = titleRect(shape, x, y);
 
       let nearest = Number.POSITIVE_INFINITY;
       let sharedTotal = 0;
@@ -485,7 +360,6 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
         const shared = intersection(box, other.box);
         if (shared > pairOverlap * Math.min(boxArea, other.boxArea)) continue candidates;
         if (other.shared + shared > totalOverlap * other.boxArea) continue candidates;
-        if (coversTitle(box, title, other)) continue candidates;
         sharedTotal += shared;
         const distance = gapX > 0 ? (gapY > 0 ? Math.sqrt(gapX * gapX + gapY * gapY) : gapX) : Math.max(0, gapY);
         nearest = Math.min(nearest, distance);
@@ -507,9 +381,9 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
     }
 
     if (!Number.isFinite(bestScore)) {
-      // No free spot among the candidates: drop the whole cut-out, label included, into the highest gap that takes it without touching anything.
+      // No free spot among the candidates: drop the whole cut-out into the highest gap that takes it without touching anything.
       const outerWidth = Math.max(width, shape.boxWidth);
-      const outerHeight = Math.max(height, (shape.figureHeight + shape.boxHeight) / 2) + overhangY;
+      const outerHeight = Math.max(height, shape.boxHeight);
       const outers = placed.map((other) => outerRect(other, other.x, other.y));
       const lowestCentre = Math.max(0, ...placed.map((other) => other.centreY));
       for (let fallbackIndex = 0; fallbackIndex < 96; fallbackIndex += 1) {
@@ -534,15 +408,10 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
       other.shared += shared;
       sharedTotal += shared;
     }
-    placed.push({ ...shape, x: bestX, y: bestY, box, title: titleRect(shape, bestX, bestY), boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2, shared: sharedTotal });
+    placed.push({ ...shape, x: bestX, y: bestY, box, boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2, shared: sharedTotal });
   }
   fillGaps(placed, metrics, { pairOverlap, totalOverlap, topCapacity, gapRadius: metrics.nominalWidth * side * FILL_RADIUS });
   return placed;
-}
-
-/** Whether a cut-out's box lies on a neighbour's title, or the neighbour's box on its title. */
-function coversTitle(box: Rect, title: Rect | null, other: Pick<Placed, 'box' | 'title'>) {
-  return (other.title !== null && intersection(box, other.title) > 0) || (title !== null && intersection(other.box, title) > 0);
 }
 
 /** Distance from a point to a rectangle; zero inside it. */
@@ -599,7 +468,7 @@ function fillGaps(placed: Placed[], { safeWidth, edge, protectedGap: gap, densit
     if (spots.length === 0) break;
     for (const other of others) other.shared = others.reduce((sum, shape) => (shape === other ? sum : sum + intersection(other.box, shape.box)), 0);
     const overhangX = Math.max(0, (mover.boxWidth - mover.width) / 2);
-    const overhangY = Math.max(0, (mover.boxHeight - mover.figureHeight) / 2);
+    const overhangY = Math.max(0, (mover.boxHeight - mover.height) / 2);
     const leadingRowFull = others.filter((shape) => shape.y < LEADING_ROW).length >= rules.topCapacity;
     const createsHorizontalBand = horizontalBandTest(others, bandCapacity(densityColumns));
 
@@ -611,9 +480,8 @@ function fillGaps(placed: Placed[], { safeWidth, edge, protectedGap: gap, densit
       if (tried.push(spot) > FILL_GAPS_TRIED) break;
       for (const [stepX, stepY] of FILL_OFFSETS) {
         const x = clamp(edge + overhangX, spot.x + stepX * spot.radius * .4 - mover.width / 2, Math.max(edge + overhangX, safeWidth - edge - overhangX - mover.width));
-        const y = Math.max(FIELD_TOP + overhangY, spot.y + stepY * spot.radius * .4 - mover.figureHeight / 2);
+        const y = Math.max(FIELD_TOP + overhangY, spot.y + stepY * spot.radius * .4 - mover.height / 2);
         const box = artBox(mover, x, y);
-        const title = titleRect(mover, x, y);
         if (Math.max(y + mover.height, box.y + box.height) > floor) continue;
         if (y < LEADING_ROW && leadingRowFull) continue;
         if (createsHorizontalBand(y + mover.height / 2)) continue;
@@ -622,7 +490,6 @@ function fillGaps(placed: Placed[], { safeWidth, edge, protectedGap: gap, densit
           const gapX = Math.max(other.x - (x + mover.width), x - (other.x + other.width));
           const gapY = Math.max(other.y - (y + mover.height), y - (other.y + other.height));
           if (gapX < gap && gapY < gap) return false;
-          if (coversTitle(box, title, other)) return false;
           const shared = intersection(box, other.box);
           sharedTotal += shared;
           return shared <= rules.pairOverlap * Math.min(mover.boxArea, other.boxArea) && other.shared + shared <= rules.totalOverlap * other.boxArea;
@@ -636,14 +503,12 @@ function fillGaps(placed: Placed[], { safeWidth, edge, protectedGap: gap, densit
     mover.x = best.x;
     mover.y = best.y;
     mover.box = artBox(mover, best.x, best.y);
-    mover.title = titleRect(mover, best.x, best.y);
     mover.centreX = best.x + mover.width / 2;
     mover.centreY = best.y + mover.height / 2;
   }
-  for (const shape of placed) shape.shared = placed.reduce((sum, other) => (other === shape ? sum : sum + intersection(shape.box, other.box)), 0);
 }
 
-/** Everything a card shows: its link rectangle, title row and the cut-out's rotated box. */
+/** Everything a card shows: its link rectangle and the cut-out's rotated box. */
 function outerRect(shape: Shape, x: number, y: number): Rect {
   const box = artBox(shape, x, y);
   const left = Math.min(x, box.x);
@@ -656,16 +521,12 @@ function outerRect(shape: Shape, x: number, y: number): Rect {
   };
 }
 
-/**
- * Lays the field out for a width. `touch` tells whether cards rest with a title under them
- * (see fieldMode), which the solver then keeps clear as part of each link rectangle.
- */
-export function createCollageLayout(objects: CollageItem[], containerWidth: number, seed: number, touch = false): CollageLayout {
+/** Lays the field out for a width. The pointer plays no part: every card is the cut-out alone. */
+export function createCollageLayout(objects: CollageItem[], containerWidth: number, seed: number): CollageLayout {
   const metrics = layoutMetrics(containerWidth);
   const { densityColumns } = metrics;
-  const mode = fieldMode({ densityColumns }, touch);
   const ordered = [...objects].sort((a, b) => randomUnit(seed, `${a.id}:order`) - randomUnit(seed, `${b.id}:order`));
-  const solved = mode === 'single' ? singleStream(ordered, metrics, seed) : scatter(ordered, metrics, seed, mode === 'touch');
+  const solved = densityColumns === 1 ? singleStream(ordered, metrics, seed) : scatter(ordered, metrics, seed);
   const bottom = Math.max(0, ...solved.map((shape) => {
     const outer = outerRect(shape, shape.x, shape.y);
     return outer.y + outer.height;
@@ -673,7 +534,7 @@ export function createCollageLayout(objects: CollageItem[], containerWidth: numb
   return {
     canvasHeight: Math.ceil(bottom + FIELD_BOTTOM),
     densityColumns,
-    placements: solved.map(({ id, x, y, width, height, artWidth, artHeight, rotation, layer, labelLines }) => ({ id, x, y, width, height, artWidth, artHeight, rotation, layer, ...(labelLines ? { labelLines } : {}) })),
+    placements: solved.map(({ id, x, y, width, height, artWidth, artHeight, rotation, layer }) => ({ id, x, y, width, height, artWidth, artHeight, rotation, layer })),
   };
 }
 
@@ -710,8 +571,7 @@ export function cardLayout(object: Pick<FieldGeometry, 'intrinsicSize' | 'visibl
   const offsetY = (.5 - (bounds.y + bounds.height / 2)) * height;
   return {
     style: `left:${placement.x}px;top:${placement.y}px;width:${placement.width}px;height:${placement.height}px;z-index:${placement.layer};`
-      + `--object-rotation:${placement.rotation.toFixed(2)}deg`
-      + (placement.labelLines ? `;--label-lines:${placement.labelLines}` : ''),
+      + `--object-rotation:${placement.rotation.toFixed(2)}deg`,
     storyAlign: storyAlignment(placement, fieldWidth),
     circleStyle: `width:${(placement.artWidth * CIRCLE_SCALE).toFixed(1)}px;height:${(placement.artHeight * CIRCLE_SCALE).toFixed(1)}px`,
     sizes: `${Math.ceil(width)}px`,

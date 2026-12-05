@@ -131,31 +131,23 @@ test('the server-rendered object field keeps usable project links without JavaSc
   }
 });
 
-test('on touch tablets every title fits its card in full, in the real font', async ({ browser, baseURL }) => {
-  for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 1366 }]) {
-    const context = await browser.newContext({ baseURL, viewport, hasTouch: true, isMobile: true });
-    try {
-      const page = await context.newPage();
-      for (const path of [base, `${base}en/`, `${base}hy/`]) {
-        await page.goto(path);
-        await expect(page.locator('.object-field[data-ready="true"][data-mode="touch"]')).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        const titles = await page.locator('.object-field a[data-testid="field-object"]').evaluateAll((cards) => cards.map((card) => {
-          const title = card.querySelector<HTMLElement>('.object-label b')!;
-          const outer = card.getBoundingClientRect();
-          const inner = title.getBoundingClientRect();
-          return {
-            text: title.textContent,
-            clamped: title.scrollHeight > title.clientHeight + 1,
-            inside: inner.left >= outer.left - .5 && inner.right <= outer.right + .5 && inner.bottom <= outer.bottom + .5,
-          };
-        }));
-        expect(titles.length).toBeGreaterThan(0);
-        for (const title of titles) expect(title, `${path} at ${viewport.width}px`).toMatchObject({ clamped: false, inside: true });
-      }
-    } finally {
-      await context.close();
-    }
+test('without JavaScript a phone reaches every object of the server layout', async ({ browser, baseURL }) => {
+  // The server lays the field out for 1024px; on a narrower screen the cards wrap instead of running past its edge.
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    await page.goto(base);
+    const links = page.locator('.object-field a[data-testid="field-object"]');
+    expect(await links.count()).toBeGreaterThan(0);
+    const viewport = await page.evaluate(() => document.documentElement.clientWidth);
+    const outside = await links.evaluateAll((cards, width) => cards.flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      return box.left >= 0 && box.right <= width && box.width >= 48 && box.height >= 48 ? [] : [card.id];
+    }), viewport);
+    expect(outside, 'links outside the screen or too small').toEqual([]);
+    await expectNoHorizontalScroll(page);
+  } finally {
+    await context.close();
   }
 });
 
