@@ -19,8 +19,10 @@ const makeObjects = (count: number, digits = 4): CollageItem[] => Array.from({ l
 });
 
 const objects = makeObjects(30);
-/** The largest share of the smaller cut-out's box that two cut-outs may have in common (PAIR_OVERLAP in the solver). */
-const MOST_SHARED = .16;
+/** The largest share of the smaller cut-out's box that two cut-outs may have in common (WIDE_PAIR_OVERLAP in the solver). */
+const MOST_SHARED = .2;
+/** The largest share of one cut-out's box that all its neighbours together may cover (TOTAL_OVERLAP times the above). */
+const MOST_COVERED = MOST_SHARED * 1.5;
 
 type Rect = { x: number; y: number; width: number; height: number };
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
@@ -45,22 +47,22 @@ test('the solved geometry is pinned', () => {
     '300:223': '1129bc0cef6818f371900f07d22d0ba8bdc3a480b9917e28437aa5e29f76503b',
     '300:71391': 'fd6189b994cd172b7a8fe640c09b37fca4f78e8359f713972d6821c67bd07eb9',
     '300:44109': '18fc40661bda87522fbf0d60e8cb4b82528cfde475f2403487e4f4148d069b65',
-    '390:223': '5447cbcc9d2bb34b204c5a1eb9c16be300bff03b2008b749543fcb1c8dc11a2c',
-    '390:71391': '90fe5a2f0137bf7199d2bb99c32bbc310c2783cfcb163f0c976d7b9db301209e',
-    '390:44109': '221aee869ea343a76aa963d43166b88619f7c0eec361d93a3d55a22f79b39134',
-    '768:223': '8fd3380799289e146ec06b088a5e25654d8af6621917b762ea6a2acfd6794f1d',
-    '768:71391': '3e2de361fc41a89e6c42c909fddb3777c2e452ef913529c444aa2361478adc16',
-    '768:44109': '70bf20bfa102dfd726540c4ad7563abeff7886216bcd7196bd2a7c98277c136f',
-    '1440:223': '9cc438659782538eb1b5aff4a07ed131de8bc4c5298911dc1f2a46fdbb8cc7eb',
-    '1440:71391': '39ac66d237d4da4d49a03568893c38de6750e17a46fe4aed1b78e6a1ba3e511b',
-    '1440:44109': '38cf48e7cc77b3d077c48e9b72b0fe4ac58ef76e6a1ac468d33bbf1cd2140395',
-    '1920:223': '8f96b99199405a79f82d2d14301d6fba3abd86c5fa67faeaad2a7bee99c3d9aa',
-    '1920:71391': 'dc9271aeb35b7a3938ec36e1c17ea5d62c1bb7743cac4a7ae74051d8f2eb68f3',
-    '1920:44109': '2d12fdef869ebcc0ff8367d9c7f3de80595614e989179d0e36fdf38c3bb2e0be',
-    '768:223:touch': '2234f8306f7a823653dcfec7795d7853e457d0b0215bb65d44ff7b93d15f512d',
-    '1024:223:touch': '769ec3ab2a4f7957e708c8978af5670edea90121ea42c675905a9c1224116a58',
-    '768:71391:touch': '6ff1014aacc12c92abad6c283ebf240dfd623f03c8218f1b471d9f056e77fac6',
-    '1024:71391:touch': '5f1d61ff590f5f7ad37735657f73abcea6cbeb394d05132d35abdb2425d6bce1',
+    '390:223': '19a7bd275f75d13387757e02218d3951641490954b867c4bc20bf90ac88ce91a',
+    '390:71391': '5d3a3f2688533607318cddcec0ff9414f87cfc95f985f08424ce4f3f9d1f2531',
+    '390:44109': 'f97d3a2817b3f8ce954951963359c70403f19c3b451a454aa8fd5d7d576ef6d8',
+    '768:223': '118dfed715be907159426fea9160dd00164412b789616f78b71950183fed1b0a',
+    '768:71391': '757e96ab8dd8aef971f7027b05e0eadb6141fbeae100ef719e8a383e2408f95a',
+    '768:44109': '872aa827c3c962674239374ca47d4b8201121dba34ed4859ca997ae89ac310a4',
+    '1440:223': '6c34a7a18bfbfd2f9a3fd0b1758e3ed8b23af6831bf4d4ce307d04f28c8d7909',
+    '1440:71391': '0cd3d497a923ff29169a2e57f7b385c53b8dcdb93783454513d9b44143e6eba0',
+    '1440:44109': '582a2fe89de5184bbe2aacab8978907e4b8e59e3781c06f21b54afaace4c4ba6',
+    '1920:223': '2bd941d056f349bd6c3b7c7d23fcce095d9232e526841478eb2ce162ce381420',
+    '1920:71391': 'b298ce53df9a1b16389853aaf552877deed4af8ead90b1c1318f07af8ade5937',
+    '1920:44109': 'b535b53900b491059a100386e3270d374c74e977db036d37d4457175171b6679',
+    '768:223:touch': '48b02152210c14b7d40743ef01944ec9a9910f395a85b73744e9bcfd297375aa',
+    '1024:223:touch': 'eb1491d4713c87824db7ee2f2572781829c8865528c2822780219ba0a1d697bf',
+    '768:71391:touch': '60b5b23ac41c2118dc10103f4f85be343d2e537a7afe5c09765aae96d337fbfd',
+    '1024:71391:touch': 'e08456cadcb7b16ef7432bb0d5c8a8727a368ddd1bb17c302524e460903d15fa',
   };
   for (const [key, expected] of Object.entries(baseline)) {
     const [width, seed, touch] = key.split(':');
@@ -109,12 +111,16 @@ for (const count of [1, 5, 14, 30, 100]) {
           assert.ok(box.y >= 0 && box.y + box.height <= layout.canvasHeight, `cut-out past the top or bottom at ${width}px`);
         });
         for (let left = 0; left < layout.placements.length; left += 1) {
-          for (let right = left + 1; right < layout.placements.length; right += 1) {
+          let covered = 0;
+          for (let right = 0; right < layout.placements.length; right += 1) {
+            if (right === left) continue;
             assert.equal(overlaps(layout.placements[left], layout.placements[right]), false, `targets overlap at ${width}px`);
             if (mode === 'single') continue;
             const smaller = Math.min(boxes[left].width * boxes[left].height, boxes[right].width * boxes[right].height);
-            assert.ok(shared(boxes[left], boxes[right]) <= MOST_SHARED * smaller + .001, `cut-outs pile up at ${width}px`);
+            assert.ok(shared(boxes[left], boxes[right]) <= MOST_SHARED * smaller + .001, `two cut-outs pile up at ${width}px`);
+            covered += shared(boxes[left], boxes[right]);
           }
+          assert.ok(covered <= MOST_COVERED * boxes[left].width * boxes[left].height + .001, `a cut-out is buried at ${width}px`);
         }
       }
     });
@@ -154,8 +160,10 @@ test('keeps the plane from resolving into horizontal bands', () => {
     for (const seed of [223, 71391, 44109]) {
       const layout = createCollageLayout(objects, width, seed);
       const centres = layout.placements.map((placement) => placement.y + placement.height / 2).sort((a, b) => a - b);
-      for (let index = 0; index + 3 < centres.length; index += 1) {
-        assert.ok(centres[index + 3] - centres[index] >= 72, `horizontal band at ${width}px for seed ${seed}`);
+      // Three centres may share a 72px band; a broad plane of seven or more footprints takes four.
+      const capacity = layout.densityColumns >= 7 ? 4 : 3;
+      for (let index = 0; index + capacity < centres.length; index += 1) {
+        assert.ok(centres[index + capacity] - centres[index] >= 72, `horizontal band at ${width}px for seed ${seed}`);
       }
       const topCapacity = layout.densityColumns >= 6 ? 3 : 2;
       assert.ok(layout.placements.filter((placement) => placement.y < 108).length <= topCapacity, `flat leading row at ${width}px for seed ${seed}`);

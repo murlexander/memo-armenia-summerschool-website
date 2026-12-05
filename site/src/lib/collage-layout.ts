@@ -116,25 +116,26 @@ function lowestOpenY(x: number, width: number, height: number, startY: number, p
 }
 
 const BAND_SPAN = 72;
-const BAND_CAPACITY = 3;
+/** This many centres may share a band of BAND_SPAN; a broad plane of seven or more footprints takes one more. */
+const bandCapacity = (densityColumns: number) => (densityColumns >= 7 ? 4 : 3);
 
 /**
- * Whether adding a centre would put more than BAND_CAPACITY centres within BAND_SPAN of each other,
+ * Whether adding a centre would put more than `capacity` centres within BAND_SPAN of each other,
  * forming a horizontal band. Built once per object from the placed centres; tested per candidate.
  */
-function horizontalBandTest(placements: Rect[]) {
+function horizontalBandTest(placements: Rect[], capacity: number) {
   const centres = placements.map((placement) => placement.y + placement.height / 2).sort((a, b) => a - b);
-  for (let index = 0; index + BAND_CAPACITY < centres.length; index += 1) {
-    if (centres[index + BAND_CAPACITY] - centres[index] < BAND_SPAN) return () => true;
+  for (let index = 0; index + capacity < centres.length; index += 1) {
+    if (centres[index + capacity] - centres[index] < BAND_SPAN) return () => true;
   }
   return (centerY: number) => {
     // Only windows holding the new centre can be new bands. Read their endpoints as if the
     // centre were inserted, rather than allocating slices and a merged array for every candidate.
     let at = 0;
     while (at < centres.length && centres[at] < centerY) at += 1;
-    for (let index = Math.max(0, at - BAND_CAPACITY); index <= at && index + BAND_CAPACITY <= centres.length; index += 1) {
+    for (let index = Math.max(0, at - capacity); index <= at && index + capacity <= centres.length; index += 1) {
       const first = index === at ? centerY : centres[index];
-      const lastIndex = index + BAND_CAPACITY;
+      const lastIndex = index + capacity;
       const last = lastIndex === at ? centerY : centres[lastIndex - 1];
       if (last - first < BAND_SPAN) return true;
     }
@@ -171,20 +172,31 @@ export const LABEL_HEIGHT = 36;
 const LABEL_MIN_WIDTH = 112;
 
 // Tuning of the scattered plane. See "Placement method" in docs/collage-algorithm.md.
-/** A cut-out's visible box gets the area of a square with this share of the nominal footprint as its side. */
+/**
+ * A cut-out's visible box gets the area of a square with this share of the nominal footprint as its side:
+ * on a phone's two footprints, on a broad plane of six or more, and where a label rests under each object.
+ */
 const ART_SIDE = .8;
+const WIDE_ART_SIDE = .88;
+const LABELLED_ART_SIDE = .7;
 /** The link rectangle is this share of the cut-out's rotated box, so neighbours can tuck in at the edges. */
 const CORE = .78;
 /** Under a resting label the link covers more of the cut-out, so a neighbour stays off the name. */
 const LABELLED_CORE = .88;
 /** Share of the plane that the rotated boxes fill; sets the height the solver aims for. */
 const PACKING = .72;
-/** Two rotated boxes may share at most this much of the smaller one. */
+/** Two rotated boxes may share at most this much of the smaller one: on a phone, and on a broad plane. */
 const PAIR_OVERLAP = .16;
+const WIDE_PAIR_OVERLAP = .2;
+/** All its neighbours together may cover at most this much of one rotated box, as a multiple of the pair limit. */
+const TOTAL_OVERLAP = 1.5;
+const LAYERS = 8;
 const CANDIDATES = 720;
 const FIELD_TOP = 10;
 const FIELD_BOTTOM = 24;
 const LEADING_ROW = 108;
+/** Beyond this vertical distance two centres no longer count as aligned (the penalty is under 0.02 there). */
+const ALIGNMENT_REACH = 160;
 
 function visibleSize(object: FieldGeometry) {
   return {
@@ -202,7 +214,7 @@ type Shape = Omit<CollagePlacement, 'x' | 'y'> & {
   figureHeight: number;
 };
 
-function shapeOf(object: FieldGeometry, seed: number, art: { width: number; height: number }, rotation: number, label: number): Shape {
+function shapeOf(object: FieldGeometry, art: { width: number; height: number }, rotation: number, label: number): Shape {
   const radians = Math.abs(rotation) * Math.PI / 180;
   const boxWidth = art.width * Math.cos(radians) + art.height * Math.sin(radians);
   const boxHeight = art.width * Math.sin(radians) + art.height * Math.cos(radians);
@@ -215,7 +227,7 @@ function shapeOf(object: FieldGeometry, seed: number, art: { width: number; heig
     artWidth: art.width,
     artHeight: art.height,
     rotation,
-    layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * 8),
+    layer: 1,
     boxWidth,
     boxHeight,
     figureHeight,
@@ -240,6 +252,17 @@ function intersection(a: Rect, b: Rect) {
 
 type Metrics = ReturnType<typeof layoutMetrics>;
 
+/** Sizes and overlap grow from a phone's two footprints to a broad plane of six or more. */
+function planeTuning({ densityColumns }: Metrics, label: number) {
+  const roomy = clamp(0, (densityColumns - 2) / 4, 1);
+  const pairOverlap = PAIR_OVERLAP + (WIDE_PAIR_OVERLAP - PAIR_OVERLAP) * roomy;
+  return {
+    side: label ? LABELLED_ART_SIDE : ART_SIDE + (WIDE_ART_SIDE - ART_SIDE) * roomy,
+    pairOverlap,
+    totalOverlap: pairOverlap * TOTAL_OVERLAP,
+  };
+}
+
 /** Under 320px: one object after another, each with its label, at a fixed pitch. */
 function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWidth, protectedGap }: Metrics, seed: number) {
   let nextY = 0;
@@ -251,7 +274,7 @@ function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWi
     const visible = visibleSize(object);
     const fit = Math.min(width * .72 / visible.width, (height - LABEL_HEIGHT) * .8 / visible.height) * scale;
     const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * 4.5;
-    const shape = shapeOf(object, seed, { width: visible.width * fit, height: visible.height * fit }, rotation, LABEL_HEIGHT);
+    const shape = { ...shapeOf(object, { width: visible.width * fit, height: visible.height * fit }, rotation, LABEL_HEIGHT), layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * LAYERS) };
     const y = Math.max(index * 288 + 8, nextY);
     nextY = y + height + protectedGap;
     return {
@@ -266,27 +289,32 @@ function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWi
 }
 
 /** Size, rotation and link rectangle of one object on the scattered plane. */
-function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nominalWidth }: Metrics, seed: number, label: number) {
+function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nominalWidth }: Metrics, seed: number, label: number, artSide: number) {
   const visible = visibleSize(object);
   const aspect = visible.width / visible.height;
   const weight = clamp(.94, object.visualWeight ?? 1, 1.06);
   // Equal visible-box area whatever the proportions, so a round, solid object is no bigger than a long, thin one.
-  const side = nominalWidth * ART_SIDE * (.9 + randomUnit(seed, `${object.id}:width`) * .2) * weight;
+  const side = nominalWidth * artSide * (.9 + randomUnit(seed, `${object.id}:width`) * .2) * weight;
   const long = aspect > 2;
-  const maxWidth = densityColumns <= 2 ? safeWidth * (long ? .54 : .45) : nominalWidth * (long ? 1.7 : 1.35);
-  const maxHeight = nominalWidth * 1.35;
+  // A long, thin object may run further than a compact one before it is scaled down.
+  const maxWidth = densityColumns <= 2 ? safeWidth * (long ? .54 : .45) : nominalWidth * artSide * (long ? 2.1 : 1.7);
+  const maxHeight = nominalWidth * artSide * 1.7;
   const fit = Math.min(1, maxWidth / (side * Math.sqrt(aspect)), maxHeight / (side / Math.sqrt(aspect)));
   const art = { width: side * Math.sqrt(aspect) * fit, height: side / Math.sqrt(aspect) * fit };
   const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * (densityColumns <= 2 ? 7 : 8);
-  return shapeOf(object, seed, art, rotation, label);
+  const shape = shapeOf(object, art, rotation, label);
+  // Small and thin things lie on top of big ones, so where two overlap the big one loses little and the small one nothing.
+  const largest = (nominalWidth * artSide * 1.1) ** 2 * 1.2;
+  return { ...shape, layer: 1 + Math.floor(LAYERS * (1 - clamp(0, shape.boxWidth * shape.boxHeight / largest, .999))) };
 }
 
-type Placed = Shape & Rect & { box: Rect; boxArea: number; centreX: number; centreY: number };
+type Placed = Shape & Rect & { box: Rect; boxArea: number; centreX: number; centreY: number; /** Area of its box under or over its neighbours' boxes. */ shared: number };
 
 /** Two or more footprints: every object looks for its place anywhere on one continuous plane. */
 function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label: number) {
   const { safeWidth, edge, protectedGap: gap, densityColumns } = metrics;
-  const shapes = ordered.map((object) => scatterShape(object, metrics, seed, label));
+  const { side, pairOverlap, totalOverlap } = planeTuning(metrics, label);
+  const shapes = ordered.map((object) => scatterShape(object, metrics, seed, label, side));
   const filled = shapes.reduce((sum, shape) => sum + shape.boxWidth * shape.boxHeight + shape.width * label, 0);
   const planeHeight = Math.max(600, filled / ((safeWidth - edge * 2) * PACKING));
   const topCapacity = densityColumns >= 6 ? 3 : 2;
@@ -303,7 +331,7 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
     const boxArea = shape.boxWidth * shape.boxHeight;
     // Fixed while this object is placed: computed once rather than for each of its candidates.
     const leadingRowFull = placed.filter((placement) => placement.y < LEADING_ROW).length >= topCapacity;
-    const createsHorizontalBand = horizontalBandTest(placed);
+    const createsHorizontalBand = horizontalBandTest(placed, bandCapacity(densityColumns));
     const candidateXUnit = seededSequence(seed, `${id}:candidate-x:`);
     const candidateYUnit = seededSequence(seed, `${id}:candidate-y:`);
     const candidateScoreUnit = seededSequence(seed, `${id}:candidate-score:`);
@@ -322,6 +350,7 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
       const box = artBox(shape, x, y);
 
       let nearest = Number.POSITIVE_INFINITY;
+      let sharedTotal = 0;
       let alignmentPenalty = 0;
       let crowdingPenalty = 0;
       for (const other of placed) {
@@ -329,13 +358,17 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
         const gapY = Math.max(other.y - (y + height), y - (other.y + other.height));
         if (gapX < gap && gapY < gap) continue candidates;
         const shared = intersection(box, other.box);
-        if (shared > PAIR_OVERLAP * Math.min(boxArea, other.boxArea)) continue candidates;
-        const distance = Math.hypot(Math.max(0, gapX), Math.max(0, gapY));
+        if (shared > pairOverlap * Math.min(boxArea, other.boxArea)) continue candidates;
+        if (other.shared + shared > totalOverlap * other.boxArea) continue candidates;
+        sharedTotal += shared;
+        const distance = gapX > 0 ? (gapY > 0 ? Math.sqrt(gapX * gapX + gapY * gapY) : gapX) : Math.max(0, gapY);
         nearest = Math.min(nearest, distance);
         // A shared centre line reads as a row, unless the two are at opposite ends of a wide plane.
-        if (Math.abs(centreX - other.centreX) < safeWidth * .75) alignmentPenalty += Math.exp(-.5 * ((centreY - other.centreY) / 40) ** 2) * 55;
+        const offsetY = Math.abs(centreY - other.centreY);
+        if (offsetY < ALIGNMENT_REACH && Math.abs(centreX - other.centreX) < safeWidth * .75) alignmentPenalty += Math.exp(-.5 * (offsetY / 40) ** 2) * 55;
         crowdingPenalty += Math.max(0, 28 - distance) * .8;
       }
+      if (sharedTotal > totalOverlap * boxArea) continue;
       const isolationPenalty = Number.isFinite(nearest) ? Math.max(0, nearest - 36) * 3 : 0;
       const overflowPenalty = Math.max(0, y + height - planeHeight) * 8;
       // The pull towards the top keeps the plane compact: an object takes the highest spot that suits it.
@@ -369,7 +402,13 @@ function scatter(ordered: FieldGeometry[], metrics: Metrics, seed: number, label
     }
 
     const box = artBox(shape, bestX, bestY);
-    placed.push({ ...shape, x: bestX, y: bestY, box, boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2 });
+    let sharedTotal = 0;
+    for (const other of placed) {
+      const shared = intersection(box, other.box);
+      other.shared += shared;
+      sharedTotal += shared;
+    }
+    placed.push({ ...shape, x: bestX, y: bestY, box, boxArea, centreX: bestX + width / 2, centreY: bestY + height / 2, shared: sharedTotal });
   }
   return placed;
 }
