@@ -8,8 +8,8 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 
 | Drive path | Contents |
 | --- | --- |
-| «индекс: проекты, предметы» (sheet, formerly «Таблица текстов и фото») | The source of truth. Tab «проекты»: projects grouped by studio with ID, authors, title, status, links to text, photos and object, and object conflicts, with the team's answers in «Синтез» while the old notes stay. Tab «предметы»: objects keyed by their photo chip (oNNN.jpg, or oNNN_k.jpg for several photos), with what it is, description, photo numbers, owning project and conflicts |
-| «Главная, шапка, подвал и меню» (doc) | Header, home text, menu and footer copy |
+| «индекс: проекты, предметы» (sheet, formerly «Таблица текстов и фото») | Tab «сайт»: the source of everything visitors read. Project rows by studio with ID, team, title, «из чего сделано», history, «от автора», cover and photos as Drive file chips, YouTube links, and the object's label and story; an «ОБЩЕЕ» section with the header phrase, home text, footer and the ПОКР АЙРУМ longread doc; a «КАРТА» section with map place names and notes. Tab «проекты»: the team's working tab for status and notes, with links, object conflicts and the team's answers in «Синтез»; it decides which object belongs to which project. Tab «предметы»: an old list of objects, not evidence |
+| «Главная, шапка, подвал и меню» (doc) | The first source of the header, home, menu and footer copy, now kept in the «сайт» tab |
 | «Формат текстов второй страницы» (doc) | Project page template |
 | `Работа на посте/все фото/предметы/` | Object photos named by object ID (`o043.jpg`, `o009_1.jpg`…), not yet cut out |
 | `Работа на посте/Студия …/проекты/<project>/` | Per-project photos and text docs (some texts are `.docx`) |
@@ -26,7 +26,7 @@ Docs and Sheets are only pointer files in the Drive mount; read them through the
 
 ## Steps
 
-1. **Import.** Read the sheet, then each linked text, through the connector. Write normalized text to `staging/`, update `source-map.yaml`, and commit in the private repository. Review `git diff` against the previous import to see what the team changed.
+1. **Import.** Read the sheet through the connector: the «сайт» tab with `tools/sync-site.py` for the texts, photos and general copy, the «проекты» tab with `tools/sync-index.py` for statuses and object ownership. The private README's «Updating the alpha from the sheet» has the procedure. Save each snapshot in `staging/`, update `source-map.yaml`, and commit in the private repository. Review `git diff` against the previous import to see what the team changed.
 2. **Resolve.** Raise sheet problems with the team rather than guessing: an object photo listed for two projects, several projects sharing one doc, missing texts or titles. Record each resolution in `source-map.yaml`.
 3. **Approve.** A project may go public only when `approvals.yaml` records the team's approval of its current text, display names, photos and video. «готово» in the sheet is not approval. A change after approval needs approval again.
 4. **Promote.** Write the approved text into `site/src/content/projects/<project-id>/ru.md`. Run `scripts/import-media` on the chosen originals through the Drive link: it applies orientation, converts HEIC and large JPEGs to sRGB web masters of at most 2400 px, strips metadata and renames to ASCII. Set `published: true`.
