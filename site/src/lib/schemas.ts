@@ -106,7 +106,7 @@ export const siteTranslationSchema = z.object({
   title: optionalText,
   phrase: optionalText,
   menu: z.object({ lost: optionalText, found: optionalText, place: optionalText }).optional(),
-  homeVariants: z.record(z.enum(['1', '2', '3']), z.object({ lead: optionalText, keywords: z.array(nonEmpty).optional() })).optional(),
+  home: z.object({ lead: optionalText, keywords: z.array(nonEmpty).optional() }).optional(),
   footer: z.object({ text: optionalText, partners: z.array(nonEmpty).optional() }).optional(),
 });
 
@@ -153,19 +153,12 @@ export const pageSchema = z.object({
   published: z.boolean().default(false),
 });
 
-const homeVariant = z.object({
-  lead: nonEmpty,
-  keywords: z.array(nonEmpty).optional(),
-  /** false when the lead itself invites the visitor to pick an object */
-  instruction: z.boolean().default(true),
-});
-
 export const siteSchema = z.object({
   title: nonEmpty,
   phrase: z.string().optional(),
   menu: z.object({ lost: nonEmpty, found: nonEmpty, place: nonEmpty }),
-  homeVariants: z.object({ '1': homeVariant, '2': homeVariant, '3': homeVariant }),
-  defaultHomeVariant: z.enum(['1', '2', '3']),
+  /** The home page's lead, and the keywords that run under it */
+  home: z.object({ lead: nonEmpty, keywords: z.array(nonEmpty).optional() }),
   footer: z.object({
     text: nonEmpty,
     // A partner is a name, or a name with a link to its site.

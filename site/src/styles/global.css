@@ -130,10 +130,6 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
 
 /* LOST (home) */
 .home-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) 0; }
-.home-variant { display: none; }
-html[data-home="1"] .home-variant[data-variant="1"],
-html[data-home="2"] .home-variant[data-variant="2"],
-html[data-home="3"] .home-variant[data-variant="3"] { display: block; }
 /* The lead runs the title's width and scales with it; on wide screens it is one line. The keywords are shuffled on each
    visit; with JavaScript they run in rows cut by both screen edges (Home.astro), without it the list wraps and runs off
    the right edge. The instruction sits centred on its own line, right above the objects. */
@@ -464,7 +460,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .background-grain::before { animation: none !important; }
-  .lang-switch, .variant-switch { transition: none !important; }
+  .lang-switch { transition: none !important; }
   html.js .object-field[data-ready="false"] { animation-delay: 3s !important; }
   .object-card:focus-visible, .object-field[data-mode="fine"] .object-card:hover { transform: none; }
 }
@@ -490,35 +486,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lang-switch a:hover:not([aria-current]) { color: var(--ink); }
 .lang-switch a[aria-current] { background: var(--ink); color: var(--paper); }
 .lang-switch a:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
-/* Team preview: home variant switch, floating at the bottom centre over the page in the language switch's style,
-   so the page itself looks exactly as it will. On narrow screens it moves to the bottom left, without its label. */
-.variant-switch {
-  position: fixed; z-index: 100;
-  bottom: max(12px, env(safe-area-inset-bottom)); left: 0; right: 0; width: fit-content; margin-inline: auto;
-  display: flex; align-items: center; gap: 2px; padding: 4px;
-  border-radius: 999px;
-  background: rgb(238 231 219 / 90%); backdrop-filter: blur(8px);
-  box-shadow: 0 4px 16px rgb(47 35 23 / 14%);
-  font-size: .78rem; font-weight: 700; letter-spacing: .06em;
-  transition: transform 180ms ease, opacity 180ms ease;
-}
-.variant-switch[data-hidden]:not(:has(:focus-visible)) {
-  transform: translateY(calc(100% + max(12px, env(safe-area-inset-bottom)) + 16px));
-  opacity: 0; pointer-events: none;
-}
-.variant-switch:has(:focus-visible) { transition: none; }
-.variant-switch-label { padding: 0 .5rem 0 .75rem; color: var(--muted); font-weight: 400; letter-spacing: 0; }
-.variant-switch a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; border-radius: 999px; color: var(--muted); text-decoration: none; }
-.variant-switch a:hover:not([aria-current]) { color: var(--ink); }
-.variant-switch a[aria-current] { background: var(--ink); color: var(--paper); }
-.variant-switch a:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
-@media (max-width: 759px) {
-  .variant-switch { left: max(12px, env(safe-area-inset-left)); right: auto; margin: 0; }
-  .variant-switch-label { display: none; }
-}
-/* The smallest phones: narrower buttons, so the two switches don't overlap. */
-@media (max-width: 359px) { .variant-switch a { min-width: 40px; } }
-/* Keep the last footer line clear of the switch. */
+/* Keep the last footer line clear of the language switch. */
 .site-footer { padding-bottom: calc(clamp(2rem, 5vw, 3.5rem) + 3.5rem); }
 
 /* Text not yet written in this language. */

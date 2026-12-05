@@ -93,11 +93,10 @@ export async function getLocalSite(lang: Lang) {
   if (lang === defaultLang) return site;
   const translation = (await getEntry('siteTranslations', lang))?.data;
   const defaults = siteDefaults[lang];
-  const homeVariants = Object.fromEntries((['1', '2', '3'] as const).map((key) => {
-    const own = translation?.homeVariants?.[key];
-    const source = site.homeVariants[key];
-    return [key, { lead: own?.lead ?? null, keywords: source.keywords ? own?.keywords ?? null : undefined, instruction: source.instruction }];
-  })) as Record<'1' | '2' | '3', { lead: string | null; keywords?: string[] | null; instruction: boolean }>;
+  const home: { lead: string | null; keywords?: string[] | null } = {
+    lead: translation?.home?.lead ?? null,
+    keywords: site.home.keywords ? translation?.home?.keywords ?? null : undefined,
+  };
   return {
     title: translation?.title ?? defaults.title,
     phrase: site.phrase ? translation?.phrase ?? null : undefined,
@@ -106,8 +105,7 @@ export async function getLocalSite(lang: Lang) {
       found: translation?.menu?.found ?? site.menu.found,
       place: translation?.menu?.place ?? defaults.place,
     },
-    homeVariants,
-    defaultHomeVariant: site.defaultHomeVariant,
+    home,
     footer: {
       text: translation?.footer?.text ?? null,
       partners: site.footer.partners.map((partner, index) => ({

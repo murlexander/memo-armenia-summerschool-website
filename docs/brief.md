@@ -13,15 +13,9 @@ What the Person in History team asked for, as of 2026-11-10. The team's working 
 - **Map (optional, lowest priority):** places the projects touched. The current source is a Google My Maps map; drawing a custom map is costly and undecided.
 - **Footer:** «Совместный проект летнего лагеря "Человек в истории" и Green Camp»; logos of Человек в истории, Zukunft MEMORIAL and Green Camp; Instagram @personinhistory; Green Camp address to be confirmed.
 
-## Home text variants
+## Home text
 
-Numbered as in the team's doc; variant 3 is not in the doc.
-
-1. Title plus a short description.
-2. Title plus a list of keywords. The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips.
-3. Title plus a prompt to click the objects (the prototype's approach).
-
-The curator prefers variant 2 and asked to see more than one variant before choosing. Build them switchable for review.
+The title, then the subtitle and a list of keywords (variant 2 of the team's doc; Alex settled on it on 2026-12-05). The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips.
 
 ## Working agreement
 
@@ -31,6 +25,6 @@ Alex builds a draft with real texts, the full structure and navigation, then sch
 
 - Who cuts the object photos out: the team offered to arrange it.
 - Whether to build the map, and in what form.
-- Which home variant ships, and whether keywords become tags.
+- Whether the home keywords become tags.
 - When English and Armenian versions follow, and who translates and reviews them.
 - Final ownership of the repository, domain and hosting at handoff.

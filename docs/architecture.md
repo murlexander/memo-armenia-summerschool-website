@@ -27,14 +27,14 @@ Rename nothing in `prototype/` beforehand. The new site replaces it.
 | `/found/<slug>/` | Project page |
 | `/pokr-ayrum/` | ПОКР АЙРУМ longread |
 
-Russian lives at the root; `/en/` and `/hy/` mirror every page (views in `site/src/views/`, thin routes in `site/src/pages/`). A fixed ENG / RUS / ARM switch in the bottom-right corner links to the same page in each language. Russian is the working version; English and Armenian follow its layout and show a visible placeholder (`Pending`) for every text not yet translated, never Russian text. Open questions and conflict notes appear on the Russian pages only. During review, `?home=1|2|3` switches the home text variant; the chosen variant becomes the default.
+Russian lives at the root; `/en/` and `/hy/` mirror every page (views in `site/src/views/`, thin routes in `site/src/pages/`). A fixed ENG / RUS / ARM switch in the bottom-right corner links to the same page in each language. Russian is the working version; English and Armenian follow its layout and show a visible placeholder (`Pending`) for every text not yet translated, never Russian text. Open questions and conflict notes appear on the Russian pages only.
 
 ## Content model
 
 Astro content collections, read from the directory in `SITE_CONTENT_DIR` (absolute path) or by default `site/src/content/`, which holds a small fictional fixture. Schemas live in `site/src/lib/schemas.ts` and serve both the build and the content checks.
 
 ```text
-site.yaml                         title, header phrase, menu, home variants (3 has keywords), footer
+site.yaml                         title, header phrase, menu, home text (a lead and keywords), footer
 projects/<project-id>/ru.md       one project, all in frontmatter; its images sit alongside in media/
 objects/<object-id>/index.yaml    one object: projectId, label, alt text, pixel size, alpha bounds
 objects/<object-id>/image.png     the cut-out, transparent background
@@ -59,7 +59,7 @@ map.yaml, map-base.json           places (name, note, coordinates, projectIds) a
 - `published` is false by default and is set only by promotion in the [content pipeline](content-pipeline.md). Approval evidence stays private; public checks can only enforce structure.
 - Normal builds drop unpublished projects, objects and pages at the content loader, so neither their data nor their images reach the output.
 - `site/scripts/check-content.ts` runs in `validate` and CI. It fails on an object without exactly one project, a project without objects, missing alt text or required fields on published content, a published project referencing unpublished objects, cut-out size or transparency mismatches, and duplicate IDs or slugs. Problems in unpublished content are warnings; in preview, structural ones (bad references, files, alt text) fail too, while gaps the preview shows as placeholders stay warnings.
-- **Team preview.** `SITE_PREVIEW=1` includes unpublished content, adds `noindex,nofollow,noarchive,noimageindex` to every page and shows a home-variant switch floating at the bottom of the home page. The build refuses to run unless `SITE_OUT_DIR` is an absolute path outside this repository.
+- **Team preview.** `SITE_PREVIEW=1` includes unpublished content, adds `noindex,nofollow,noarchive,noimageindex` to every page. The build refuses to run unless `SITE_OUT_DIR` is an absolute path outside this repository.
 
 ## Quality bar
 

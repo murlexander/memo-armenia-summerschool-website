@@ -142,16 +142,14 @@ test('a project links its cut-outs back to the field', async ({ page }) => {
   await expect(page.locator(`[id="${id}"]`)).toBeFocused();
 });
 
-test('home text variants switch with ?home=', async ({ page }) => {
-  for (const variant of ['1', '2', '3']) {
-    await page.goto(`${base}?home=${variant}`);
-    await expect(page.locator(`.home-variant[data-variant="${variant}"]`)).toBeVisible();
-    await expect(page.locator('.home-variant:visible')).toHaveCount(1);
-  }
-  await page.goto(`${base}?home=2`);
-  await expect(page.locator('.home-keywords li').first()).toBeVisible();
-  await page.goto(`${base}?home=3`);
-  await expect(page.locator('.field-instruction')).toBeHidden();
+test('home shows one text with its keywords and the instruction, without a variant switch', async ({ page }) => {
+  await page.goto(base);
+  await expect(page.locator('.home-lead')).toHaveCount(1);
+  await expect(page.locator('.home-lead')).toBeVisible();
+  await expect(page.locator('.home-keywords li').first()).toBeAttached();
+  await expect(page.locator('.home-keyword-row').first()).toBeVisible();
+  await expect(page.locator('.field-instruction')).toBeVisible();
+  await expect(page.locator('.variant-switch')).toHaveCount(0);
 });
 
 test('YouTube loads nothing before the visitor presses play', async ({ page }) => {

@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import ObjectField from '../components/ObjectField.astro';
 import Pending from '../components/Pending.astro';
 import PlaceMap from '../components/PlaceMap.astro';
-import { getLocalSite, href, objectAnchor, preview } from '../lib/content.ts';
+import { getLocalSite, objectAnchor } from '../lib/content.ts';
 import { getFieldObjects } from '../lib/field.ts';
 import { bindShortWords } from '../lib/typography.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
@@ -16,29 +16,21 @@ const { lang } = Astro.props;
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const objects = await getFieldObjects(lang);
-const variants = (['1', '2', '3'] as const).map((key) => ({ key, ...site.homeVariants[key] }));
-// A variant whose lead already invites the visitor to pick an object hides the shared instruction.
-const hideInstruction = variants
-  .filter((variant) => !variant.instruction)
-  .map((variant) => `html[data-home="${variant.key}"] .field-instruction{display:none}`)
-  .join('');
+const { home } = site;
 ---
-<Base section="lost" homeVariant={site.defaultHomeVariant}>
-  {hideInstruction && <style is:inline set:html={hideInstruction} />}
+<Base section="lost">
   <section class="home-intro" aria-labelledby="home-title">
     <h1 id="home-title" class="visually-hidden">{site.title}</h1>
-    {variants.map((variant) => (
-      <div class="home-variant" data-variant={variant.key}>
-        <p class="home-lead">{variant.lead ? bindShortWords(variant.lead) : <Pending text={ui.pendingText} />}</p>
-        {variant.keywords === null && <p class="home-keywords"><Pending text={ui.pendingText} /></p>}
-        {variant.keywords && variant.keywords.length > 0 && (
-          <ul class="home-keywords" data-shuffle>
-            {variant.keywords.map((keyword, index) => <>{index > 0 && ' '}<li>{keyword}</li></>)}
-          </ul>
-        )}
-      </div>
-    ))}
-    {variants.some((variant) => variant.keywords && variant.keywords.length > 1) && (
+    <div class="home-text">
+      <p class="home-lead">{home.lead ? bindShortWords(home.lead) : <Pending text={ui.pendingText} />}</p>
+      {home.keywords === null && <p class="home-keywords"><Pending text={ui.pendingText} /></p>}
+      {home.keywords && home.keywords.length > 0 && (
+        <ul class="home-keywords" data-shuffle>
+          {home.keywords.map((keyword, index) => <>{index > 0 && ' '}<li>{keyword}</li></>)}
+        </ul>
+      )}
+    </div>
+    {home.keywords && home.keywords.length > 1 && (
       <script is:inline>
         // A new order of keywords on every visit. The list stays for screen readers; on screen the keywords run in rows
         // that are cut by both screen edges: each row starts a little off-screen to the left and ends in a word cut by
@@ -69,7 +61,7 @@ const hideInstruction = variants
           };
           const build = () => {
             const width = rows.getBoundingClientRect().width;
-            if (!width) return; // the variant is hidden; build when it is shown
+            if (!width) return;
             const probe = document.createElement('div');
             probe.className = 'home-keyword-row';
             probe.style.cssText = 'position:absolute;visibility:hidden';
@@ -152,8 +144,8 @@ const hideInstruction = variants
             rows.replaceChildren(...lines);
           };
           build();
-          // Rebuild when the width changes (not the height, so iOS toolbars don't move the words), when a variant is
-          // switched in, and when the font arrives. The order stays the same for the visit.
+          // Rebuild when the width changes (not the height, so iOS toolbars don't move the words) and when the font
+          // arrives. The order stays the same for the visit.
           const lead = list.parentElement.querySelector('.home-lead');
           if (lead && window.ResizeObserver) new ResizeObserver(build).observe(lead);
           document.fonts?.addEventListener('loadingdone', build);
@@ -163,39 +155,9 @@ const hideInstruction = variants
     )}
     <p class="field-instruction" id="field-instruction"><span class="field-instruction-arrow" aria-hidden="true">↓</span>{ui.chooseObject}</p>
   </section>
-  {preview && (
-    <nav class="variant-switch" aria-label={ui.homeVariant} data-autohide="down">
-      <span class="variant-switch-label" aria-hidden="true">{ui.homeVariant}</span>
-      {variants.map((variant) => (
-        <a href={`${href('', lang)}?home=${variant.key}`} data-variant={variant.key}>{variant.key}</a>
-      ))}
-    </nav>
-  )}
   <ObjectField objects={objects} label={ui.objects} describedBy="field-instruction" anchorPrefix={objectAnchor('')} projectWord={ui.project} />
   {/* The map of places under the field; the page shell also gives the footer its usual space above. */}
   <div class="page-shell home-map">
     <PlaceMap lang={lang} />
   </div>
 </Base>
-
-{preview && (
-  <script is:inline>
-    // Switch in place, without reloading the page or losing the scroll position; the link still works without JavaScript.
-    const links = document.querySelectorAll('.variant-switch a');
-    const mark = () => {
-      for (const link of links) {
-        if (link.dataset.variant === document.documentElement.dataset.home) link.setAttribute('aria-current', 'true');
-        else link.removeAttribute('aria-current');
-      }
-    };
-    for (const link of links) {
-      link.addEventListener('click', (event) => {
-        event.preventDefault();
-        document.documentElement.dataset.home = link.dataset.variant;
-        history.replaceState(null, '', link.href);
-        mark();
-      });
-    }
-    mark();
-  </script>
-)}

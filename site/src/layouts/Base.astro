@@ -17,16 +17,14 @@ interface Props {
   section?: Section;
   /** True on the section's own index page (aria-current="page"), false inside it. */
   sectionIndex?: boolean;
-  /** Home only: default variant; ?home=1|2|3 overrides it before first paint. */
-  homeVariant?: string;
 }
 
-const { title, description, section, sectionIndex = true, homeVariant } = Astro.props;
+const { title, description, section, sectionIndex = true } = Astro.props;
 const { lang, path } = pageLocation(Astro.url);
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
-const metaDescription = description ?? site.phrase ?? site.homeVariants['1'].lead ?? site.title;
+const metaDescription = description ?? site.phrase ?? site.home.lead ?? site.title;
 
 // One family ("Site Sans") assembled from Noto Sans and Noto Sans Armenian subsets.
 const fontFaces = [
@@ -36,12 +34,9 @@ const fontFaces = [
   [armenian, 'U+0530-058F,U+2010,U+2024,U+25CC,U+FB13-FB17'],
 ].map(([url, range]) => `@font-face{font-family:"Site Sans";font-style:normal;font-display:swap;font-weight:100 900;src:url("${url}") format("woff2");unicode-range:${range}}`).join('');
 
-const homeScript = homeVariant
-  ? `(function(){var v=new URLSearchParams(location.search).get('home');if(v==='1'||v==='2'||v==='3')document.documentElement.dataset.home=v;})();`
-  : '';
 ---
 <!doctype html>
-<html lang={ui.lang} data-home={homeVariant} data-preview={preview ? 'true' : undefined}>
+<html lang={ui.lang} data-preview={preview ? 'true' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -52,7 +47,7 @@ const homeScript = homeVariant
     {langs.map((code) => <link rel="alternate" hreflang={code} href={href(path, code)} />)}
     <link rel="preload" href={cyrillic} as="font" type="font/woff2" crossorigin />
     <style is:inline set:html={fontFaces}></style>
-    <script is:inline set:html={`document.documentElement.classList.add('js');${homeScript}`}></script>
+    <script is:inline set:html={`document.documentElement.classList.add('js');`}></script>
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.skipToContent}</a>
@@ -71,7 +66,7 @@ const homeScript = homeVariant
 </html>
 
 <script>
-  // Floating bars (language switch; the home variant switch in the team preview) hide while scrolling down.
+  // Floating bars (the language switch) hide while scrolling down.
   const bars = document.querySelectorAll<HTMLElement>('[data-autohide]');
   if (bars.length) {
     let lastY = window.scrollY;
