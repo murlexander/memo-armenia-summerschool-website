@@ -40,8 +40,8 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, intrinsicSize
         {/* No visible title: the cut-out alone is the card, and this names the link. */}
         <span class="visually-hidden">{object.label}, {object.placeholder ? object.story : `${projectWord} «${object.projectTitle}»`}</span>
         {object.story && (
+          // The story alone: the label would mostly repeat it (the team, 2026-12-06); it still names the link above.
           <span class="object-story" data-align={card.storyAlign} aria-hidden="true">
-            <b>{object.label}</b>
             <span>{object.story}</span>
           </span>
         )}
