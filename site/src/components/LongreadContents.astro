@@ -51,6 +51,15 @@ const ui = uiFor(lang);
         if (index === current) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
+      // On a short screen the list scrolls inside its box: keep the marked line in view there, never moving the page.
+      const box = list.closest('nav');
+      const mark = links[current];
+      if (box && mark && box.scrollHeight > box.clientHeight) {
+        const top = mark.offsetTop; // the nav is the links' positioned ancestor
+        if (top < box.scrollTop || top + mark.offsetHeight > box.scrollTop + box.clientHeight) {
+          box.scrollTop = Math.max(0, top - (box.clientHeight - mark.offsetHeight) / 2);
+        }
+      }
     };
     if ('IntersectionObserver' in window) {
       const observer = new IntersectionObserver(update, { rootMargin: '0px 0px -70% 0px', threshold: [0, 1] });

@@ -334,9 +334,12 @@ test('on an iPad mini on its side the contents stand beside the text, clear of i
   expect(textBox.x - (railBox.x + railBox.width)).toBeGreaterThanOrEqual(32);
   expect(textBox.x + textBox.width).toBeLessThanOrEqual(1063 - 16);
   expect(Math.abs(endBox.x - textBox.x)).toBeLessThan(1);
-  // The share links hold the bottom of the screen.
-  const share = (await rail.locator('#rail-share').boundingBox())!;
-  expect(744 - (share.y + share.height)).toBeLessThan(40);
+  // Once the page has scrolled past the top of the rail, the share links hold the bottom of the screen.
+  await rail.evaluate((element) => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY + 200));
+  await expect.poll(async () => {
+    const share = (await rail.locator('#rail-share').boundingBox())!;
+    return Math.abs(744 - 16 - (share.y + share.height));
+  }).toBeLessThan(8);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1063);
   await context.close();
 });

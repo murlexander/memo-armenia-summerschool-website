@@ -26,7 +26,7 @@ const widths = [480, 960, 1440, 2000].filter((width) => width < src.width).conca
     src={src}
     alt={alt ?? ui.pendingAlt}
     widths={widths}
-    sizes={layout === 'wide' ? '(min-width: 960px) 900px, calc(100vw - 2rem)' : '(min-width: 720px) 340px, calc(100vw - 2rem)'}
+    sizes={layout === 'wide' ? '(min-width: 1400px) 1100px, (min-width: 720px) 760px, calc(100vw - 2rem)' : '(min-width: 720px) 340px, calc(100vw - 2rem)'}
     loading={eager ? 'eager' : 'lazy'}
   />
   {(caption || credit) && (
