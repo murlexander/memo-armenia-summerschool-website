@@ -483,21 +483,25 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .cutout img { position: absolute; max-width: none; filter: drop-shadow(0 6px 5px rgb(47 35 23 / 18%)); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 
 /* The projects that grew out of the story above, between its paragraphs (StoryProjects.astro): a short list of
-   rows, each a found object with the project's title and team. One column on a phone, three from tablet width.
+   rows, each the project's cover cropped square with its title and team. One column on a phone, three from
+   tablet width. A project with no picture keeps the same pale square, holding its found object or its circle.
    The selectors name the block first, so the text's own paragraph and list margins (.prose) don't reach in. */
-.story-projects { clear: both; margin: 2.25rem 0; padding: .9rem 0 .4rem; border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.35; }
-.story-projects .story-projects-label { margin: 0 0 .15rem; color: var(--muted); font-size: .9rem; }
+.story-projects { clear: both; margin: 2.25rem 0; padding: .9rem 0 .5rem; border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.35; }
+.story-projects .story-projects-label { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; }
 .story-projects .story-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
-.story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .4rem 0; text-decoration: none; }
-.story-thumb { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; }
-.story-thumb .story-photo { display: block; width: 86%; height: 86%; object-fit: cover; border-radius: .5rem; }
-.story-thumb .project-circle { width: 56%; box-shadow: none; }
+.story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .4rem 0; text-decoration: none; }
+/* The square clips the cover's slight zoom on hover, as a FOUND tile does. */
+.story-thumb { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 4.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .6rem; background: var(--paper-light); }
+.story-thumb .story-photo { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.story-thumb .cutout { width: 78%; }
+.story-thumb .project-circle { width: 50%; box-shadow: none; }
 .story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }
 /* In a narrow column a long word in a title hyphenates (words of ten letters and more) instead of breaking anywhere. */
 .story-title { font-weight: 650; line-height: 1.25; hyphens: auto; hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
 .story-team { color: var(--muted); font-size: .9rem; }
 .story-row:is(:hover, :focus-visible) .story-title { text-decoration: underline; }
+.story-row:is(:hover, :focus-visible) .story-photo { transform: scale(1.04); }
 .story-row:is(:hover, :focus-visible) .cutout img { transform: rotate(-3deg) scale(1.05); }
 /* «Ещё N»: the rest of a long list, closed until asked for. */
 .story-more summary { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; font-size: .95rem; cursor: pointer; list-style: none; }
@@ -544,6 +548,31 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-rail .toc-list a:hover { color: var(--ink); }
   .longread-rail .toc-list a[aria-current] { border-left-color: var(--clay); color: var(--ink); }
 }
+
+/* Found objects in the margins (MarginObjects.astro): from 1180px a few cut-outs stand beside the text, each a
+   link to its project, at the place, size and tilt its script gives it. They lie over the margins and take no room
+   in the page. Pointed at or focused, an object straightens and its name shows under it. */
+.margin-objects ul { margin: 0; padding: 0; list-style: none; }
+.margin-objects li { position: absolute; }
+.margin-object { position: relative; display: block; border-radius: 1.2rem; text-decoration: none; }
+.margin-object .cutout { transform: rotate(var(--tilt, 0deg)); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.margin-object .cutout img { transition: filter 190ms ease; }
+.margin-object-label {
+  position: absolute; top: calc(100% + .5rem); left: 50%; width: max-content; max-width: calc(100% + 3rem); transform: translateX(-50%);
+  color: var(--muted); font-size: .8rem; line-height: 1.25; text-align: center; text-wrap: balance;
+  opacity: 0; transition: opacity 140ms ease; pointer-events: none;
+}
+.margin-object:focus-visible .cutout { transform: rotate(0deg) scale(1.05); }
+.margin-object:focus-visible .cutout img { filter: drop-shadow(0 12px 9px rgb(47 35 23 / 24%)); }
+.margin-object:focus-visible .margin-object-label { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .margin-object:hover .cutout { transform: rotate(0deg) scale(1.05); }
+  .margin-object:hover .cutout img { filter: drop-shadow(0 12px 9px rgb(47 35 23 / 24%)); }
+  .margin-object:hover .margin-object-label { opacity: 1; }
+}
+/* With reduced motion an object keeps its tilt; its shadow and name still answer. */
+@media (prefers-reduced-motion: reduce) { .margin-object:is(:hover, :focus-visible) .cutout { transform: rotate(var(--tilt, 0deg)); } }
+@media (max-width: 1179px) { .margin-objects { display: none; } }
 
 /* After the text (LongreadEnd.astro): three ways on, as rows on a phone and columns from tablet width, each under
    its own line; the objects' column carries a handful of cut-outs and the link to a random one. */
