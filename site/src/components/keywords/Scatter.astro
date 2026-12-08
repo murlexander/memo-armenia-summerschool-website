@@ -1,0 +1,129 @@
+---
+// ?keywords=scatter — the words lie loose on the paper like the objects below: each at a random size, weight and
+// angle, none overlapping, a new arrangement on every visit. They settle once when the page opens; a word under the
+// mouse straightens, as an object does; a click or tap anywhere on the words drops them again.
+// The pile has a fixed height, so the objects stay near the first screen and nothing below moves when the words are
+// dropped again: a drop shows as many words as fit (nearly all on a laptop, about half on a phone), and the ones left
+// out go first in the next drop.
+// Reduced motion: the same scattering, placed at once, with no settling and no glide.
+---
+<style is:global>
+  .kw-stage.kw-scatter { height: 17em; cursor: pointer; line-height: 1.15; font-size: clamp(.875rem, 2.1vw, 1.4rem); -webkit-tap-highlight-color: transparent; }
+  @media (orientation: landscape) and (min-width: 900px) { .kw-stage.kw-scatter { font-size: 1.5cqi; } }
+  /* Placed by `translate` and turned by `rotate`, so a hover can straighten a word without moving it. */
+  .kw-scatter .kw-word {
+    position: absolute; left: 0; top: 0; width: max-content; max-width: min(11em, 84%);
+    rotate: var(--kw-angle, 0deg); text-align: center; text-wrap: balance;
+    transition: translate 800ms cubic-bezier(.2,.78,.2,1), rotate 420ms cubic-bezier(.2,.78,.2,1), scale 190ms ease, color 190ms ease, opacity 400ms ease;
+  }
+  .kw-scatter .kw-word[data-waiting] { opacity: 0; pointer-events: none; }
+  /* Until the first drop the words are unseen and take their places without a glide. */
+  .kw-scatter:not([data-ready]) .kw-word { opacity: 0; pointer-events: none; transition: none; }
+  @media (hover: hover) and (pointer: fine) {
+    .kw-scatter .kw-word:hover { rotate: 0deg; scale: 1.05; color: var(--ink); }
+  }
+</style>
+
+<script is:inline>
+  window.keywordVariants.add('scatter', ({ stage, words, reduced, onWidth, element }) => {
+    const newSeed = () => Math.floor(Math.random() * 2 ** 32) || 1;
+    // A small seeded generator (mulberry32): the same seed and width give the same scattering, so a resize or a
+    // late font does not drop the words anew.
+    const generator = (seed) => () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    // Size and weight belong to the word for the whole visit; only places and angles change with a drop.
+    const sizes = generator(newSeed());
+    let queue = words.map((word) => {
+      const node = element('span', 'kw-word', word);
+      node.style.fontSize = `${(0.78 + sizes() * 0.6).toFixed(3)}em`;
+      node.style.fontWeight = String(Math.round(330 + sizes() * 280));
+      return node;
+    });
+    stage.append(...queue);
+
+    let seed = newSeed();
+    let width = 0;
+
+    const place = () => {
+      const random = generator(seed);
+      const em = parseFloat(getComputedStyle(stage).fontSize);
+      const gap = em * 0.5;
+      const limit = stage.clientHeight;
+      const boxes = queue.map((node) => {
+        // One word in four lies straight; the rest turn up to eleven degrees either way.
+        const angle = random() < 0.25 ? 0 : (random() * 2 - 1) * 11;
+        const turn = (Math.abs(angle) * Math.PI) / 180;
+        const w = node.offsetWidth;
+        const h = node.offsetHeight;
+        // The upright box that holds the turned word, with a gap around it.
+        return { node, angle, w, h, bw: w * Math.cos(turn) + h * Math.sin(turn) + gap, bh: w * Math.sin(turn) + h * Math.cos(turn) + gap * 0.5 };
+      });
+      // Each word is dropped onto the pile: of a number of random places across the width it takes the one where it
+      // comes to rest highest, a hair's breadth above what already lies there. The pile stays compact, its lower
+      // edge uneven, and no word overlaps another. A word that would rest below the limit waits for the next drop.
+      const placed = [];
+      for (const box of boxes) {
+        let best = null;
+        for (let attempt = 0; attempt < 30; attempt += 1) {
+          const x = random() * Math.max(0, width - box.bw);
+          let y = 0;
+          for (const other of placed) {
+            if (x < other.x + other.bw && other.x < x + box.bw) y = Math.max(y, other.y + other.bh);
+          }
+          y += random() * gap * 0.4;
+          if (!best || y < best.y) best = { x, y };
+        }
+        const fits = best.y + box.bh <= limit || !placed.length;
+        box.node.toggleAttribute('data-waiting', !fits);
+        if (!fits) continue;
+        box.x = best.x;
+        box.y = best.y;
+        placed.push(box);
+      }
+      // The pile hangs in the middle of the stage's height, whatever is left over split above and below it.
+      const top = (limit - Math.max(...placed.map((box) => box.y + box.bh))) / 2;
+      for (const box of placed) {
+        box.node.style.setProperty('--kw-angle', `${box.angle.toFixed(2)}deg`);
+        box.node.style.translate = `${(box.x + (box.bw - box.w) / 2).toFixed(1)}px ${(Math.max(0, top) + box.y + (box.bh - box.h) / 2).toFixed(1)}px`;
+      }
+    };
+
+    // The words wait unseen for their font (it is preloaded, so a moment at most), then come down onto the paper
+    // once, a moment apart: measured in the fallback font they would be placed twice.
+    let ready = false;
+    onWidth((measured) => {
+      width = measured;
+      if (ready) place();
+    });
+    const begin = () => {
+      if (ready) return;
+      ready = true;
+      place();
+      stage.getBoundingClientRect(); // the places apply before the glide is switched on
+      stage.toggleAttribute('data-ready', true);
+      if (reduced) return;
+      for (const node of queue) {
+        if (node.hasAttribute('data-waiting')) continue;
+        node.animate(
+          [{ opacity: 0, scale: 1.14 }, { opacity: 1, scale: 1 }],
+          { duration: 620, delay: Math.random() * 520, easing: 'cubic-bezier(.2,.78,.2,1)', fill: 'backwards' },
+        );
+      }
+    };
+    const font = `1em ${getComputedStyle(stage).fontFamily}`;
+    Promise.all([400, 600].map((weight) => document.fonts.load(`${weight} ${font}`, words.join(' ')))).then(begin, begin);
+    window.setTimeout(begin, 1200);
+
+    stage.addEventListener('click', () => {
+      if (!ready) return;
+      // The words left out of this drop go first in the next one.
+      queue = [...queue.filter((node) => node.hasAttribute('data-waiting')), ...queue.filter((node) => !node.hasAttribute('data-waiting'))];
+      seed = newSeed();
+      place();
+    });
+  });
+</script>

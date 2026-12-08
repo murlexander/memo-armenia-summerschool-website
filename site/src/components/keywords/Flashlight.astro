@@ -1,0 +1,75 @@
+---
+// ?keywords=flashlight — the wall stands in the half-dark and a circle of light shows the words under it. With a
+// mouse the light follows the cursor; on a touch screen, or before the mouse has moved, it stays level with the
+// reader's eye as the page scrolls and sways from side to side, and a finger on the words moves it.
+// Outside the light the words are deliberately faint (below AA contrast): screen readers have the full list, and
+// reduced motion or a high-contrast setting lights the whole wall.
+---
+<style is:global>
+  .kw-flashlight { touch-action: pan-y; }
+  .kw-flashlight > .kw-word { opacity: .3; }
+  /* The same wall again, in ink, seen only through the circle. */
+  .kw-flashlight .kw-lit {
+    position: absolute; inset: 0; margin: 0; color: var(--ink); pointer-events: none;
+    background: radial-gradient(circle var(--kw-reach) at var(--kw-x) var(--kw-y), var(--paper-light), transparent 78%);
+    -webkit-mask-image: radial-gradient(circle var(--kw-reach) at var(--kw-x) var(--kw-y), #000 42%, transparent);
+    mask-image: radial-gradient(circle var(--kw-reach) at var(--kw-x) var(--kw-y), #000 42%, transparent);
+  }
+  .kw-flashlight { --kw-reach: max(6.5em, 115px); --kw-x: 50%; --kw-y: 50%; }
+  .kw-flashlight[data-lit="all"] > .kw-word { opacity: 1; }
+</style>
+
+<script is:inline>
+  window.keywordVariants.add('flashlight', ({ stage, words, reduced, onScroll, element }) => {
+    stage.classList.add('kw-walled');
+    for (const word of words) stage.append(element('span', 'kw-word', word));
+    if (reduced || window.matchMedia('(prefers-contrast: more)').matches) {
+      stage.dataset.lit = 'all';
+      return;
+    }
+    const lit = element('div', 'kw-lit kw-walled');
+    for (const word of words) lit.append(element('span', 'kw-word', word));
+    stage.append(lit);
+
+    // The mouse, once it has moved, holds the light; until then, and on touch screens, the scroll does.
+    let mouse = null;
+    let queued = false;
+    const aim = () => {
+      queued = false;
+      const frame = stage.getBoundingClientRect();
+      let x;
+      let y;
+      if (mouse) {
+        x = mouse.x - frame.left;
+        y = mouse.y - frame.top;
+      } else {
+        x = frame.width * (0.5 + 0.36 * Math.sin(window.scrollY / 150 + 0.6));
+        y = Math.min(Math.max(window.innerHeight * 0.42 - frame.top, 0), frame.height);
+      }
+      stage.style.setProperty('--kw-x', `${x.toFixed(1)}px`);
+      stage.style.setProperty('--kw-y', `${y.toFixed(1)}px`);
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      window.requestAnimationFrame(aim);
+    };
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') mouse = { x: event.clientX, y: event.clientY };
+      else if (event.target instanceof Node && stage.contains(event.target)) mouse = { x: event.clientX, y: event.clientY };
+      else return;
+      queue();
+    }, { passive: true });
+    // A finger lifted hands the light back to the scroll.
+    const lift = (event) => {
+      if (event.pointerType !== 'mouse') mouse = null;
+    };
+    window.addEventListener('pointerup', lift);
+    window.addEventListener('pointercancel', lift);
+    stage.addEventListener('pointerdown', (event) => {
+      mouse = { x: event.clientX, y: event.clientY };
+      queue();
+    });
+    onScroll(aim);
+  });
+</script>

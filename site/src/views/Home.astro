@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import KeywordVariants from '../components/keywords/KeywordVariants.astro';
 import ObjectField from '../components/ObjectField.astro';
 import Pending from '../components/Pending.astro';
 import PlaceMap from '../components/PlaceMap.astro';
@@ -30,6 +31,8 @@ const { home } = site;
         </ul>
       )}
     </div>
+    {/* TRIAL: other ways to show the keywords, picked with ?keywords=<name> (components/keywords/). */}
+    {home.keywords && home.keywords.length > 1 && <KeywordVariants lang={lang} />}
     {home.keywords && home.keywords.length > 1 && (
       <script is:inline>
         // A new order of keywords on every visit. The list stays for screen readers; on screen the keywords run as a
@@ -43,6 +46,7 @@ const { home } = site;
             [items[i], items[j]] = [items[j], items[i]];
           }
           list.replaceChildren(...items.flatMap((item, i) => (i ? [' ', item] : [item])));
+          if (window.keywordVariants?.run(list, items)) continue; // TRIAL: a variant from the address took over
           if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
 
           const separator = '\u00a0·\u00a0';
