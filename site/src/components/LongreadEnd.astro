@@ -1,39 +1,85 @@
 ---
-// After the longread: share the page, then go on to the projects or the objects.
-import { href } from '../lib/content.ts';
+// After the longread: three ways on, then the share row. The objects (with a handful of cut-outs from the stories
+// just read) lead to the field on LOST, the projects to FOUND, the places to the map right below. «Случайный
+// предмет» leads to LOST without the script; with it, to a project picked afresh on every visit among those whose
+// object is settled.
+import { getEntry } from 'astro:content';
+import Cutout from './Cutout.astro';
+import ShareRow from './ShareRow.astro';
+import { getLongreadStructure, getObjects, getProjects, href, objectsOfProject, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
+import { counted, pickAcrossStories } from '../lib/longread.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
   lang: Lang;
+  /** The page's title, for the share links. */
+  title: string;
 }
 
-const { lang } = Astro.props;
+const { lang, title } = Astro.props;
 const ui = uiFor(lang);
+const projects = await getProjects();
+const objects = await getObjects();
+// Projects whose one object is settled, with that object.
+const settled = new Map(projects.flatMap((project) => {
+  const { owned, claimed } = objectsOfProject(objects, project.data.id);
+  return projectObjectStatus(project, owned, claimed) === 'certain' && owned[0] ? [[project.data.id, { project, object: owned[0].object }] as const] : [];
+}));
+// Five cut-outs: one from each story in turn; if the stories name too few, the first settled objects fill the row.
+const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
+const picked = pickAcrossStories(blocks, 5, (id) => settled.has(id));
+for (const id of settled.keys()) if (picked.length < 5 && !picked.includes(id)) picked.push(id);
+const cutouts = picked.map((id) => settled.get(id)!.object);
+// The map follows this block only when the build shows one.
+const map = await getEntry('map', 'map');
+const hasMap = Boolean(map && (preview || map.data.published));
+const random = [...settled.values()].map(({ project }) => projectHref(project.data.slug, lang));
 ---
-<nav class="longread-end" aria-label={ui.readNext}>
-  <button type="button" class="filter-chip longread-share" data-share data-copied={ui.linkCopied}>{ui.share}</button>
-  <a class="filter-chip" href={href('found/', lang)}>{ui.allProjects}&nbsp;→</a>
-  <a class="filter-chip" href={href('', lang)}>{ui.allObjects}&nbsp;→</a>
-  <span class="longread-share-status" role="status"></span>
-</nav>
+<div class="longread-end longread-col">
+  <nav class="ways-on" aria-label={ui.readNext}>
+    <ul class="doors">
+      <li class="door door-objects">
+        <a class="door-link" href={href('', lang)}>
+          <span class="door-label">{ui.objects}</span>
+          <span class="door-title">{ui.allObjects}</span>
+          {cutouts.length > 0 && (
+            <span class="door-cutouts">
+              {cutouts.map((object) => <Cutout object={object} size={56} />)}
+            </span>
+          )}
+        </a>
+        <a class="door-random" href={href('', lang)} data-random={random.length > 0 ? JSON.stringify(random) : undefined}>{ui.randomObject}</a>
+      </li>
+      <li class="door">
+        <a class="door-link" href={href('found/', lang)}>
+          <span class="door-label">{ui.projects}</span>
+          <span class="door-title">{counted(lang, ui.allProjectsCount, projects.length)}</span>
+        </a>
+      </li>
+      {hasMap && (
+        <li class="door">
+          <a class="door-link" href="#map">
+            <span class="door-label">{ui.places}</span>
+            <span class="door-title">{ui.mapBelow}<span aria-hidden="true">{'\u00a0'}↓</span></span>
+          </a>
+        </li>
+      )}
+    </ul>
+  </nav>
+  <ShareRow lang={lang} id="end-share" title={title} />
+</div>
 
 <script>
-  // The phone's share sheet where there is one; elsewhere the link goes to the clipboard.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
-    const status = button.parentElement?.querySelector<HTMLElement>('.longread-share-status');
-    button.addEventListener('click', async () => {
-      const url = location.href;
-      if (navigator.share) {
-        try { await navigator.share({ title: document.title, url }); } catch { /* closed by the visitor */ }
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        if (status) {
-          status.textContent = button.dataset.copied ?? '';
-          setTimeout(() => { status.textContent = ''; }, 2500);
-        }
-      } catch { /* no clipboard access: nothing to do */ }
+  // A different object's project on every visit, and again when the visitor comes back to this page.
+  const link = document.querySelector<HTMLAnchorElement>('a[data-random]');
+  if (link) {
+    const pages: string[] = JSON.parse(link.dataset.random ?? '[]');
+    const pick = () => {
+      if (pages.length > 0) link.href = pages[Math.floor(Math.random() * pages.length)];
+    };
+    pick();
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) pick();
     });
   }
 </script>

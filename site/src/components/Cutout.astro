@@ -1,0 +1,30 @@
+---
+// A found object as a small mark: its cut-out fitted to a square by the part that is actually drawn (the object's
+// alpha bounds), not by the transparent margin around it, so a small key and a large slab read at the same size.
+// Decorative: the link or label beside it names the thing.
+import Photo from './Photo.astro';
+import type { MuseumObject } from '../lib/content.ts';
+
+interface Props {
+  object: MuseumObject;
+  /** The square's side in CSS pixels at its largest, for the image sizes. */
+  size?: number;
+}
+
+const { object, size = 72 } = Astro.props;
+const { image, width, height, bounds } = object.data;
+// The drawn part fills 84% of the square, leaving room for its shadow.
+const fit = 84;
+const longest = Math.max(bounds.width * width, bounds.height * height);
+const w = (width / longest) * fit;
+const h = (height / longest) * fit;
+const left = 50 - (bounds.x + bounds.width / 2) * w;
+const top = 50 - (bounds.y + bounds.height / 2) * h;
+// The whole image is wider than the drawn part by the margin it carries.
+const shown = Math.ceil((size * w) / 100);
+const widths = [...new Set([shown, shown * 2, shown * 3].map((value) => Math.min(value, image.width)))];
+const style = `width:${w.toFixed(2)}%;height:${h.toFixed(2)}%;left:${left.toFixed(2)}%;top:${top.toFixed(2)}%`;
+---
+<span class="cutout" aria-hidden="true">
+  <Photo src={image} alt="" widths={widths} sizes={`${shown}px`} loading="lazy" style={style} />
+</span>

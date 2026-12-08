@@ -13,7 +13,8 @@ import PlaceMap from '../components/PlaceMap.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
-import { getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, type ObjectEntry, type Project } from '../lib/content.ts';
+import { getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, type ObjectEntry, type Project } from '../lib/content.ts';
+import { storyOf } from '../lib/longread.ts';
 import { mapStrings } from '../lib/map.ts';
 import { repeatsLabel } from '../lib/typography.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
@@ -81,6 +82,9 @@ const studioTiles = data.studio ? (await getProjects())
     return { project: other, status: otherStatus, cutout: otherStatus === 'certain' ? otherOwned[0]?.object : undefined };
   })
   .filter((tile) => tile.cutout || preview) : [];
+// The story in the longread this project grew from: the heading above the <StoryProjects> block that names it,
+// when this build shows the longread in this language.
+const story = storyOf((await getLongreadStructure(lang))?.blocks ?? [], data.id);
 const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { href: href('pokr-ayrum/', lang), label: mapStrings[lang].map } };
 ---
 <Base title={title} section="found" sectionIndex={false} description={`${title}. ${ui.team}: ${team ?? ui.pendingName}`}>
@@ -189,11 +193,20 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
       </div>
 
       <div class="project-texts">
-        {[['history', ui.history, text.history], ['from-author', ui.fromAuthor, text.fromAuthor]].map(([id, heading, body]) => (body !== '' || preview) && (
-          <section class="project-text" aria-labelledby={id}>
-            <h2 id={id}>{heading}</h2>
-            {body === null ? <Pending text={ui.pendingText} block /> : body ? <Prose source={body} /> : <p class="placeholder-text">{ui.noText}</p>}
-          </section>
+        {[['history', ui.history, text.history], ['from-author', ui.fromAuthor, text.fromAuthor]].map(([id, heading, body]) => (
+          <>
+            {(body !== '' || preview) && (
+              <section class="project-text" aria-labelledby={id}>
+                <h2 id={id}>{heading}</h2>
+                {body === null ? <Pending text={ui.pendingText} block /> : body ? <Prose source={body} /> : <p class="placeholder-text">{ui.noText}</p>}
+              </section>
+            )}
+            {id === 'history' && story && (
+              <p class="project-story-link">
+                <a href={`${href('pokr-ayrum/', lang)}#${story.slug}`}>{ui.storyBacklink.replace('{title}', story.text)}<span aria-hidden="true">{'\u00a0'}→</span></a>
+              </p>
+            )}
+          </>
         ))}
       </div>
     </div>

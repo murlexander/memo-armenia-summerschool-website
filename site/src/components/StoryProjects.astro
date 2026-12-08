@@ -1,8 +1,14 @@
 ---
-// In the longread: the projects that grew out of the story just told, as a row of tiles. The MDX names them by ID:
-// <StoryProjects ids="p004 p036" />. A project the build doesn't show is left out; an unknown ID fails the preview.
-import ProjectTile from './ProjectTile.astro';
-import { getObjects, getProjects, objectsOfProject, pageLocation, preview, projectObjectStatus } from '../lib/content.ts';
+// In the longread: the projects that grew out of the story just told, as a short list of rows between its
+// paragraphs. The MDX names them by ID: <StoryProjects ids="p004 p036" />. Each row is the project's found object
+// (the cut-out, when it is settled; otherwise a small photo of the piece), its title and team. Three rows show;
+// the rest wait under «Ещё N». A project the build doesn't show is left out; an unknown ID fails the preview.
+// The same blocks tell a project page which story to link back to (longread.ts).
+import Cutout from './Cutout.astro';
+import Pending from './Pending.astro';
+import Photo from './Photo.astro';
+import { getObjects, getProjects, localizeProject, objectsOfProject, pageLocation, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
+import { counted } from '../lib/longread.ts';
 import { uiFor } from '../lib/ui.ts';
 
 interface Props {
@@ -14,7 +20,8 @@ const lang = pageLocation(Astro.url).lang;
 const ui = uiFor(lang);
 const projects = await getProjects();
 const objects = await getObjects();
-const tiles = ids.split(/\s+/).filter(Boolean).flatMap((id) => {
+const idList = ids.split(/\s+/).filter(Boolean);
+const rows = (await Promise.all(idList.map(async (id) => {
   const project = projects.find((p) => p.data.id === id);
   if (!project) {
     if (preview) throw new Error(`StoryProjects: no project ${id}`);
@@ -22,16 +29,61 @@ const tiles = ids.split(/\s+/).filter(Boolean).flatMap((id) => {
   }
   const { owned, claimed } = objectsOfProject(objects, id);
   const status = projectObjectStatus(project, owned, claimed);
-  return [{ project, status, cutout: status === 'certain' ? owned[0]?.object : undefined }];
-});
+  const { media, studio } = project.data;
+  const video = media.find((item) => item.type === 'youtube');
+  const image = media.find((item) => item.type === 'image');
+  return [{
+    project,
+    status,
+    text: await localizeProject(project, lang),
+    cutout: status === 'certain' ? owned[0]?.object : undefined,
+    // As on FOUND: a film shows its poster, everyone else the first photo.
+    photo: studio === 'Кино' && video ? video.poster : image?.src ?? video?.poster,
+  }];
+}))).flat();
+
+const shown = 3;
+const first = rows.slice(0, shown);
+const rest = rows.slice(shown);
+const labelId = `story-projects-${idList.join('-')}`;
+type Row = (typeof rows)[number];
 ---
-{tiles.length > 0 && (
-  <aside class="story-projects">
-    <p class="story-projects-label">{ui.storyProjects}</p>
-    <ul class="catalogue project-related-list story-projects-list">
-      {tiles.map(({ project, status, cutout }) => (
-        <li><ProjectTile lang={lang} project={project} status={status} cutout={cutout} sizes="(min-width: 720px) 200px, 42vw" /></li>
-      ))}
-    </ul>
+{rows.length > 0 && (
+  <aside class="story-projects" aria-labelledby={labelId}>
+    <p class="story-projects-label" id={labelId}>{ui.storyProjects}</p>
+    {[first, rest].map((group: Row[], index) => {
+      if (group.length === 0) return null;
+      const list = (
+        <ul class="story-list">
+          {group.map(({ project, status, text, cutout, photo }) => (
+            <li>
+              <a class="story-row" href={projectHref(project.data.slug, lang)}>
+                <span class="story-thumb">
+                  {cutout ? (
+                    <Cutout object={cutout} size={72} />
+                  ) : photo ? (
+                    <Photo class="story-photo" src={photo} alt="" widths={[144, 216]} sizes="72px" loading="lazy" />
+                  ) : (
+                    <span class="project-circle" data-kind={status} aria-hidden="true"></span>
+                  )}
+                </span>
+                <span class="story-text">
+                  <span class="story-title">{text.title ?? <Pending text={ui.pendingTitle} />}</span>
+                  {text.team.length > 0 && (
+                    <span class="story-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
+                  )}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      );
+      return index === 0 ? list : (
+        <details class="story-more">
+          <summary><span>{counted(lang, ui.moreProjects, group.length)}</span></summary>
+          {list}
+        </details>
+      );
+    })}
   </aside>
 )}

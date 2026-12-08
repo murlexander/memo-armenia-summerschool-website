@@ -316,6 +316,8 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .project-texts .project-text:first-child { margin-top: 0; }
 .project-text { max-width: 68ch; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
 .project-text h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0 0 1rem; }
+.project-story-link { max-width: 68ch; margin: .5rem 0 0; }
+.project-story-link a { display: inline-block; padding: .7rem 0; }
 .main-media-placeholder { margin: 0; aspect-ratio: 4 / 3; }
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
@@ -415,14 +417,34 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .video-facade:focus-visible { outline-offset: -6px; outline-color: var(--paper); }
 
 /* Longread */
-/* The text column sits in the middle of the page (Alex, 2026-12-08). */
-.longread-body { max-width: 68ch; margin-inline: auto; margin-top: clamp(2rem, 5vw, 3.5rem); font-size: clamp(1.02rem, 1.3vw, 1.15rem); line-height: 1.7; }
-.longread-body h2 { margin: 2.5rem 0 1rem; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+/* The text column sits in the middle of the page (Alex, 2026-12-08). The contents, the text and the ways on after
+   it take their width from .longread-col, so they share both edges; what stands in them sets its own type size. */
+.longread-col { max-width: 68ch; margin-inline: auto; font-size: clamp(1.02rem, 1.3vw, 1.15rem); }
+.longread-layout { position: relative; margin-top: clamp(2rem, 5vw, 3.5rem); }
+.longread-body { line-height: 1.7; }
 .longread-body > :first-child { margin-top: 0; }
-.longread-body h3 { margin: 2rem 0 .75rem; font-size: clamp(1.15rem, 1.8vw, 1.4rem); }
+/* A heading and the mark that links to it (SectionHeading.astro) share a line; the wrapper carries the id, the
+   spacing and the type, and stops a little below the top of the screen when a link leads to it. */
+.section-head { clear: both; scroll-margin-top: 1.5rem; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
+.section-head-2 { margin: 2.5rem 0 1rem; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.section-head-3 { margin: 2rem 0 .75rem; font-size: clamp(1.15rem, 1.8vw, 1.4rem); }
+.section-head :is(h2, h3) { display: inline; margin: 0; font: inherit; letter-spacing: inherit; }
+/* The mark: quiet beside the heading on a touch screen; with a mouse it shows when the heading is pointed at or the
+   mark has focus. Its target reaches 48px around the small drawing. Once the link is copied it turns into a tick. */
+.section-link { position: relative; display: inline-block; margin-left: .45em; color: var(--muted); line-height: 1; vertical-align: baseline; }
+.section-link::before { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); }
+.section-link svg { display: block; width: max(.72em, 17px); height: max(.72em, 17px); transform: translateY(.1em); }
+.section-link:hover { color: var(--ink); }
+.section-link .section-link-done { display: none; }
+.section-link[data-state="copied"] { color: var(--lichen); }
+.section-link[data-state="copied"] .section-link-done { display: inline; }
+.section-link[data-state="copied"] .section-link-mark { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .section-link { opacity: 0; }
+  .section-head:hover .section-link, .section-link:is(:hover, :focus-visible, [data-state="copied"]) { opacity: 1; }
+}
 /* Interview quotes: the speaker's name stands in the paragraph above. */
 .longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; display: flow-root; }
-.longread-body h2, .longread-body h3 { clear: both; }
 /* Beside the text from tablet width up; full width on a phone. */
 @media (min-width: 720px) {
   .longread-body .media-figure[data-layout="left"] { float: left; width: min(340px, 45%); margin: .4rem 2rem 1.25rem 0; }
@@ -434,15 +456,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   background: var(--paper-light); color: var(--muted); font-size: .9rem; line-height: 1.4; text-align: center;
 }
 .photo-slot-hint { font-style: italic; }
-/* Projects that grew out of the story above, between its paragraphs. */
-.story-projects { clear: both; margin: 2.5rem 0; padding: 1.25rem 0 0; border-top: 1px solid var(--line); }
-.story-projects-label { margin: 0; color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
-.longread-body .story-projects-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 1.25rem; margin-top: 1rem; font-size: 1rem; line-height: 1.4; }
-.longread-end { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; max-width: 68ch; margin: clamp(2.5rem, 6vw, 4rem) auto 0; padding-top: 2rem; border-top: 1px solid var(--line); }
-.longread-end a.filter-chip { text-decoration: none; }
-@media (max-width: 719px) { .longread-body .story-projects-list { grid-template-columns: none; } }
-.longread-share { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.longread-share-status { flex-basis: 100%; min-height: 1.4em; color: var(--muted); font-size: .9rem; text-align: center; }
 /* On a phone a side slot spans the column, so a lower frame keeps the text in view. */
 @media (max-width: 719px) { .photo-slot:not([data-layout="wide"]) .photo-slot-frame { aspect-ratio: 3 / 2; } }
 .longread-body .media-figure { margin: 2.5rem 0; }
@@ -452,6 +465,119 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-body .media-figure[data-layout="left"] { margin-left: calc(-1 * min(9rem, (100vw - 100%) / 2 - var(--gutter))); }
   .longread-body .media-figure[data-layout="right"] { margin-right: calc(-1 * min(9rem, (100vw - 100%) / 2 - var(--gutter))); }
 }
+
+/* A found object as a small mark (Cutout.astro): the cut-out placed in a square by the part that is drawn. */
+.cutout { position: relative; display: block; width: 100%; aspect-ratio: 1; }
+.cutout img { position: absolute; max-width: none; filter: drop-shadow(0 6px 5px rgb(47 35 23 / 18%)); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+
+/* The projects that grew out of the story above, between its paragraphs (StoryProjects.astro): a short list of
+   rows, each a found object with the project's title and team. One column on a phone, three from tablet width.
+   The selectors name the block first, so the text's own paragraph and list margins (.prose) don't reach in. */
+.story-projects { clear: both; margin: 2.25rem 0; padding: .9rem 0 .4rem; border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.35; }
+.story-projects .story-projects-label { margin: 0 0 .15rem; color: var(--muted); font-size: .9rem; }
+.story-projects .story-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
+.story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .4rem 0; text-decoration: none; }
+.story-thumb { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; }
+.story-thumb .story-photo { display: block; width: 86%; height: 86%; object-fit: cover; border-radius: .5rem; }
+.story-thumb .project-circle { width: 56%; box-shadow: none; }
+.story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }
+/* In a narrow column a long word in a title hyphenates (words of ten letters and more) instead of breaking anywhere. */
+.story-title { font-weight: 650; line-height: 1.25; hyphens: auto; hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
+.story-team { color: var(--muted); font-size: .9rem; }
+.story-row:is(:hover, :focus-visible) .story-title { text-decoration: underline; }
+.story-row:is(:hover, :focus-visible) .cutout img { transform: rotate(-3deg) scale(1.05); }
+/* «Ещё N»: the rest of a long list, closed until asked for. */
+.story-more summary { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; font-size: .95rem; cursor: pointer; list-style: none; }
+.story-more summary::-webkit-details-marker, .longread-toc summary::-webkit-details-marker { display: none; }
+.story-more summary span { text-decoration: underline; text-underline-offset: .2em; }
+.story-more summary::after, .longread-toc summary::after {
+  content: ""; flex: none; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+.story-more[open] summary::after, .longread-toc details[open] summary::after { transform: translateY(25%) rotate(-135deg); }
+
+/* «Содержание» (LongreadContents.astro): a closed list at the top of the text. */
+.longread-toc { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
+.longread-toc details { border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.3; }
+.longread-toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-right: .3rem; font-weight: 600; cursor: pointer; list-style: none; }
+.longread-toc details[open] { padding-bottom: .5rem; }
+.toc-list, .toc-list ol { margin: 0; padding: 0; list-style: none; }
+.toc-list a { display: flex; align-items: center; min-height: 48px; padding: .3rem 0; text-decoration: none; }
+.toc-list a:hover { text-decoration: underline; }
+.toc-list > li > a { font-weight: 600; }
+.toc-list ol a { padding-left: 1.1rem; }
+/* From 1400px the same list stands in the left margin and stays on screen beside the text, the section being read
+   marked on its line; the share links follow it. It keeps clear of the widest photos (900px across the middle of
+   the page), so it is narrower on a 1400px screen than on a wide one, and photos on the left give up their hang
+   into the margin. Narrower screens, and a wide screen zoomed in, keep the closed list above. */
+.longread-rail { display: none; }
+@media (min-width: 1400px) {
+  .longread-toc { display: none; }
+  /* The room between the page's left gutter and the widest photos; the rail stands at its right end, near the text. */
+  .longread-rail {
+    --rail-room: calc(50vw - 450px - var(--gutter) - 1.5rem); --rail-width: min(15rem, var(--rail-room));
+    display: block; position: absolute; top: 0; bottom: 0; left: calc(var(--rail-room) - var(--rail-width)); width: var(--rail-width);
+    font-size: .875rem; line-height: 1.3;
+  }
+  .longread-rail-inner { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-height: calc(100vh - 2rem); padding: 4px; overflow-y: auto; scrollbar-width: thin; }
+  .rail-label { margin: 0 0 .35rem; color: var(--muted); }
+  .longread-rail .toc-list a { min-height: 40px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
+  .longread-rail .toc-list > li > a { color: var(--ink); }
+  .longread-rail .toc-list ol a { padding-left: 1.5rem; font-weight: 400; }
+  .longread-rail .toc-list a:hover { color: var(--ink); }
+  .longread-rail .toc-list a[aria-current] { border-left-color: var(--clay); color: var(--ink); }
+  .longread-body .media-figure[data-layout="left"] { margin-left: 0; }
+}
+
+/* After the text (LongreadEnd.astro): three ways on, as rows on a phone and columns from tablet width, each under
+   its own line; the objects' column carries a handful of cut-outs and the link to a random one. */
+.longread-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 2.5rem); margin-top: clamp(2.5rem, 6vw, 4rem); }
+.doors { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.35; }
+.door { border-top: 1px solid var(--line); }
+.door-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; min-height: 48px; padding: .9rem 0 .8rem; text-decoration: none; }
+.door-label { color: var(--muted); font-size: .9rem; }
+.door-title { font-size: 1.2rem; font-weight: 650; line-height: 1.2; overflow-wrap: break-word; }
+.door-link:is(:hover, :focus-visible) .door-title { text-decoration: underline; }
+.door-cutouts { display: flex; gap: .4rem; margin: .7rem 0 0 -.3rem; }
+.door-cutouts .cutout { flex: 0 1 3.5rem; }
+.door-link:is(:hover, :focus-visible) .cutout:nth-child(odd) img { transform: rotate(-4deg); }
+.door-link:is(:hover, :focus-visible) .cutout:nth-child(even) img { transform: rotate(3deg); }
+.door-random { display: inline-block; margin-top: -.35rem; padding: .75rem 0 .9rem; font-size: .95rem; }
+@media (min-width: 720px) {
+  .doors { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
+}
+
+/* «Поделиться» (ShareRow.astro): the networks as round buttons with their marks in the page's ink, and text
+   buttons for the share menu and for copying the link. */
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.3; }
+.share-label { margin: 0; font-weight: 600; }
+.share-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.share-networks { display: flex; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.share-network, .share-pill {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px;
+  border: 1.5px solid var(--line); background: var(--paper-light); color: var(--ink);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.share-network { width: 48px; border-radius: 50%; }
+.share-pill { padding: 0 1.05rem; border-radius: 999px; font: inherit; font-size: .95rem; line-height: 1.2; cursor: pointer; }
+.share-pill[hidden] { display: none; }
+.share-network:hover, .share-pill:hover { border-color: var(--ink); }
+.share-network:focus-visible, .share-pill:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
+.share-pill-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.share-icon { display: block; }
+.share-status { flex-basis: 100%; min-height: 1.3em; margin: 0; color: var(--muted); font-size: .9rem; }
+.share-fallback { flex-basis: 100%; min-width: 0; min-height: 48px; padding: 0 .8rem; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--paper-light); color: var(--ink); font: inherit; font-size: .9rem; }
+/* Under the contents in the margin: the same controls in less room, without their frames. */
+.share-row-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .9rem; font-size: inherit; }
+.share-row-compact .share-label { color: var(--muted); font-weight: 400; }
+.share-row-compact .share-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.share-row-compact .share-pill { justify-self: start; min-height: 44px; padding: 0; border: 0; border-radius: .3rem; background: none; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.share-row-compact .share-networks { gap: 0; margin-left: -.55rem; }
+.share-row-compact .share-networks li { flex: 0 1 2.6rem; }
+.share-row-compact .share-network { width: 100%; min-height: 44px; border: 0; border-radius: .5rem; background: none; color: var(--muted); }
+.share-row-compact .share-network:hover { color: var(--ink); }
+.share-row-compact .share-status:empty { min-height: 0; }
 
 /* 404 */
 .not-found h1 { margin: 0 0 1rem; font-size: clamp(2.2rem, 6vw, 4.5rem); }
@@ -738,11 +864,15 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .project-related-list { margin-top: var(--step-1); }
 
   /* The place page. */
-  .longread-body { margin-top: 0; }
-  .page-head:has(.page-sub) + .longread-body { margin-top: var(--step-2); }
-  .longread-body h2 { margin: var(--step-4) 0 var(--step-2); }
-  .longread-body h3 { margin: var(--step-3) 0 var(--step-1); }
-  .longread-body .media-figure { margin: var(--step-3) 0; }
+  .longread-layout { margin-top: 0; }
+  .page-head:has(.page-sub) + .longread-layout { margin-top: var(--step-2); }
+  .longread-toc { margin-bottom: var(--step-3); }
+  .longread-body .section-head-2 { margin: var(--step-4) 0 var(--step-2); }
+  .longread-body .section-head-3 { margin: var(--step-3) 0 var(--step-1); }
+  .longread-body > .section-head:first-child { margin-top: 0; }
+  .longread-body .media-figure, .story-projects { margin: var(--step-3) 0; }
+  /* The share row follows the last way on as one more row under its own line. */
+  .longread-end { gap: 0; margin-top: var(--step-4); }
   .place-map { margin-top: var(--step-4); }
   .place-map-main > h2 { margin-bottom: var(--step-2); }
   .place-map-lists { gap: var(--step-3); }

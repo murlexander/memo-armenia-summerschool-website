@@ -1,0 +1,22 @@
+---
+// The longread's list of contents: its chapters, and under a chapter that tells stories, its topics.
+import type { ContentsItem } from '../lib/longread.ts';
+
+interface Props {
+  items: ContentsItem[];
+}
+
+const { items } = Astro.props;
+---
+<ol class="toc-list" data-toc>
+  {items.map((item) => (
+    <li>
+      <a href={`#${item.slug}`}>{item.text}</a>
+      {item.children.length > 0 && (
+        <ol>
+          {item.children.map((child) => <li><a href={`#${child.slug}`}>{child.text}</a></li>)}
+        </ol>
+      )}
+    </li>
+  ))}
+</ol>

@@ -1,0 +1,125 @@
+---
+// «Поделиться»: plain links to each network's own share page, a button that copies the link, and, where the device
+// has a share menu, a button that opens it. Nothing loads from the networks and nothing is counted.
+// The links ship with the page's public address; the script swaps in the address the visitor is on (without the
+// #section, so the link opens the page from its top). Instagram accepts no link from a web page, so its button
+// only appears with the script: it opens the share menu where there is one, otherwise it copies the link, says so,
+// and opens Instagram for the visitor to paste it.
+import ShareIcon from './ShareIcon.astro';
+import { absoluteUrl } from '../lib/content.ts';
+import { instagramInbox, shareNetworkNames, shareNetworks, shareUrl } from '../lib/share.ts';
+import { uiFor, type Lang } from '../lib/ui.ts';
+
+interface Props {
+  lang: Lang;
+  /** Unique on the page: the group's label takes its id from it. */
+  id: string;
+  /** What the link is called in a message. */
+  title: string;
+  /** Beside the text (the contents rail): icons and the copy button only, in less room. */
+  compact?: boolean;
+}
+
+const { lang, id, title, compact = false } = Astro.props;
+const ui = uiFor(lang);
+const url = absoluteUrl(Astro.url.pathname);
+const on = (network: string) => ui.shareOn.replace('{network}', network);
+---
+<div class:list={['share-row', compact && 'share-row-compact']} role="group" aria-labelledby={id} data-share-row data-share-title={title}>
+  <p class="share-label" id={id}>{ui.share}</p>
+  <div class="share-controls">
+    {!compact && (
+      <button type="button" class="share-pill share-pill-primary" data-share-native hidden>{ui.shareNative}</button>
+    )}
+    <button type="button" class="share-pill" data-share-copy>{ui.copyLink}</button>
+    <ul class="share-networks">
+      {shareNetworks.map((network) => (
+        <li>
+          <a class="share-network" href={shareUrl(network, url, title)} target="_blank" rel="noopener noreferrer" data-share-network={network} aria-label={on(shareNetworkNames[network])} title={on(shareNetworkNames[network])}>
+            <ShareIcon name={network} />
+          </a>
+        </li>
+      ))}
+      <li hidden>
+        <a class="share-network" href={instagramInbox} target="_blank" rel="noopener noreferrer" data-share-instagram data-label-sheet={ui.shareInstagramSheet} data-label-copy={ui.shareInstagramCopy} aria-label={ui.shareInstagramCopy} title={ui.shareInstagramCopy}>
+          <ShareIcon name="instagram" />
+        </a>
+      </li>
+    </ul>
+  </div>
+  <p class="share-status" role="status" data-share-status data-copied={ui.linkCopied} data-instagram={ui.instagramCopied} data-failed={ui.copyFailed}></p>
+  <input class="share-fallback" type="text" readonly hidden value={url} aria-label={ui.copyFailed} data-share-fallback />
+</div>
+
+<script>
+  import { copyText, shareNetworks, shareUrl, type ShareNetwork } from '../lib/share.ts';
+
+  for (const row of document.querySelectorAll<HTMLElement>('[data-share-row]')) {
+    const title = row.dataset.shareTitle ?? document.title;
+    const pageUrl = () => location.href.split('#')[0];
+    const status = row.querySelector<HTMLElement>('[data-share-status]');
+    const fallback = row.querySelector<HTMLInputElement>('[data-share-fallback]');
+    let timer = 0;
+
+    const say = (text: string | undefined, keep = false) => {
+      if (!status) return;
+      window.clearTimeout(timer);
+      status.textContent = text ?? '';
+      if (!keep) timer = window.setTimeout(() => { status.textContent = ''; }, 4000);
+    };
+    // Copies the page's address; if the browser refuses, shows it in a field, selected, to copy by hand.
+    const copy = async (message: string | undefined, keep = false) => {
+      const url = pageUrl();
+      if (await copyText(url)) {
+        if (fallback) fallback.hidden = true;
+        say(message, keep);
+        return;
+      }
+      say(status?.dataset.failed, true);
+      if (fallback) {
+        fallback.value = url;
+        fallback.hidden = false;
+        fallback.focus();
+        fallback.select();
+      }
+    };
+    const openShareMenu = async () => {
+      try {
+        await navigator.share({ title, url: pageUrl() });
+      } catch {
+        // Closed by the visitor.
+      }
+    };
+
+    for (const link of row.querySelectorAll<HTMLAnchorElement>('[data-share-network]')) {
+      const network = link.dataset.shareNetwork as ShareNetwork;
+      if (shareNetworks.includes(network)) link.href = shareUrl(network, pageUrl(), title);
+    }
+
+    row.querySelector('[data-share-copy]')?.addEventListener('click', () => void copy(status?.dataset.copied));
+
+    const canShare = typeof navigator.share === 'function';
+    const native = row.querySelector<HTMLButtonElement>('[data-share-native]');
+    if (native && canShare) {
+      native.hidden = false;
+      native.addEventListener('click', () => void openShareMenu());
+    }
+
+    const instagram = row.querySelector<HTMLAnchorElement>('[data-share-instagram]');
+    if (instagram) {
+      const label = (canShare ? instagram.dataset.labelSheet : instagram.dataset.labelCopy) ?? '';
+      instagram.setAttribute('aria-label', label);
+      instagram.title = label;
+      instagram.closest('li')?.removeAttribute('hidden');
+      instagram.addEventListener('click', (event) => {
+        if (canShare) {
+          event.preventDefault();
+          void openShareMenu();
+          return;
+        }
+        // The link itself opens Instagram in a new tab; the address is on the clipboard by then.
+        void copy(status?.dataset.instagram, true);
+      });
+    }
+  }
+</script>

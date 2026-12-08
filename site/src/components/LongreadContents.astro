@@ -1,0 +1,61 @@
+---
+// «Содержание» of the longread, derived from its headings (contentsOf in longread.ts). At most widths it is a
+// closed <details> at the top of the text. From 1400px the same list stands in the left margin and stays in view
+// while the text scrolls, with the section being read marked and the share links under it; the <details> is then
+// hidden, so each link exists once at any width (global.css). The width, not the device, decides: a zoomed-in
+// desktop falls back to the <details>.
+import ContentsList from './ContentsList.astro';
+import ShareRow from './ShareRow.astro';
+import type { ContentsItem } from '../lib/longread.ts';
+import { uiFor, type Lang } from '../lib/ui.ts';
+
+interface Props {
+  lang: Lang;
+  items: ContentsItem[];
+  /** The page's title, for the share links. */
+  title: string;
+}
+
+const { lang, items, title } = Astro.props;
+const ui = uiFor(lang);
+---
+<nav class="longread-toc longread-col" aria-label={ui.contents}>
+  <details>
+    <summary><span>{ui.contents}</span></summary>
+    <ContentsList items={items} />
+  </details>
+</nav>
+<div class="longread-rail">
+  <div class="longread-rail-inner">
+    <nav aria-labelledby="rail-contents">
+      <p class="rail-label" id="rail-contents">{ui.contents}</p>
+      <ContentsList items={items} />
+    </nav>
+    <ShareRow lang={lang} id="rail-share" title={title} compact />
+  </div>
+</div>
+
+<script>
+  // Marks the section being read: the last listed heading that has passed the upper third of the screen.
+  // A plain change of state, nothing moves.
+  for (const list of document.querySelectorAll<HTMLElement>('.longread-rail [data-toc]')) {
+    const links = [...list.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
+    const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    const update = () => {
+      const line = window.innerHeight * 0.3;
+      let current = -1;
+      targets.forEach((target, index) => {
+        if (target && target.getBoundingClientRect().top <= line) current = index;
+      });
+      links.forEach((link, index) => {
+        if (index === current) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(update, { rootMargin: '0px 0px -70% 0px', threshold: [0, 1] });
+      for (const target of targets) if (target) observer.observe(target);
+    }
+    update();
+  }
+</script>

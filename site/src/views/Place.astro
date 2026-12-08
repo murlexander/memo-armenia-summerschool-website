@@ -4,10 +4,13 @@ import Base from '../layouts/Base.astro';
 import Figure from '../components/Figure.astro';
 import PhotoSlot from '../components/PhotoSlot.astro';
 import StoryProjects from '../components/StoryProjects.astro';
+import LongreadContents from '../components/LongreadContents.astro';
 import LongreadEnd from '../components/LongreadEnd.astro';
+import LongreadH2 from '../components/LongreadH2.astro';
+import LongreadH3 from '../components/LongreadH3.astro';
 import YouTube from '../components/YouTube.astro';
 import PlaceMap from '../components/PlaceMap.astro';
-import { getLocalSite, getLongreadFor } from '../lib/content.ts';
+import { getLocalSite, getLongreadFor, getLongreadStructure } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -20,18 +23,27 @@ const site = await getLocalSite(lang);
 const page = await getLongreadFor(lang);
 const rendered = page ? await render(page) : undefined;
 const Content = rendered?.Content;
+const title = page?.data.title ?? site.menu.place;
+// What a shared link is called in a message: the page and the site, as in the browser tab.
+const shareTitle = `${title} — ${site.title}`;
+const contents = (await getLongreadStructure(lang))?.contents ?? [];
+// A shared link describes the longread with its own description, or else with the site's home text.
+const description = page?.data.description ?? site.home.lead ?? undefined;
 ---
-<Base title={page?.data.title ?? site.menu.place} description={page?.data.description} section="place">
+<Base title={title} description={description} section="place" ogType={page ? 'article' : 'website'}>
   <article class="page-shell longread">
     <header class="page-head">
       {/* The underlined header word already names the section; the heading stays for screen readers. */}
-      <h1 class="visually-hidden">{page?.data.title ?? site.menu.place}</h1>
+      <h1 class="visually-hidden">{title}</h1>
       {page?.data.description && <p class="page-sub">{page.data.description}</p>}
     </header>
-    <div class="prose longread-body">
-      {Content ? <Content components={{ Figure, PhotoSlot, StoryProjects, YouTube }} /> : <p>{ui.longreadPending}</p>}
+    <div class="longread-layout">
+      {contents.length > 1 && <LongreadContents lang={lang} items={contents} title={shareTitle} />}
+      <div class="prose longread-body longread-col">
+        {Content ? <Content components={{ Figure, PhotoSlot, StoryProjects, YouTube, h2: LongreadH2, h3: LongreadH3 }} /> : <p>{ui.longreadPending}</p>}
+      </div>
     </div>
-    {Content && <LongreadEnd lang={lang} />}
+    {Content && <LongreadEnd lang={lang} title={shareTitle} />}
     <PlaceMap lang={lang} />
   </article>
 </Base>
