@@ -42,7 +42,7 @@ const labels = {
   /* Pause for the variants that move by themselves (overheard, shuffle): a 48px target at the stage's right corner
      that takes no height of its own. */
   .kw-pause {
-    position: relative; z-index: 2; display: block; width: 48px; height: 48px; margin: 0 -12px -48px auto; padding: 0;
+    position: relative; z-index: 2; display: block; width: 48px; height: 48px; margin: 0 -4px -48px auto; padding: 0;
     border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
   }
   .kw-pause:hover { color: var(--ink); }
@@ -59,13 +59,14 @@ const labels = {
   .kw-switch::-webkit-scrollbar { display: none; }
   .kw-switch a { display: inline-flex; flex: none; align-items: center; min-height: 40px; padding: 0 .7rem; border-radius: 999px; color: var(--muted); text-decoration: none; }
   .kw-switch a:hover:not([aria-current]) { color: var(--ink); }
+  .kw-switch a:focus-visible { outline-offset: -3px; } /* the strip clips anything outside it */
   .kw-switch a[aria-current] { background: var(--ink); color: var(--paper); }
   /* On a phone the strip sits above the language switch instead of beside it. */
   @media (max-width: 899px) { .kw-switch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); } }
 </style>
 
 <script is:inline define:vars={{ labels }}>
-  const variants = {};
+  const variants = Object.create(null); // no inherited names: ?keywords=constructor is no variant
   const order = ['ticker'];
   const param = new URLSearchParams(window.location.search).get('keywords');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,7 +157,15 @@ const labels = {
         },
       };
 
-      if (start(context) === false) {
+      // A variant that refuses or fails leaves the ticker in place.
+      let started;
+      try {
+        started = start(context);
+      } catch (error) {
+        console.error(error);
+        started = false;
+      }
+      if (started === false) {
         stage.remove();
         return false;
       }
@@ -179,6 +188,8 @@ const labels = {
       nav.append(link);
     }
     document.body.append(nav);
+    // On a phone the strip scrolls; bring the chosen variant into view.
+    nav.querySelector('[aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
 </script>
 

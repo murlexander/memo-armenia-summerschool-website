@@ -32,6 +32,11 @@
     });
 
     // A full swell and thinning about every 700px of scroll.
-    if (!reduced) onScroll((y) => stage.style.setProperty('--kw-turn', (y / 110).toFixed(3)));
+    if (!reduced) {
+      // Only while the words are on screen: each change restyles every word.
+      let visible = true;
+      new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(stage);
+      onScroll((y) => { if (visible) stage.style.setProperty('--kw-turn', (y / 110).toFixed(3)); });
+    }
   });
 </script>
