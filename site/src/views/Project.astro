@@ -15,6 +15,7 @@ import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
 import { getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, type ObjectEntry, type Project } from '../lib/content.ts';
 import { mapStrings } from '../lib/map.ts';
+import { repeatsLabel } from '../lib/typography.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -119,7 +120,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
                 <Photo src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="288px" />
                 <span class="project-object-name">{objectText.label ?? <Pending text={ui.pendingTitle} />}<span class="visually-hidden"> — {ui.findOnField}</span><span aria-hidden="true">{'\u00a0'}↗</span></span>
               </a>
-              {objectText.story !== undefined && (
+              {objectText.story !== undefined && !repeatsLabel(objectText.label, objectText.story) && (
                 <p class="object-story-text">{objectText.story ?? <Pending text={ui.pendingText} />}</p>
               )}
             </li>
