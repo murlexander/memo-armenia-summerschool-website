@@ -81,15 +81,14 @@
     --water: rgb(125 142 132 / 20%);
     --float: rgb(60 51 40 / 90%);
     --map-label: rgb(48 40 30 / 85%);
-    /* A shadow hardly shows on dark paper, and a dark object has no edge against it. So a cut-out gets a closer,
-       denser shadow under it and a wide, faint light around it: light enough to draw the edge of a black object,
-       too soft to read as an outline. */
-    --lift-field: drop-shadow(0 10px 9px rgb(8 6 4 / 60%)) drop-shadow(0 0 34px rgb(235 227 213 / 14%));
-    --lift-field-up: drop-shadow(0 16px 13px rgb(8 6 4 / 70%)) drop-shadow(0 0 38px rgb(235 227 213 / 20%));
-    --lift-tile: drop-shadow(0 9px 8px rgb(8 6 4 / 55%)) drop-shadow(0 0 24px rgb(235 227 213 / 11%));
-    --lift-tile-up: drop-shadow(0 9px 8px rgb(8 6 4 / 65%)) drop-shadow(0 0 26px rgb(235 227 213 / 17%));
-    --lift-mark: drop-shadow(0 4px 4px rgb(8 6 4 / 55%)) drop-shadow(0 0 12px rgb(235 227 213 / 16%));
-    --lift-mark-up: drop-shadow(0 9px 8px rgb(8 6 4 / 65%)) drop-shadow(0 0 26px rgb(235 227 213 / 17%));
+    /* A shadow hardly shows on dark paper, so a cut-out gets a closer, denser one. No light around it: a glow read
+       as a haze behind the object (Alex, 2026-12-08), so a dark object lies on dark paper as on a table at night. */
+    --lift-field: drop-shadow(0 10px 9px rgb(8 6 4 / 60%));
+    --lift-field-up: drop-shadow(0 16px 13px rgb(8 6 4 / 70%));
+    --lift-tile: drop-shadow(0 9px 8px rgb(8 6 4 / 55%));
+    --lift-tile-up: drop-shadow(0 12px 10px rgb(8 6 4 / 65%));
+    --lift-mark: drop-shadow(0 4px 4px rgb(8 6 4 / 55%));
+    --lift-mark-up: drop-shadow(0 9px 8px rgb(8 6 4 / 65%));
     --shadow-circle-field: 0 12px 18px rgb(8 6 4 / 50%);
     --shadow-circle: 0 10px 16px rgb(8 6 4 / 45%);
     /* Floating surfaces also get a hairline of light, since their shadow alone no longer separates them. */
@@ -620,12 +619,17 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .toc-list a:hover { text-decoration: underline; }
 .toc-list > li > a { font-weight: 600; }
 .toc-list ol a { padding-left: 1.1rem; }
-/* From 1180px (a 14-inch laptop with a sidebar open) the same list stands in the left margin and stays on screen
-   beside the text, the section being read marked on its line; the share links follow it. It stands 2.5rem from the
-   text and takes up to 15rem of the margin; wide photos then reach into the margins only as far as the rail leaves
-   room, and are column-wide when it leaves none. Narrower screens, and a laptop zoomed in, keep the closed list above. */
+/* From 960px (an iPad mini on its side, its tab sidebar open) the same list stands in the left margin and stays on
+   screen beside the text, the section being read marked on its line; the share links hold the bottom. It stands
+   2.5rem from the text and takes up to 15rem of the margin; wide photos keep to the column. Below 1180px the text
+   moves right to make that room: contents and text stand centred together. Narrower screens, and a laptop zoomed
+   in, keep the closed list above. */
 .longread-rail { display: none; }
-@media (min-width: 1180px) {
+@media (min-width: 960px) and (max-width: 1179px) {
+  .longread-layout, .longread-end.longread-col { margin-left: max(14.5rem, (100% - 68ch + 14.5rem) / 2); margin-right: auto; }
+  .longread .longread-rail { width: 12rem; }
+}
+@media (min-width: 960px) {
   .longread-toc { display: none; }
   .longread-rail {
     --side: calc((100cqw - 100%) / 2);

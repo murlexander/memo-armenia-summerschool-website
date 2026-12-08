@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const base = '/memo-armenia-summerschool-website/';
 const longread = `${base}pokr-ayrum/`;
+// The contents stand beside the text from 960px; the found objects take the margins from 1180px.
+const railed = (page: Page) => (page.viewportSize()?.width ?? 0) >= 960;
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1180;
 
 test('every page carries a share card, and the longread is an article', async ({ page }) => {
@@ -28,8 +30,8 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   await page.goto(longread);
   const details = page.locator('.longread-toc details');
   const rail = page.locator('.longread-rail');
-  const list = wide(page) ? rail.locator('.toc-list') : details.locator('.toc-list');
-  if (wide(page)) {
+  const list = railed(page) ? rail.locator('.toc-list') : details.locator('.toc-list');
+  if (railed(page)) {
     await expect(rail).toBeVisible();
     await expect(details).toBeHidden();
   } else {
@@ -51,7 +53,7 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   await list.locator('a', { hasText: 'Пример второй истории' }).click();
   await expect(page).toHaveURL(/#.+$/);
   await expect(page.locator('.section-head', { hasText: 'Пример второй истории' })).toBeInViewport();
-  if (wide(page)) await expect(rail.locator('a[aria-current="location"]')).toHaveText('Пример второй истории');
+  if (railed(page)) await expect(rail.locator('a[aria-current="location"]')).toHaveText('Пример второй истории');
 });
 
 test('a heading’s link control copies the address of its section and says so', async ({ page, context }) => {
@@ -309,4 +311,27 @@ test('without JavaScript the contents, the share links and the ways on still wor
   } finally {
     await context.close();
   }
+});
+
+test('on an iPad mini on its side the contents stand beside the text, clear of it, and the text keeps one left edge', async ({ browser }) => {
+  // Landscape iPad mini with Safari's tab sidebar open leaves about 1063px.
+  const context = await browser.newContext({ viewport: { width: 1063, height: 744 }, hasTouch: false, isMobile: false });
+  const page = await context.newPage();
+  await page.goto(longread);
+  const rail = page.locator('.longread-rail');
+  await expect(rail).toBeVisible();
+  await expect(page.locator('.longread-toc details')).toBeHidden();
+  const railBox = (await rail.locator('nav').boundingBox())!;
+  const textBox = (await page.locator('.longread-body').boundingBox())!;
+  const endBox = (await page.locator('.longread-end').boundingBox())!;
+  expect(railBox.x).toBeGreaterThanOrEqual(0);
+  expect(railBox.width).toBeGreaterThanOrEqual(170);
+  expect(textBox.x - (railBox.x + railBox.width)).toBeGreaterThanOrEqual(32);
+  expect(textBox.x + textBox.width).toBeLessThanOrEqual(1063 - 16);
+  expect(Math.abs(endBox.x - textBox.x)).toBeLessThan(1);
+  // The share links hold the bottom of the screen.
+  const share = (await rail.locator('#rail-share').boundingBox())!;
+  expect(744 - (share.y + share.height)).toBeLessThan(40);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1063);
+  await context.close();
 });
