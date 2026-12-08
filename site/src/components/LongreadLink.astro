@@ -1,0 +1,21 @@
+---
+// Links in the longread's MDX. `[Студия стрит-арта](studio:Стрит-арт)` names a studio by the value its projects
+// carry and leads to FOUND filtered to that studio, in the page's language; the preview fails on a studio no project
+// has. Any other address stays as written.
+import { getProjects, pageLocation, preview, studioHref } from '../lib/content.ts';
+
+interface Props {
+  href?: string;
+  [attribute: string]: unknown;
+}
+
+const { href = '', ...rest } = Astro.props;
+let target = href;
+if (href.startsWith('studio:')) {
+  const studio = decodeURIComponent(href.slice('studio:'.length)).trim();
+  const known = (await getProjects()).some((project) => project.data.studio === studio);
+  if (!known && preview) throw new Error(`Longread: no project of studio «${studio}» (${href})`);
+  target = studioHref(studio, pageLocation(Astro.url).lang);
+}
+---
+<a href={target} {...rest}><slot /></a>

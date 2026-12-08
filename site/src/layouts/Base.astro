@@ -47,6 +47,11 @@ const fontFaces = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* The page follows the system's light or dark setting (global.css). The browser's own bars take the paper
+        colour of each: --paper by day and by night. */}
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eee7db" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#241d15" />
     <title>{pageTitle}</title>
     <meta name="description" content={metaDescription} />
     <meta property="og:title" content={title ?? site.title} />

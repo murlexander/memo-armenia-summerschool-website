@@ -84,6 +84,9 @@ export function href(path = '', lang: Lang = defaultLang): string {
 
 export const projectHref = (slug: string, lang: Lang = defaultLang) => href(`found/${slug}/`, lang);
 
+/** FOUND showing one studio's projects; `studio` is the value projects carry (the Russian name). */
+export const studioHref = (studio: string, lang: Lang = defaultLang) => href(`found/?studio=${encodeURIComponent(studio)}`, lang);
+
 /** The public address of a page of this site, for share cards and share links; `pathname` is as href() returns it. */
 export const absoluteUrl = (pathname: string): string => new URL(pathname, import.meta.env.SITE).href;
 

@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 const base = '/memo-armenia-summerschool-website/';
 const longread = `${base}pokr-ayrum/`;
+// The contents stand beside the text from 960px; the found objects take the margins from 1180px.
+const railed = (page: Page) => (page.viewportSize()?.width ?? 0) >= 960;
 const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1180;
 
 test('every page carries a share card, and the longread is an article', async ({ page }) => {
@@ -28,8 +30,8 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   await page.goto(longread);
   const details = page.locator('.longread-toc details');
   const rail = page.locator('.longread-rail');
-  const list = wide(page) ? rail.locator('.toc-list') : details.locator('.toc-list');
-  if (wide(page)) {
+  const list = railed(page) ? rail.locator('.toc-list') : details.locator('.toc-list');
+  if (railed(page)) {
     await expect(rail).toBeVisible();
     await expect(details).toBeHidden();
   } else {
@@ -51,7 +53,7 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   await list.locator('a', { hasText: 'Пример второй истории' }).click();
   await expect(page).toHaveURL(/#.+$/);
   await expect(page.locator('.section-head', { hasText: 'Пример второй истории' })).toBeInViewport();
-  if (wide(page)) await expect(rail.locator('a[aria-current="location"]')).toHaveText('Пример второй истории');
+  if (railed(page)) await expect(rail.locator('a[aria-current="location"]')).toHaveText('Пример второй истории');
 });
 
 test('a heading’s link control copies the address of its section and says so', async ({ page, context }) => {
@@ -77,7 +79,7 @@ test('a story’s projects are rows that open their pages, and the page links ba
   await expect(strips).toHaveCount(2);
   const first = strips.first();
   await expect(first).toHaveAccessibleName('Из этой истории выросли');
-  await expect(first.locator('a.story-row')).toHaveCount(2);
+  await expect(first.locator('a.story-row')).toHaveCount(1);
   const row = first.locator('a.story-row').first();
   await expect(row.locator('.story-title')).toHaveText('Пример проекта 1');
   const box = await row.boundingBox();
@@ -95,9 +97,9 @@ test('a story’s projects are rows that open their pages, and the page links ba
 test('a story’s rows show each project’s cover, cropped square', async ({ page }) => {
   await page.goto(longread);
   const thumbs = page.locator('.story-projects .story-thumb');
-  await expect(thumbs).toHaveCount(3);
+  await expect(thumbs).toHaveCount(2);
   // Every fixture project has a photo, so no row falls back to its object.
-  await expect(thumbs.locator('img.story-photo')).toHaveCount(3);
+  await expect(thumbs.locator('img.story-photo')).toHaveCount(2);
   await expect(thumbs.locator('.cutout')).toHaveCount(0);
   for (const thumb of await thumbs.all()) {
     await thumb.scrollIntoViewIfNeeded();
@@ -122,8 +124,14 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
     await expect(page.getByRole('link', { name: /Латунная пуговица/ })).toHaveCount(0);
     return;
   }
-  // The fixture has one project whose single object is settled, so one object can stand beside the text.
+  // The fixture has one project whose single object is settled, and no story names it, so its object can stand
+  // beside the text. No project a story's strip shows has an object in the margins, shown or waiting.
   await expect(shown).toHaveCount(1);
+  const inStrips = await page.locator('.story-projects a.story-row').evaluateAll((rows) => rows.map((row) => (row as HTMLAnchorElement).pathname));
+  const inMargins = await aside.locator('a.margin-object').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).pathname));
+  expect(inStrips.length).toBeGreaterThan(0);
+  expect(inMargins).toEqual([`${base}found/primer-proekta-2/`]);
+  for (const page of inMargins) expect(inStrips).not.toContain(page);
   await expect(aside).toHaveAccessibleName('Найденные предметы на полях');
   const link = shown.locator('a.margin-object');
   await expect(link).toHaveAccessibleName('Латунная пуговица, проект «Пример проекта 2»');
@@ -153,7 +161,9 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
   expect(geometry.object.right).toBeLessThanOrEqual(geometry.pageWidth);
   expect(geometry.object.top).toBeGreaterThanOrEqual(geometry.text.top);
   expect(geometry.object.bottom).toBeLessThanOrEqual(geometry.text.bottom);
-  expect(geometry.object.right - geometry.object.left).toBeGreaterThanOrEqual(48);
+  // At 1440px the margin has room for a larger object than the small marks of a narrow one.
+  expect(geometry.object.right - geometry.object.left).toBeGreaterThanOrEqual(140);
+  expect(geometry.object.right - geometry.object.left).toBeLessThanOrEqual(220);
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.pageWidth);
 
   // The arrangement holds: a narrower window puts the objects away, the same width brings them back where they
@@ -301,4 +311,27 @@ test('without JavaScript the contents, the share links and the ways on still wor
   } finally {
     await context.close();
   }
+});
+
+test('on an iPad mini on its side the contents stand beside the text, clear of it, and the text keeps one left edge', async ({ browser }) => {
+  // Landscape iPad mini with Safari's tab sidebar open leaves about 1063px.
+  const context = await browser.newContext({ viewport: { width: 1063, height: 744 }, hasTouch: false, isMobile: false });
+  const page = await context.newPage();
+  await page.goto(longread);
+  const rail = page.locator('.longread-rail');
+  await expect(rail).toBeVisible();
+  await expect(page.locator('.longread-toc details')).toBeHidden();
+  const railBox = (await rail.locator('nav').boundingBox())!;
+  const textBox = (await page.locator('.longread-body').boundingBox())!;
+  const endBox = (await page.locator('.longread-end').boundingBox())!;
+  expect(railBox.x).toBeGreaterThanOrEqual(0);
+  expect(railBox.width).toBeGreaterThanOrEqual(170);
+  expect(textBox.x - (railBox.x + railBox.width)).toBeGreaterThanOrEqual(32);
+  expect(textBox.x + textBox.width).toBeLessThanOrEqual(1063 - 16);
+  expect(Math.abs(endBox.x - textBox.x)).toBeLessThan(1);
+  // The share links hold the bottom of the screen.
+  const share = (await rail.locator('#rail-share').boundingBox())!;
+  expect(744 - (share.y + share.height)).toBeLessThan(40);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1063);
+  await context.close();
 });
