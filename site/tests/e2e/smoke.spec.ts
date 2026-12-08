@@ -350,3 +350,24 @@ test('a studio named on a project page links to FOUND filtered to that studio', 
   expect(href.pathname).toBe(`${base}found/`);
   expect(href.searchParams.get('studio')).toBe('Пример студии');
 });
+
+test('the home ticker has a pause button that stops and restarts the words', async ({ page }) => {
+  await page.goto(base);
+  const pause = page.getByRole('button', { name: 'Остановить слова' });
+  await expect(pause).toBeVisible();
+  const track = page.locator('.home-keyword-track').first();
+  const state = () => track.evaluate((element) => getComputedStyle(element).animationPlayState);
+  await page.mouse.move(1, 1);
+  expect(await state()).toBe('running');
+  await pause.click();
+  await expect(page.getByRole('button', { name: 'Запустить слова' })).toBeVisible();
+  expect(await state()).toBe('paused');
+  await page.getByRole('button', { name: 'Запустить слова' }).click();
+  await page.mouse.move(1, 1);
+  expect(await state()).toBe('running');
+  // With reduced motion the words stand still as a list, so there is nothing to pause.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base);
+  await expect(page.locator('.home-keywords li').first()).toBeVisible();
+  await expect(page.locator('.home-keyword-pause')).toHaveCount(0);
+});

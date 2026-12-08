@@ -226,7 +226,14 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
 .home-keyword-rows { margin-inline: calc(-1 * var(--gutter)); overflow: hidden; }
 .home-keyword-row { white-space: nowrap; }
 .home-keyword-track { display: inline-block; animation: keyword-run linear infinite; will-change: transform; }
-.home-keyword-rows:hover .home-keyword-track { animation-play-state: paused; }
+.home-keyword-rows:hover .home-keyword-track, .home-keyword-rows[data-paused] .home-keyword-track { animation-play-state: paused; }
+/* The ticker's pause: a 48px target drawn as a small round chip under the rows' right corner, taking no height. */
+.home-keyword-pause { position: relative; z-index: 2; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 -6px -48px auto; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.home-keyword-pause::before { content: ""; position: absolute; inset: 6px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--paper-light); transition: border-color 140ms ease; }
+.home-keyword-pause:hover::before { border-color: var(--ink); }
+.home-keyword-pause:focus-visible { outline: none; }
+.home-keyword-pause:focus-visible::before { outline: 3px solid var(--lichen); outline-offset: 2px; }
+.home-keyword-pause svg { position: relative; width: 14px; height: 14px; fill: currentColor; }
 @keyframes keyword-run { to { transform: translateX(calc(-1 * var(--loop))); } }
 .home-keywords li { display: inline; }
 .home-keywords li:not(:last-child)::after { content: "\00a0·"; }

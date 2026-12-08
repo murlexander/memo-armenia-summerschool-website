@@ -26,7 +26,7 @@ const { home } = site;
       <p class="home-lead">{home.lead ? bindShortWords(home.lead) : <Pending text={ui.pendingText} />}</p>
       {home.keywords === null && <p class="home-keywords"><Pending text={ui.pendingText} /></p>}
       {home.keywords && home.keywords.length > 0 && (
-        <ul class="home-keywords" data-shuffle>
+        <ul class="home-keywords" data-shuffle data-pause={ui.pauseWords} data-play={ui.playWords}>
           {home.keywords.map((keyword, index) => <>{index > 0 && ' '}<li>{keyword}</li></>)}
         </ul>
       )}
@@ -56,6 +56,23 @@ const { home } = site;
           rows.setAttribute('aria-hidden', 'true');
           list.after(rows);
           list.classList.add('visually-hidden');
+          // Words that move by themselves get a pause button (WCAG 2.2.2), under the rows' right corner; the mouse
+          // over the rows pauses them too (global.css).
+          const icons = { pause: 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z', play: 'M3 1l10 6-10 6z' };
+          const pause = document.createElement('button');
+          pause.type = 'button';
+          pause.className = 'home-keyword-pause';
+          const show = (paused) => {
+            pause.setAttribute('aria-label', paused ? list.dataset.play : list.dataset.pause);
+            pause.innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="${icons[paused ? 'play' : 'pause']}"/></svg>`;
+          };
+          show(false);
+          pause.addEventListener('click', () => {
+            const paused = !rows.hasAttribute('data-paused');
+            rows.toggleAttribute('data-paused', paused);
+            show(paused);
+          });
+          rows.after(pause);
           let built = '';
 
           const build = () => {
