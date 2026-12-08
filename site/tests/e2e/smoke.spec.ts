@@ -267,11 +267,12 @@ test('home keywords: what moves by itself can be paused, and the rails move from
     await expect.poll(() => track.evaluate((node) => getComputedStyle(node).transform)).not.toBe(before);
     // No word is ever cut: every word that shows lies wholly inside the screen.
     await page.waitForTimeout(800);
-    const cut = await page.evaluate(() => [...document.querySelectorAll('.kw-word[data-in]')].filter((node) => {
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.kw-word[data-in]')].flatMap((node) => {
       const box = node.getBoundingClientRect();
-      return box.left < 0 || box.right > window.innerWidth;
-    }).length);
-    expect(cut).toBe(0);
+      const whole = box.left >= 0 && box.right <= window.innerWidth;
+      return whole ? [] : [`${node.textContent}: ${Math.round(box.left)} to ${Math.round(box.right)} of ${window.innerWidth}`];
+    }));
+    expect(cut).toEqual([]);
   }
 });
 

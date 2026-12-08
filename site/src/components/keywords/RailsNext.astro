@@ -31,7 +31,7 @@
   }
   .kw-rails-next .kw-dot { padding-inline: .42em; }
   .kw-rails-next [data-in] { opacity: 1; }
-  .kw-rails-next .kw-word[data-lit] { color: var(--ink); transform: translateY(-.09em) scale(1.06); }
+  .kw-rails-next .kw-word[data-lit] { color: var(--ink); transform: translateY(-.09em) scale(1.03); }
 </style>
 
 <script is:inline>
@@ -161,7 +161,7 @@
         frame = window.requestAnimationFrame(step);
       };
 
-      onWidth((measured) => {
+      const build = (measured) => {
         width = measured;
         const probe = element('div', 'kw-row');
         probe.style.cssText = 'position:absolute;visibility:hidden';
@@ -234,7 +234,9 @@
             });
             row.track.append(...again);
           }
-          const origin = row.track.getBoundingClientRect().left;
+          const laid = row.track.getBoundingClientRect();
+          const origin = laid.left;
+          row.span = laid.width;
           const nodes = [...row.track.children];
           for (let at = 0; at < nodes.length; at += 2) {
             const box = nodes[at].getBoundingClientRect();
@@ -245,10 +247,22 @@
           row.base = row.phase * row.loop;
           settle(row);
           if (row.shown === null || reduced) row.shown = heading(row);
+          // Drawn at once: the first words must not wait for a frame the browser may be slow to give.
+          render(row);
         }
         frame = 0;
         wake();
-      });
+        watch?.disconnect();
+        rows.forEach((row) => watch?.observe(row.track));
+      };
+      // A font can arrive unannounced (Safari, from its cache) and change every width, and a word counted as whole
+      // would then be cut: when a row is no longer as long as it was measured, the rows are laid out again.
+      const watch = window.ResizeObserver
+        ? new ResizeObserver(() => {
+            if (rows.some((row) => Math.abs(row.track.getBoundingClientRect().width - row.span) > 1)) build(width);
+          })
+        : null;
+      onWidth(build);
 
       if (!reduced) {
         onScroll((y) => {
