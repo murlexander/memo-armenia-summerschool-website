@@ -1,8 +1,9 @@
 // Content queries with the publication gate applied. Pages read content only through here.
-import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
 import { isPreview } from './build-env.ts';
 import { filterOptions, type FilterKey } from './catalogue-filter.ts';
 import { objectStatus, type ObjectStatus } from './issues.ts';
+import { contentsOf, storyBlocks, type ContentsItem, type StoryBlock } from './longread.ts';
 import { unquoteStatement } from './quotes.ts';
 import { mediumLabels, shiftLabels } from './media-kinds.ts';
 import { defaultLang, langs, uiFor, type Lang } from './ui.ts';
@@ -69,6 +70,9 @@ export function href(path = '', lang: Lang = defaultLang): string {
 }
 
 export const projectHref = (slug: string, lang: Lang = defaultLang) => href(`found/${slug}/`, lang);
+
+/** The public address of a page of this site, for share cards and share links; `pathname` is as href() returns it. */
+export const absoluteUrl = (pathname: string): string => new URL(pathname, import.meta.env.SITE).href;
 
 /** The page's language and its site-relative path without the language prefix. */
 export function pageLocation(url: URL): { lang: Lang; path: string } {
@@ -181,6 +185,35 @@ export function localizeObject(object: MuseumObject, lang: Lang): { label: strin
 export async function getLongreadFor(lang: Lang) {
   const page = await getEntry('pages', lang === defaultLang ? 'pokr-ayrum' : `pokr-ayrum/${lang}`);
   return page && visible(page) ? page : undefined;
+}
+
+export type LongreadStructure = { blocks: StoryBlock[]; contents: ContentsItem[] };
+
+const longreadStructures = new Map<Lang, Promise<LongreadStructure | undefined>>();
+
+/**
+ * The longread's contents and the story each <StoryProjects> block stands under (longread.ts), in one language;
+ * undefined when this build shows no longread in it. If the source's headings can't be matched to the page, the
+ * preview build fails; the public one keeps the chapters and drops the links between stories and projects.
+ */
+export function getLongreadStructure(lang: Lang): Promise<LongreadStructure | undefined> {
+  let structure = longreadStructures.get(lang);
+  if (!structure) {
+    structure = (async () => {
+      const page = await getLongreadFor(lang);
+      if (!page) return undefined;
+      const { headings } = await render(page);
+      try {
+        const blocks = storyBlocks(page.body ?? '', headings);
+        return { blocks, contents: contentsOf(headings, blocks) };
+      } catch (error) {
+        if (preview) throw error;
+        return { blocks: [], contents: contentsOf(headings, []) };
+      }
+    })();
+    longreadStructures.set(lang, structure);
+  }
+  return structure;
 }
 
 /** Project pages for one language: every project with its objects (outside the preview, only those with objects). */

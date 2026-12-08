@@ -5,7 +5,7 @@ import cyrillic from '@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wg
 import armenian from '@fontsource-variable/noto-sans-armenian/files/noto-sans-armenian-armenian-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { getLocalSite, href, pageLocation, preview } from '../lib/content.ts';
+import { absoluteUrl, getLocalSite, href, pageLocation, preview } from '../lib/content.ts';
 import { langLabels, langs, uiFor } from '../lib/ui.ts';
 import '../styles/global.css';
 
@@ -17,14 +17,21 @@ interface Props {
   section?: Section;
   /** True on the section's own index page (aria-current="page"), false inside it. */
   sectionIndex?: boolean;
+  /** How a shared link describes the page: the longread is an article, every other page a part of the website. */
+  ogType?: 'website' | 'article';
+  /** A picture for the share card, once an approved one exists: its site path or full address, and what it shows. */
+  ogImage?: { src: string; alt?: string };
 }
 
-const { title, description, section, sectionIndex = true } = Astro.props;
+const { title, description, section, sectionIndex = true, ogType = 'website', ogImage } = Astro.props;
 const { lang, path } = pageLocation(Astro.url);
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
 const metaDescription = description ?? site.phrase ?? site.home.lead ?? site.title;
+// The share card (Open Graph): what messengers and social networks show for a link to this page.
+const canonical = absoluteUrl(Astro.url.pathname);
+const ogLocale = { ru: 'ru_RU', en: 'en_US', hy: 'hy_AM' }[lang];
 
 // One family ("Site Sans") assembled from Noto Sans and Noto Sans Armenian subsets.
 const fontFaces = [
@@ -42,6 +49,15 @@ const fontFaces = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={metaDescription} />
+    <meta property="og:title" content={title ?? site.title} />
+    <meta property="og:description" content={metaDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content={ogLocale} />
+    <meta property="og:site_name" content={site.title} />
+    {ogImage && <meta property="og:image" content={absoluteUrl(ogImage.src)} />}
+    {ogImage?.alt && <meta property="og:image:alt" content={ogImage.alt} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
     {preview && <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />}
     <link rel="icon" type="image/png" sizes="96x96" href={href('favicon.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={href('apple-touch-icon.png')} />
