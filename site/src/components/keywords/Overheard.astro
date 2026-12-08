@@ -1,0 +1,70 @@
+---
+// ?keywords=overheard — a few words at a time, like fragments overheard in the village. Each surfaces out of the
+// fog somewhere on an empty stage, stays about five seconds and sinks back; four or five are up at once and the
+// whole list comes round in under a minute. It moves by itself, so it has a pause button, pauses under the mouse and
+// stops off screen. Reduced motion: the list simply wraps.
+---
+<style is:global>
+  .kw-overheard { height: 7.25em; overflow: hidden; }
+  @media (max-width: 559px) { .kw-overheard { height: 8.7em; } }
+  .kw-overheard .kw-word {
+    position: absolute; width: max-content; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
+    animation: kw-surface 6.4s ease-in-out both;
+  }
+  .kw-overheard[data-paused] .kw-word { animation-play-state: paused; }
+  @media (hover: hover) and (pointer: fine) { .kw-overheard:hover .kw-word { animation-play-state: paused; } }
+  @keyframes kw-surface {
+    0% { opacity: 0; filter: blur(7px); transform: translateY(.25em); }
+    14%, 80% { opacity: 1; filter: blur(0); transform: none; }
+    100% { opacity: 0; filter: blur(7px); transform: translateY(-.15em); }
+  }
+</style>
+
+<script is:inline>
+  window.keywordVariants.add('overheard', ({ stage, words, reduced, onWidth, every, element, between }) => {
+    if (reduced) return false;
+    let width = 0;
+    let next = 0;
+    const up = new Map();
+
+    const surface = () => {
+      if (!width) return;
+      const node = element('span', 'kw-word', words[next % words.length]);
+      node.style.fontSize = `${(width < 560 ? between(0.85, 1.15) : between(0.95, 1.5)).toFixed(2)}em`;
+      node.style.fontWeight = String(Math.round(between(350, 560)));
+      node.style.visibility = 'hidden';
+      stage.append(node);
+      const w = node.offsetWidth;
+      const h = node.offsetHeight;
+      const height = stage.clientHeight;
+      const gap = 14;
+      // A free spot clear of the words already up; when there is none this word waits for the next turn.
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const x = between(0, Math.max(0, width - w));
+        const y = between(0, Math.max(0, height - h));
+        const clear = [...up.values()].every((other) => x + w + gap <= other.x || other.x + other.w + gap <= x || y + h + gap <= other.y || other.y + other.h + gap <= y);
+        if (!clear) continue;
+        node.style.left = `${x.toFixed(0)}px`;
+        node.style.top = `${y.toFixed(0)}px`;
+        node.style.visibility = '';
+        up.set(node, { x, y, w, h });
+        node.addEventListener('animationend', () => {
+          up.delete(node);
+          node.remove();
+        });
+        next += 1;
+        return;
+      }
+      node.remove();
+    };
+
+    onWidth((measured) => {
+      width = measured;
+      for (const node of up.keys()) node.remove();
+      up.clear();
+      surface();
+    });
+    every(1200, surface);
+    window.setTimeout(surface, 500);
+  });
+</script>

@@ -222,6 +222,41 @@ test('home shows one text with its keywords and the instruction, without a varia
   await expect(page.locator('.variant-switch')).toHaveCount(0);
 });
 
+// TRIAL (components/keywords/): each ?keywords= variant takes the ticker's place, keeps the list for screen readers
+// and stays inside the screen; an unknown name leaves the ticker.
+for (const variant of ['wall', 'rails', 'drift', 'scatter', 'overheard', 'shuffle', 'flashlight']) {
+  test(`home keywords variant «${variant}» replaces the ticker and keeps the list`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(`${base}?keywords=${variant}`);
+    await expect(page.locator(`.kw-stage.kw-${variant}`)).toBeVisible();
+    await expect(page.locator(`.kw-stage.kw-${variant}`)).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('.home-keyword-row')).toHaveCount(0);
+    expect(await page.locator('.home-keywords li').count()).toBeGreaterThan(1);
+    await expect(page.locator(`.kw-stage.kw-${variant} .kw-word, .kw-rail`).first()).toBeVisible();
+    await page.mouse.wheel(0, 400);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('home keywords: an unknown variant leaves the ticker, and reduced motion leaves a readable list', async ({ page }) => {
+  await page.goto(`${base}?keywords=nothing`);
+  await expect(page.locator('.home-keyword-row').first()).toBeVisible();
+  await expect(page.locator('.kw-stage')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const variant of ['rails', 'overheard', 'shuffle']) {
+    await page.goto(`${base}?keywords=${variant}`);
+    await expect(page.locator('.home-keywords li').first()).toBeVisible();
+    await expect(page.locator('.kw-stage')).toHaveCount(0);
+  }
+  for (const variant of ['wall', 'drift', 'scatter', 'flashlight']) {
+    await page.goto(`${base}?keywords=${variant}`);
+    await expect(page.locator(`.kw-stage.kw-${variant} .kw-word`).first()).toBeVisible();
+  }
+});
+
 test('YouTube loads nothing before the visitor presses play', async ({ page }) => {
   const youtubeRequests: string[] = [];
   page.on('request', (request) => {

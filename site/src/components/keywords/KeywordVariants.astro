@@ -1,0 +1,191 @@
+---
+// TRIAL (2026-12-08): other ways to show the home keywords than the ticker, to compare on one page.
+// ?keywords=<name> picks one; without the parameter, or with an unknown name, the ticker in Home.astro runs as before.
+// While the parameter is present a small strip at the bottom left flips between them.
+// To end the trial: delete this folder, and in Home.astro the <KeywordVariants /> line and the `keywordVariants` line.
+//
+// Every variant draws into a stage hidden from screen readers; the page's own list stays for them, read once, in
+// the visit's order. A variant that has no calm form returns false under reduced motion, and the list simply wraps.
+import type { Lang } from '../../lib/ui.ts';
+import Wall from './Wall.astro';
+import Rails from './Rails.astro';
+import Drift from './Drift.astro';
+import Scatter from './Scatter.astro';
+import Overheard from './Overheard.astro';
+import Shuffle from './Shuffle.astro';
+import Flashlight from './Flashlight.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+// The Armenian labels are not reviewed yet; the Armenian keywords do not exist yet either, so they never show.
+const labels = {
+  ru: { pause: 'Остановить слова', play: 'Запустить слова', switch: 'Варианты ключевых слов' },
+  en: { pause: 'Pause the words', play: 'Play the words', switch: 'Keyword variants' },
+  hy: { pause: 'Կանգնեցնել բառերը', play: 'Շարունակել', switch: 'Բառերի տարբերակներ' },
+}[Astro.props.lang];
+---
+<style is:global>
+  /* The stage takes the place of the list and follows its type (.home-keywords in global.css). */
+  .kw-stage { position: relative; margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
+  @media (orientation: landscape) and (min-width: 900px) { .kw-stage { margin-top: 1.1rem; font-size: 2.2cqi; } }
+
+  /* The wall: every keyword at once, in centred lines. Wall, drift and flashlight stand on it. Smaller than the
+     ticker's type, so forty phrases stay about seven lines on a laptop. */
+  .kw-stage.kw-walled, .kw-walled { display: flex; flex-wrap: wrap; justify-content: center; gap: .1em 1.15em; font-size: clamp(.95rem, 2.3vw, 1.5rem); line-height: 1.4; }
+  @media (orientation: landscape) and (min-width: 900px) { .kw-stage.kw-walled, .kw-walled { font-size: 1.7cqi; } }
+  .kw-walled .kw-word { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; text-align: center; text-wrap: balance; }
+  /* Phones: forty phrases are many lines whatever the type, so the wall is set small and tight there. */
+  @media (max-width: 559px) { .kw-stage.kw-walled, .kw-walled { gap: 0 .9em; font-size: .875rem; line-height: 1.36; } }
+
+  /* Pause for the variants that move by themselves (overheard, shuffle): a 48px target at the stage's right corner
+     that takes no height of its own. */
+  .kw-pause {
+    position: relative; z-index: 2; display: block; width: 48px; height: 48px; margin: 0 -12px -48px auto; padding: 0;
+    border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+  }
+  .kw-pause:hover { color: var(--ink); }
+  .kw-pause::before { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 14px; transform: translate(-50%, -50%); border-inline: 4px solid currentColor; }
+  .kw-pause[data-paused]::before { width: 0; height: 0; border-block: 7px solid transparent; border-inline: 12px solid currentColor; border-inline-end-width: 0; }
+
+  /* The strip that flips between variants; only with ?keywords= in the address. */
+  .kw-switch {
+    position: fixed; z-index: 100; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+    display: flex; gap: 2px; max-width: calc(100vw - 24px); padding: 4px; overflow-x: auto; scrollbar-width: none;
+    border-radius: 999px; background: rgb(238 231 219 / 90%); backdrop-filter: blur(8px); box-shadow: 0 4px 16px rgb(47 35 23 / 14%);
+    font-size: .78rem; font-weight: 700; letter-spacing: .02em;
+  }
+  .kw-switch::-webkit-scrollbar { display: none; }
+  .kw-switch a { display: inline-flex; flex: none; align-items: center; min-height: 40px; padding: 0 .7rem; border-radius: 999px; color: var(--muted); text-decoration: none; }
+  .kw-switch a:hover:not([aria-current]) { color: var(--ink); }
+  .kw-switch a[aria-current] { background: var(--ink); color: var(--paper); }
+  /* On a phone the strip sits above the language switch instead of beside it. */
+  @media (max-width: 899px) { .kw-switch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); } }
+</style>
+
+<script is:inline define:vars={{ labels }}>
+  const variants = {};
+  const order = ['ticker'];
+  const param = new URLSearchParams(window.location.search).get('keywords');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  window.keywordVariants = {
+    add(name, start) {
+      variants[name] = start;
+      order.push(name);
+    },
+
+    /** Called by Home.astro with the shuffled list. True when a variant took the keywords over from the ticker. */
+    run(list, items) {
+      if (param !== null) showSwitch();
+      const start = param && variants[param];
+      if (!start) return false;
+
+      const stage = document.createElement('div');
+      stage.className = `kw-stage kw-${param}`;
+      stage.setAttribute('aria-hidden', 'true');
+      list.after(stage);
+
+      // Moving by itself is allowed only while the stage is on screen, the tab is open and nobody paused it.
+      let paused = false;
+      let hovered = false;
+      let onScreen = true;
+      if (window.IntersectionObserver) new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(stage);
+
+      const context = {
+        stage,
+        words: items.map((item) => item.textContent.trim()),
+        reduced,
+        random: Math.random,
+        between: (low, high) => low + Math.random() * (high - low),
+        element(tag, className, text) {
+          const node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined) node.textContent = text;
+          return node;
+        },
+        /** Runs now, and again when the stage's width changes or a font arrives. Never for a change of height alone. */
+        onWidth(build) {
+          let last = -1;
+          const check = (force) => {
+            const width = Math.round(stage.getBoundingClientRect().width);
+            if (!width || (width === last && force !== true)) return;
+            last = width;
+            build(width);
+          };
+          check();
+          if (window.ResizeObserver) new ResizeObserver(() => check()).observe(stage.parentElement);
+          document.fonts?.addEventListener('loadingdone', () => check(true));
+        },
+        /** Runs now and once a frame while the page scrolls. */
+        onScroll(update) {
+          let queued = false;
+          const tick = () => {
+            queued = false;
+            update(window.scrollY);
+          };
+          window.addEventListener('scroll', () => {
+            if (queued) return;
+            queued = true;
+            window.requestAnimationFrame(tick);
+          }, { passive: true });
+          tick();
+        },
+        running: () => !paused && !hovered && onScreen && !document.hidden,
+        /** Steps every `interval` ms while running, with a pause button (WCAG 2.2.2) and a pause under the mouse. */
+        every(interval, step) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'kw-pause';
+          button.setAttribute('aria-label', labels.pause);
+          button.addEventListener('click', () => {
+            paused = !paused;
+            button.toggleAttribute('data-paused', paused);
+            button.setAttribute('aria-label', paused ? labels.play : labels.pause);
+            stage.toggleAttribute('data-paused', paused);
+          });
+          stage.after(button);
+          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            stage.addEventListener('pointerenter', () => { hovered = true; });
+            stage.addEventListener('pointerleave', () => { hovered = false; });
+          }
+          window.setInterval(() => {
+            if (context.running()) step();
+          }, interval);
+        },
+      };
+
+      if (start(context) === false) {
+        stage.remove();
+        return false;
+      }
+      list.classList.add('visually-hidden');
+      return true;
+    },
+  };
+
+  function showSwitch() {
+    if (document.querySelector('.kw-switch')) return;
+    const nav = document.createElement('nav');
+    nav.className = 'kw-switch';
+    nav.setAttribute('aria-label', labels.switch);
+    const current = variants[param] ? param : 'ticker';
+    for (const name of order) {
+      const link = document.createElement('a');
+      link.href = `?keywords=${name}`;
+      link.textContent = name;
+      if (name === current) link.setAttribute('aria-current', 'true');
+      nav.append(link);
+    }
+    document.body.append(nav);
+  }
+</script>
+
+<Wall />
+<Rails />
+<Drift />
+<Scatter />
+<Overheard />
+<Shuffle />
+<Flashlight />

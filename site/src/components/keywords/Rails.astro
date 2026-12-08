@@ -1,0 +1,86 @@
+---
+// ?keywords=rails — the ticker's rows, but the visitor moves them: scrolling the page slides neighbouring rows in
+// opposite directions at slightly different speeds, and a row can be dragged sideways with a finger or the mouse.
+// Standing still, nothing moves. The rows fade out at both screen edges instead of being cut.
+// Reduced motion: the list simply wraps.
+---
+<style is:global>
+  .kw-rails {
+    margin-inline: calc(-1 * var(--gutter)); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+  }
+  .kw-rails[data-dragging] { cursor: grabbing; }
+  .kw-rail { white-space: nowrap; }
+  .kw-rail-track { display: inline-block; will-change: transform; }
+</style>
+
+<script is:inline>
+  window.keywordVariants.add('rails', ({ stage, words, reduced, onWidth, onScroll, element }) => {
+    if (reduced) return false;
+    const sequence = words.map((word) => `${word} · `).join('');
+    let tracks = [];
+    let loop = 0;
+    let dragged = 0;
+    let scrolled = window.scrollY;
+
+    const place = () => {
+      tracks.forEach((track, row) => {
+        const direction = row % 2 ? -1 : 1;
+        const speed = 0.22 + 0.09 * (row % 3);
+        const start = (loop * row) / tracks.length;
+        const offset = start + direction * scrolled * speed - dragged;
+        track.style.transform = `translate3d(${-(((offset % loop) + loop) % loop)}px,0,0)`;
+      });
+    };
+
+    onWidth((width) => {
+      const probe = element('span', 'kw-rail', sequence);
+      probe.style.cssText = 'position:absolute;visibility:hidden';
+      stage.append(probe);
+      loop = probe.getBoundingClientRect().width;
+      probe.remove();
+      if (!loop) return;
+      // The ticker's count: as many rows as the list fills screen widths, at most eight.
+      const count = Math.max(1, Math.min(8, Math.floor(loop / width)));
+      const copies = Math.ceil(width / loop) + 1;
+      tracks = [];
+      const rows = [];
+      for (let row = 0; row < count; row += 1) {
+        const line = element('div', 'kw-rail');
+        const track = element('span', 'kw-rail-track', sequence.repeat(copies));
+        line.append(track);
+        tracks.push(track);
+        rows.push(line);
+      }
+      stage.replaceChildren(...rows);
+      place();
+    });
+
+    onScroll((y) => {
+      scrolled = y;
+      place();
+    });
+
+    // Dragging sideways moves every row with the pointer; up and down still scrolls the page.
+    let from = null;
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      from = event.clientX;
+      stage.setPointerCapture(event.pointerId);
+      stage.toggleAttribute('data-dragging', true);
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (from === null) return;
+      dragged += event.clientX - from;
+      from = event.clientX;
+      place();
+    });
+    const release = () => {
+      from = null;
+      stage.toggleAttribute('data-dragging', false);
+    };
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+  });
+</script>
