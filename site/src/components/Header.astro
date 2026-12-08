@@ -15,6 +15,8 @@ const ui = uiFor(lang);
 const current = (name: string) => (section === name ? (sectionIndex ? 'page' : 'true') : undefined);
 // LOST opens with the title as its poster. On every other page a phone gets the title on one line (global.css).
 const compact = !(section === 'lost' && sectionIndex);
+// The place name's gap is widened on the space itself: Safari breaks an underline where word-spacing widens a gap.
+const [placeFirst, ...placeRest] = site.menu.place.split(' ');
 ---
 <header class="site-header" data-compact={compact ? 'true' : undefined}>
   <nav class="title-menu" aria-label={ui.sections}>
@@ -22,8 +24,8 @@ const compact = !(section === 'lost' && sectionIndex);
     <span class="title-amp" aria-hidden="true">&amp;</span>
     <a href={href('found/', lang)} aria-current={current('found')}>{site.menu.found}</a>
     <span class="title-break" aria-hidden="true"></span>
-    {/* One text, so the underline runs under both words; word-spacing matches the title's gaps. */}
-    <a class="title-place" href={href('pokr-ayrum/', lang)} aria-current={current('place')}>{site.menu.place}</a>
+    {/* One text in one inner box, so the underline runs under both words; the wider space matches the title's gaps. */}
+    <a class="title-place" href={href('pokr-ayrum/', lang)} aria-current={current('place')}><span>{placeFirst}{placeRest.length > 0 && <><span class="title-gap"> </span>{placeRest.join(' ')}</>}</span></a>
   </nav>
   {site.phrase !== undefined && <p class="site-phrase">{site.phrase ?? <Pending text={ui.pendingText} />}</p>}
 </header>

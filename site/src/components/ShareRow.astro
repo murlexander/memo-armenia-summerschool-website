@@ -12,7 +12,7 @@ import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
   lang: Lang;
-  /** Unique on the page: the group's label takes its id from it. */
+  /** Unique on the page: the group's id. */
   id: string;
   /** What the link is called in a message. */
   title: string;
@@ -25,8 +25,8 @@ const ui = uiFor(lang);
 const url = absoluteUrl(Astro.url.pathname);
 const on = (network: string) => ui.shareOn.replace('{network}', network);
 ---
-<div class:list={['share-row', compact && 'share-row-compact']} role="group" aria-labelledby={id} data-share-row data-share-title={title}>
-  <p class="share-label" id={id}>{ui.share}</p>
+{/* No visible «Поделиться»: the icons say it (Alex, 2026-12-08); screen readers still hear the group's name. */}
+<div class:list={['share-row', compact && 'share-row-compact']} id={id} role="group" aria-label={ui.share} data-share-row data-share-title={title}>
   <div class="share-controls">
     {!compact && (
       <button type="button" class="share-pill share-pill-primary" data-share-native hidden>{ui.shareNative}</button>

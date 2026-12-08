@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const base = '/memo-armenia-summerschool-website/';
 const longread = `${base}pokr-ayrum/`;
-const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1400;
+const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1180;
 
 test('every page carries a share card, and the longread is an article', async ({ page }) => {
   const meta = (property: string) => page.locator(`meta[property="${property}"]`);
