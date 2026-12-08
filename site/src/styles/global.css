@@ -343,6 +343,8 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 /* The studio's other projects: FOUND's tiles; on phones one row that scrolls sideways to the screen edges. */
 .project-related { margin-top: clamp(4rem, 10vw, 7rem); min-width: 0; } /* a grid item: lets the phone carousel scroll inside instead of widening the page */
 .project-related h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0; }
+.project-related-all { margin: .4rem 0 0; }
+.project-related-all a { display: inline-flex; align-items: center; min-height: 48px; }
 .project-related-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(9rem, 14vw, 12rem)), 1fr)); gap: 1.5rem; margin-top: clamp(1.25rem, 3vw, 2rem); }
 @media (max-width: 719px) {
   .project-related-list {
@@ -437,6 +439,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .section-head-2 { margin: 2.5rem 0 1rem; font-size: clamp(1.5rem, 3vw, 2.2rem); }
 .section-head-3 { margin: 2rem 0 .75rem; font-size: clamp(1.15rem, 1.8vw, 1.4rem); }
 .section-head :is(h2, h3) { display: inline; margin: 0; font: inherit; letter-spacing: inherit; }
+/* A heading that names a studio links to its projects on FOUND (LongreadLink.astro). */
+.section-head :is(h2, h3) a { color: inherit; text-decoration-thickness: .06em; text-underline-offset: .15em; }
+.section-head :is(h2, h3) a:hover { text-decoration-color: var(--clay); }
 /* The mark: quiet beside the heading on a touch screen; with a mouse it shows when the heading is pointed at or the
    mark has focus. Its target reaches 48px around the small drawing. Once the link is copied it turns into a tick. */
 .section-link { position: relative; display: inline-block; margin-left: .45em; color: var(--muted); line-height: 1; vertical-align: baseline; }

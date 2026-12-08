@@ -295,3 +295,12 @@ test('English and Armenian mirror every page and the switch keeps the page', asy
   await expect(page).toHaveURL(new RegExp(`${base}en/${projects[0].slice(base.length)}$`));
   await expect(page.locator('.lang-switch a')).toHaveText(['ENG', 'RUS', 'ARM']);
 });
+
+test('a studio named on a project page links to FOUND filtered to that studio', async ({ page }) => {
+  // The fixture's FOUND lists one project, so it offers no studio chips; the filter's reading of ?studio= is unit-tested.
+  await page.goto(`${base}found/primer-proekta-1/`);
+  const link = page.locator('.project-facts dd a', { hasText: 'Пример студии' });
+  const href = new URL((await link.getAttribute('href')) ?? '', page.url());
+  expect(href.pathname).toBe(`${base}found/`);
+  expect(href.searchParams.get('studio')).toBe('Пример студии');
+});

@@ -13,7 +13,7 @@ import PlaceMap from '../components/PlaceMap.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
-import { getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, type ObjectEntry, type Project } from '../lib/content.ts';
+import { getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
 import { storyOf } from '../lib/longread.ts';
 import { mapStrings } from '../lib/map.ts';
 import { repeatsLabel } from '../lib/typography.ts';
@@ -105,7 +105,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {text.studio !== undefined && (
             <div>
               <dt>{ui.studio}</dt>
-              <dd>{text.studio ?? <Pending text={ui.pendingName} />}</dd>
+              <dd>{text.studio === null ? <Pending text={ui.pendingName} /> : <a href={studioHref(data.studio!, lang)}>{text.studio}</a>}</dd>
             </div>
           )}
           <div class="project-fact-materials">
@@ -229,6 +229,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
     {studioTiles.length > 0 && (
       <section class="project-related" aria-labelledby="project-related">
         <h2 id="project-related">{ui.moreFromStudio}</h2>
+        <p class="project-related-all"><a href={studioHref(data.studio!, lang)}>{ui.allFromStudio}</a></p>
         <ul class="catalogue project-related-list">
           {studioTiles.map(({ project: other, status: otherStatus, cutout }) => (
             <li data-project-id={other.data.id} data-studio={other.data.studio}>
