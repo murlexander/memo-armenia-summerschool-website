@@ -529,8 +529,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .section-link { opacity: 0; }
   .section-head:hover .section-link, .section-link:is(:hover, :focus-visible, [data-state="copied"]) { opacity: 1; }
 }
-/* Interview quotes: the speaker's name stands in the paragraph above. */
-.longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; display: flow-root; }
+/* Interview quotes: the speaker's name stands in the paragraph above. A quote flows around a side photo like the
+   rest of the text, so it never stands narrow beside the photo with empty paper under it (Alex, 2026-12-08); beside
+   the photo its lines start at the photo's edge and the line on its left shows again below. */
+.longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; }
 /* Side photos stand inside the text column from tablet width up, their outer edge on the column's edge, so the
    column keeps one clean outline (Alex, 2026-12-08); full width on a phone. */
 @media (min-width: 720px) {
