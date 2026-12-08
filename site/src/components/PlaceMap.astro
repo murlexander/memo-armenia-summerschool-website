@@ -340,12 +340,16 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       const margin = 16;
       const pinned = getComputedStyle(figure).position === 'sticky';
       const covered = pinned ? Math.max(0, figure.getBoundingClientRect().bottom) : 0;
-      if (box.top >= covered + margin && box.bottom <= innerHeight - margin) return;
-      let top = scrollY + box.top + box.height / 2 - innerHeight / 2;
       const style = getComputedStyle(main);
+      // Beside the list the drawing counts too: a list shorter than the drawing leaves it no room to stay in place.
+      const held = !pinned && style.position === 'sticky';
+      const drawing = main.getBoundingClientRect();
+      const drawingShown = !held || (drawing.top >= 0 && drawing.bottom <= innerHeight);
+      if (drawingShown && box.top >= covered + margin && box.bottom <= innerHeight - margin) return;
+      let top = scrollY + box.top + box.height / 2 - innerHeight / 2;
       if (pinned) {
         top = scrollY + box.top - (parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
-      } else if (style.position === 'sticky') {
+      } else if (held) {
         const layout = main.parentElement!.getBoundingClientRect();
         const stuck = parseFloat(style.top) || 0;
         top = Math.min(Math.max(top, scrollY + layout.top - stuck), scrollY + layout.bottom - stuck - main.offsetHeight);
