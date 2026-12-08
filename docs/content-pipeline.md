@@ -36,7 +36,7 @@ Never overwrite local editorial changes silently. When a source disappears from 
 
 ## Object cut-outs
 
-Each object is delivered as a PNG with a transparent background, named by its photo number, with even padding around the object and nothing mirrored. `scripts/import-media` measures the alpha bounds the collage needs, and every cut-out gets a visual check before promotion.
+Each object is delivered as a PNG with a transparent background, named by its photo number, with even padding around the object and nothing mirrored. `scripts/import-media` measures the alpha bounds the collage needs, and every cut-out gets a visual check before promotion. A machine cut-out keeps a pale rim of the photo backdrop, which shows on the night theme. The private `tools/defringe.mjs` removes it: run it on every new or re-made cut-out before the visual check, and look at the result on both the light and the dark paper.
 
 ## Before anything real is published
 
