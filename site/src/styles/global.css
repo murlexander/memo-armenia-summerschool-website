@@ -434,6 +434,15 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   background: var(--paper-light); color: var(--muted); font-size: .9rem; line-height: 1.4; text-align: center;
 }
 .photo-slot-hint { font-style: italic; }
+/* Projects that grew out of the story above, between its paragraphs. */
+.story-projects { clear: both; margin: 2.5rem 0; padding: 1.25rem 0 0; border-top: 1px solid var(--line); }
+.story-projects-label { margin: 0; color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.longread-body .story-projects-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: 1.25rem; margin-top: 1rem; font-size: 1rem; line-height: 1.4; }
+.longread-end { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; max-width: 68ch; margin: clamp(2.5rem, 6vw, 4rem) auto 0; padding-top: 2rem; border-top: 1px solid var(--line); }
+.longread-end a.filter-chip { text-decoration: none; }
+@media (max-width: 719px) { .longread-body .story-projects-list { grid-template-columns: none; } }
+.longread-share { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.longread-share-status { flex-basis: 100%; min-height: 1.4em; color: var(--muted); font-size: .9rem; text-align: center; }
 /* On a phone a side slot spans the column, so a lower frame keeps the text in view. */
 @media (max-width: 719px) { .photo-slot:not([data-layout="wide"]) .photo-slot-frame { aspect-ratio: 3 / 2; } }
 .longread-body .media-figure { margin: 2.5rem 0; }

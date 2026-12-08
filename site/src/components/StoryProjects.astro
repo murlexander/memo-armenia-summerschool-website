@@ -1,0 +1,37 @@
+---
+// In the longread: the projects that grew out of the story just told, as a row of tiles. The MDX names them by ID:
+// <StoryProjects ids="p004 p036" />. A project the build doesn't show is left out; an unknown ID fails the preview.
+import ProjectTile from './ProjectTile.astro';
+import { getObjects, getProjects, objectsOfProject, pageLocation, preview, projectObjectStatus } from '../lib/content.ts';
+import { uiFor } from '../lib/ui.ts';
+
+interface Props {
+  ids: string;
+}
+
+const { ids } = Astro.props;
+const lang = pageLocation(Astro.url).lang;
+const ui = uiFor(lang);
+const projects = await getProjects();
+const objects = await getObjects();
+const tiles = ids.split(/\s+/).filter(Boolean).flatMap((id) => {
+  const project = projects.find((p) => p.data.id === id);
+  if (!project) {
+    if (preview) throw new Error(`StoryProjects: no project ${id}`);
+    return [];
+  }
+  const { owned, claimed } = objectsOfProject(objects, id);
+  const status = projectObjectStatus(project, owned, claimed);
+  return [{ project, status, cutout: status === 'certain' ? owned[0]?.object : undefined }];
+});
+---
+{tiles.length > 0 && (
+  <aside class="story-projects">
+    <p class="story-projects-label">{ui.storyProjects}</p>
+    <ul class="catalogue project-related-list story-projects-list">
+      {tiles.map(({ project, status, cutout }) => (
+        <li><ProjectTile lang={lang} project={project} status={status} cutout={cutout} sizes="(min-width: 720px) 200px, 42vw" /></li>
+      ))}
+    </ul>
+  </aside>
+)}

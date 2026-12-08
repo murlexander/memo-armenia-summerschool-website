@@ -1,0 +1,39 @@
+---
+// After the longread: share the page, then go on to the projects or the objects.
+import { href } from '../lib/content.ts';
+import { uiFor, type Lang } from '../lib/ui.ts';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const ui = uiFor(lang);
+---
+<nav class="longread-end" aria-label={ui.readNext}>
+  <button type="button" class="filter-chip longread-share" data-share data-copied={ui.linkCopied}>{ui.share}</button>
+  <a class="filter-chip" href={href('found/', lang)}>{ui.allProjects}&nbsp;→</a>
+  <a class="filter-chip" href={href('', lang)}>{ui.allObjects}&nbsp;→</a>
+  <span class="longread-share-status" role="status"></span>
+</nav>
+
+<script>
+  // The phone's share sheet where there is one; elsewhere the link goes to the clipboard.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-share]')) {
+    const status = button.parentElement?.querySelector<HTMLElement>('.longread-share-status');
+    button.addEventListener('click', async () => {
+      const url = location.href;
+      if (navigator.share) {
+        try { await navigator.share({ title: document.title, url }); } catch { /* closed by the visitor */ }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        if (status) {
+          status.textContent = button.dataset.copied ?? '';
+          setTimeout(() => { status.textContent = ''; }, 2500);
+        }
+      } catch { /* no clipboard access: nothing to do */ }
+    });
+  }
+</script>
