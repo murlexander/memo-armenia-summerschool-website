@@ -166,7 +166,6 @@ type MapStrings = {
   /** Stand-in for a place name or note written only in Russian. */
   placePending: string;
   noProject: string;
-  outside: Record<Direction, string>;
 };
 
 /** Interface strings for the map, in each language. */
@@ -181,7 +180,6 @@ export const mapStrings: Record<Lang, MapStrings> = {
     showOnMap: 'Показать на карте',
     placePending: 'Название места',
     noProject: 'Проект не определён',
-    outside: { north: 'км к северу', south: 'км к югу', east: 'км к востоку', west: 'км к западу' },
   },
   en: {
     title: 'Places',
@@ -193,7 +191,6 @@ export const mapStrings: Record<Lang, MapStrings> = {
     showOnMap: 'Show on the map',
     placePending: 'Place name coming',
     noProject: 'Project not identified',
-    outside: { north: 'km north', south: 'km south', east: 'km east', west: 'km west' },
   },
   hy: {
     title: 'Վայրեր',
@@ -205,11 +202,6 @@ export const mapStrings: Record<Lang, MapStrings> = {
     showOnMap: 'Ցույց տալ քարտեզի վրա',
     placePending: 'Վայրի անվանումը պատրաստվում է',
     noProject: 'Նախագիծը որոշված չէ',
-    outside: { north: 'կմ դեպի հյուսիս', south: 'կմ դեպի հարավ', east: 'կմ դեպի արևելք', west: 'կմ դեպի արևմուտք' },
   },
 };
 
-/** "1,7 км к югу", "1.7 km south". */
-export function outsideText(lang: Lang, outside: { direction: Direction; km: number }): string {
-  return `${new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(outside.km)} ${mapStrings[lang].outside[outside.direction]}`;
-}

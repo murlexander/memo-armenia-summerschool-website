@@ -9,7 +9,7 @@
 import { getEntry } from 'astro:content';
 import Pending from './Pending.astro';
 import { getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
-import { frameAround, inside, layoutPlaces, linePath, mapStrings, outsideText, projection, tallerFrame, type Box } from '../lib/map.ts';
+import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, tallerFrame, type Box } from '../lib/map.ts';
 import type { MapData } from '../lib/schemas.ts';
 import { defaultLang, uiFor, type Lang } from '../lib/ui.ts';
 
@@ -86,8 +86,12 @@ const small = map && mode === 'project' && projectId ? (() => {
 const russian = lang === defaultLang;
 const projectPlaces = full?.places.filter((place) => place.kind === 'project') ?? [];
 const notePlaces = full?.places.filter((place) => place.kind !== 'project') ?? [];
-// Names without Cyrillic (Green Camp) read the same in every language; others wait for a translation.
-const nameOf = (place: { name: string }) => (russian || !/[а-яё]/i.test(place.name) ? place.name : null);
+// A place of one project goes by that project's current title, one line (Alex, 2026-12-09); the sheet's older place
+// name is left behind. Other names without Cyrillic (Green Camp) read the same in every language; others wait for a
+// translation.
+const nameOf = (place: { name: string; kind: string; links: { title: string | null }[] }) =>
+  place.kind === 'project' && place.links.length === 1 ? place.links[0].title
+  : russian || !/[а-яё]/i.test(place.name) ? place.name : null;
 const rowId = (id: string) => `place-${id}`;
 const r1 = (value: number) => Math.round(value * 10) / 10;
 ---
@@ -151,9 +155,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                   <>
                     <span class="pm-text">
                       <span class="pm-name">{name ?? <Pending text={strings.placePending} />}</span>
-                      {place.links.length === 1 && !(name && place.links[0].title?.toLowerCase() === name.toLowerCase()) && <span class="pm-item-project">{place.links[0].title ?? <Pending text={ui.pendingTitle} />}</span>}
                       {place.description && <span class="pm-item-note">{russian ? place.description : <Pending text={ui.pendingText} />}</span>}
-                      {place.outside && <span class="pm-item-note">{outsideText(lang, place.outside)}</span>}
                       {preview && russian && place.kind === 'project' && place.links.length === 0 && <span class="pm-issue">{strings.noProject}</span>}
                     </span>
                   </>

@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { parse as parseYaml } from 'yaml';
 import { siteDir } from './build-env.ts';
-import { frameAround, layoutPlaces, linePath, offFrame, outsideText, projection, spreadMarkers, tallerFrame } from './map.ts';
+import { frameAround, layoutPlaces, linePath, offFrame, projection, spreadMarkers, tallerFrame } from './map.ts';
 import { mapSchema } from './schemas.ts';
 
 const fixture = path.join(siteDir, 'src', 'content');
@@ -51,11 +51,9 @@ test('places are numbered camp first (unnumbered), then projects and notes west 
   assert.equal(far?.outside?.direction, 'north');
 });
 
-test('places beyond the frame get a direction and a distance', () => {
+test('places beyond the frame get a direction for their marker\'s arrow', () => {
   const frame = { west: 10, south: 50, east: 10.01, north: 50.005 };
   assert.deepEqual(offFrame(frame, 10.005, 49.99), { direction: 'south', km: 1.1 });
-  assert.equal(outsideText('ru', { direction: 'south', km: 1.1 }), '1,1 км к югу');
-  assert.equal(outsideText('en', { direction: 'west', km: 0.5 }), '0.5 km west');
 });
 
 test('a project frame fits its places and stays within the extent', () => {
