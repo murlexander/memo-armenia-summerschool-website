@@ -1,7 +1,7 @@
 // The day and night themes live in two token blocks at the top of global.css. These checks keep them whole:
 // a colour written in place further down, or a new colour token without a night value, would show only at night.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const css = readFileSync(new URL('../styles/global.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -23,7 +23,9 @@ const dayBlock = blockAt(css, css.indexOf(':root'));
 const nightMedia = blockAt(css, css.indexOf('@media (prefers-color-scheme: dark)'));
 const day = tokensOf(dayBlock.body);
 const night = tokensOf(blockAt(nightMedia.body, nightMedia.body.indexOf(':root')).body);
-const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|color|color-mix)\(/i;
+const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color|color-mix|light-dark)\(/i;
+// A named colour as a value (`color: white`), not part of a word such as white-space.
+const namedColour = /:\s*[^;{}]*(?<![\w-])(?:white|black|red|green|blue|gr[ae]y|silver|yellow|orange|purple|pink|brown|navy|maroon)(?![\w-])/i;
 // Over a photo or the full-screen veil nothing follows the theme.
 const sameByNight = (name: string) => name.startsWith('--photo-') || name === '--veil-button';
 
@@ -35,8 +37,20 @@ test('the night block comes right after the day tokens and follows the system se
 
 test('rules never write a colour in place', () => {
   const rules = css.slice(nightMedia.end).replace(/#000\b/g, ''); // #000 in a mask gradient is not a colour on screen
-  const found = rules.split('\n').filter((line) => colour.test(line)).map((line) => line.trim().slice(0, 100));
+  const found = rules.split('\n').filter((line) => colour.test(line) || namedColour.test(line)).map((line) => line.trim().slice(0, 100));
   assert.deepEqual(found, [], 'use a token from :root, and give it a night value');
+});
+
+test('components never write a colour in place either', () => {
+  const found: string[] = [];
+  for (const file of readdirSync(new URL('../', import.meta.url), { recursive: true }).map(String).filter((name) => name.endsWith('.astro'))) {
+    const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    const styles = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(([, body]) => body).join('\n')
+      + [...source.matchAll(/\sstyle="([^"]*)"/g)].map(([, body]) => `x{${body}}`).join('\n');
+    const lines = styles.replace(/\/\*[\s\S]*?\*\//g, '').replace(/#000\b/g, '').split('\n');
+    for (const line of lines) if (colour.test(line) || namedColour.test(line)) found.push(`${file}: ${line.trim().slice(0, 90)}`);
+  }
+  assert.deepEqual(found, [], 'use a token from global.css :root, and give it a night value');
 });
 
 test('every colour token has a night value, and night overrides nothing unknown', () => {
