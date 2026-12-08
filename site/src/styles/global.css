@@ -10,13 +10,13 @@
   --footer-band: #e5ddcf;
   --lichen: #5e6b52;
   --oxidized: #6b7971;
-  --clay: #a65e45;
+  --clay: #995740; /* AA for clay text on paper and for a marker's number on clay (Alex, 2026-12-08) */
   --gold: #a98048;
   --circle-uncertain: #b9b2a7;
   --circle-unknown: #c2543f;
   /* Tints: the clay wash under an active map row, the halo around a project's own place, the water on the map. */
-  --clay-wash: rgb(166 94 69 / 16%);
-  --clay-halo: rgb(166 94 69 / 18%);
+  --clay-wash: rgb(153 87 64 / 16%);
+  --clay-halo: rgb(153 87 64 / 18%);
   --water: rgb(107 121 113 / 22%);
   /* What floats over the page: the language switch, the credit line on the map. */
   --float: rgb(238 231 219 / 90%);

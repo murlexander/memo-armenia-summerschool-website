@@ -87,7 +87,9 @@ test('text and focus rings keep WCAG AA contrast on every surface, by day and by
     assert.ok(contrast(of('--paper'), of('--ink')) >= 4.5, `${scheme}: paper on ink`);
     assert.ok(contrast(of('--clay'), of('--paper')) >= 3, `${scheme}: clay line on paper`);
   }
-  // By night a project marker's number is dark on clay, and both must stay AA; by day that pair is 4.3:1 (known).
-  assert.ok(contrast(night.get('--paper-light')!, night.get('--clay')!) >= 4.5, 'night: marker number on clay');
-  assert.ok(contrast(night.get('--clay')!, night.get('--paper')!) >= 4.5, 'night: clay text on paper');
+  // A project marker's number stands on clay, and clay is also a text colour: both stay AA by day and by night.
+  for (const [scheme, colours] of [['day', day], ['night', night]] as const) {
+    assert.ok(contrast(colours.get('--paper-light')!, colours.get('--clay')!) >= 4.5, `${scheme}: marker number on clay`);
+    assert.ok(contrast(colours.get('--clay')!, colours.get('--paper')!) >= 4.5, `${scheme}: clay text on paper`);
+  }
 });
