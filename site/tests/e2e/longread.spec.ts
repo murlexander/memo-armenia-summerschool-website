@@ -92,6 +92,91 @@ test('a story’s projects are rows that open their pages, and the page links ba
   await expect(page.locator('.section-head', { hasText: 'Пример первой истории' })).toBeInViewport();
 });
 
+test('a story’s rows show each project’s cover, cropped square', async ({ page }) => {
+  await page.goto(longread);
+  const thumbs = page.locator('.story-projects .story-thumb');
+  await expect(thumbs).toHaveCount(3);
+  // Every fixture project has a photo, so no row falls back to its object.
+  await expect(thumbs.locator('img.story-photo')).toHaveCount(3);
+  await expect(thumbs.locator('.cutout')).toHaveCount(0);
+  for (const thumb of await thumbs.all()) {
+    await thumb.scrollIntoViewIfNeeded();
+    const photo = thumb.locator('img.story-photo');
+    await expect(photo).toHaveAttribute('alt', '');
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    // The file itself is square, so the crop is the build's, not the browser's.
+    expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight)).toBe(1);
+    const box = await thumb.boundingBox();
+    expect(Math.abs(box!.width - box!.height)).toBeLessThan(1);
+    expect(box!.width).toBeGreaterThanOrEqual(64);
+  }
+});
+
+test('found objects stand in the margins of a wide screen, clear of the text, and open their projects', async ({ page }) => {
+  await page.goto(longread);
+  const aside = page.locator('aside.margin-objects');
+  const shown = aside.locator('li:not([hidden])');
+  if (!wide(page)) {
+    // A phone has no margins: the objects stay out of the page and out of the reading order.
+    await expect(aside).toBeHidden();
+    await expect(page.getByRole('link', { name: /Латунная пуговица/ })).toHaveCount(0);
+    return;
+  }
+  // The fixture has one project whose single object is settled, so one object can stand beside the text.
+  await expect(shown).toHaveCount(1);
+  await expect(aside).toHaveAccessibleName('Найденные предметы на полях');
+  const link = shown.locator('a.margin-object');
+  await expect(link).toHaveAccessibleName('Латунная пуговица, проект «Пример проекта 2»');
+  await expect(link).toBeVisible();
+
+  const geometry = await page.evaluate(() => {
+    const box = (element: Element) => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top + window.scrollY, bottom: rect.bottom + window.scrollY };
+    };
+    type Box = ReturnType<typeof box>;
+    const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const body = document.querySelector('.longread-body')!;
+    const object = box(document.querySelector('.margin-objects li:not([hidden])')!);
+    // The contents stay on screen while the text scrolls, so their whole column is taken.
+    const rail = { ...box(document.querySelector('.longread-rail-inner')!), top: 0, bottom: Number.MAX_SAFE_INTEGER };
+    return {
+      object,
+      text: box(body),
+      overlaps: [box(body), rail, ...[...body.children].map(box)].some((other) => hit(object, other)),
+      pageWidth: document.documentElement.clientWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    };
+  });
+  expect(geometry.overlaps).toBe(false);
+  expect(geometry.object.left).toBeGreaterThanOrEqual(0);
+  expect(geometry.object.right).toBeLessThanOrEqual(geometry.pageWidth);
+  expect(geometry.object.top).toBeGreaterThanOrEqual(geometry.text.top);
+  expect(geometry.object.bottom).toBeLessThanOrEqual(geometry.text.bottom);
+  expect(geometry.object.right - geometry.object.left).toBeGreaterThanOrEqual(48);
+  expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.pageWidth);
+
+  // The arrangement holds: a narrower window puts the objects away, the same width brings them back where they
+  // were, and so does coming back from the project.
+  const seed = () => page.evaluate(() => JSON.parse(window.sessionStorage.getItem(`longread-margin-objects:${window.location.pathname}`) ?? '{}').seed as number | undefined);
+  const place = await shown.getAttribute('style');
+  const first = await seed();
+  expect(first).toBeGreaterThan(0);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await expect(aside).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(shown).toHaveAttribute('style', place!);
+  await link.click();
+  await expect(page.locator('.project-head h1')).toHaveText('Пример проекта 2');
+  await page.goBack();
+  await expect(shown).toHaveAttribute('style', place!);
+  expect(await seed()).toBe(first);
+  // A new visit draws a new arrangement.
+  await page.reload();
+  await expect(shown).toHaveCount(1);
+  expect(await seed()).not.toBe(first);
+});
+
 test('the ways on lead to the objects, the projects and the map; the random object is a project', async ({ page }) => {
   await page.goto(longread);
   const doors = page.locator('.doors .door-link');
@@ -211,6 +296,8 @@ test('without JavaScript the contents, the share links and the ways on still wor
     await expect(page.locator('a.door-random')).toHaveAttribute('href', base);
     const sectionLink = page.locator('a.section-link').first();
     await expect(sectionLink).toHaveAttribute('href', /^#.+/);
+    // The margin objects need the script to find their places; without it there are none.
+    await expect(page.locator('aside.margin-objects')).toBeHidden();
   } finally {
     await context.close();
   }

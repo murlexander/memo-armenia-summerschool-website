@@ -62,6 +62,19 @@ export function projectObjectStatus(project: Project, owned: ObjectEntry[], clai
   return objectStatus(project.data.objectStatus, owned.map(({ object }) => object.data), claimed.length);
 }
 
+/**
+ * Every project whose one object is settled, with that object, in project order. A page that shows objects on its
+ * own (the longread's margins, the ways on after it) takes them only from here.
+ */
+export async function getSettledObjects(): Promise<{ project: Project; object: MuseumObject }[]> {
+  const projects = await getProjects();
+  const objects = await getObjects();
+  return projects.flatMap((project) => {
+    const { owned, claimed } = objectsOfProject(objects, project.data.id);
+    return projectObjectStatus(project, owned, claimed) === 'certain' && owned[0] ? [{ project, object: owned[0].object }] : [];
+  });
+}
+
 const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 
 /** Base- and language-aware internal URL; `path` is site-relative ("found/", "found/slug/"). Russian lives at the root. */

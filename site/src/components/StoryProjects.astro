@@ -1,8 +1,10 @@
 ---
 // In the longread: the projects that grew out of the story just told, as a short list of rows between its
-// paragraphs. The MDX names them by ID: <StoryProjects ids="p004 p036" />. Each row is the project's found object
-// (the cut-out, when it is settled; otherwise a small photo of the piece), its title and team. Three rows show;
-// the rest wait under «Ещё N», unless only one is left. A project the build doesn't show is left out; an unknown ID fails the preview.
+// paragraphs. The MDX names them by ID: <StoryProjects ids="p004 p036" />. Each row is the project's cover (its
+// first photo cropped square, a film's poster, as on FOUND), its title and team. A project with no picture yet
+// keeps a pale square holding its found object, or the grey or red circle while that is unsettled. Three rows
+// show; the rest wait under «Ещё N», unless only one is left. A project the build doesn't show is left out; an
+// unknown ID fails the preview.
 // The same blocks tell a project page which story to link back to (longread.ts).
 import Cutout from './Cutout.astro';
 import Pending from './Pending.astro';
@@ -60,10 +62,10 @@ type Row = (typeof rows)[number];
             <li>
               <a class="story-row" href={projectHref(project.data.slug, lang)}>
                 <span class="story-thumb">
-                  {cutout ? (
-                    <Cutout object={cutout} size={72} />
-                  ) : photo ? (
-                    <Photo class="story-photo" src={photo} alt="" widths={[144, 216]} sizes="72px" loading="lazy" />
+                  {photo ? (
+                    <Photo class="story-photo" src={photo} alt="" width={72} height={72} fit="cover" widths={[72, 144, 216]} sizes="72px" loading="lazy" />
+                  ) : cutout ? (
+                    <Cutout object={cutout} size={56} />
                   ) : (
                     <span class="project-circle" data-kind={status} aria-hidden="true"></span>
                   )}

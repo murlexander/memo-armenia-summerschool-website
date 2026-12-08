@@ -6,7 +6,7 @@
 import { getEntry } from 'astro:content';
 import Cutout from './Cutout.astro';
 import ShareRow from './ShareRow.astro';
-import { getLongreadStructure, getObjects, getProjects, href, objectsOfProject, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
+import { getLongreadStructure, getProjects, getSettledObjects, href, preview, projectHref } from '../lib/content.ts';
 import { counted, pickAcrossStories } from '../lib/longread.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -19,12 +19,8 @@ interface Props {
 const { lang, title } = Astro.props;
 const ui = uiFor(lang);
 const projects = await getProjects();
-const objects = await getObjects();
 // Projects whose one object is settled, with that object.
-const settled = new Map(projects.flatMap((project) => {
-  const { owned, claimed } = objectsOfProject(objects, project.data.id);
-  return projectObjectStatus(project, owned, claimed) === 'certain' && owned[0] ? [[project.data.id, { project, object: owned[0].object }] as const] : [];
-}));
+const settled = new Map((await getSettledObjects()).map((entry) => [entry.project.data.id, entry] as const));
 // Five cut-outs: one from each story in turn; if the stories name too few, the first settled objects fill the row.
 const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
 const picked = pickAcrossStories(blocks, 5, (id) => settled.has(id));
