@@ -72,6 +72,7 @@ test('a block right under a chapter heading belongs to the chapter; before any h
 
 test('headings that do not match the rendered page fail instead of linking to the wrong place', () => {
   assert.throws(() => storyBlocks('## Один\n\n### Два\n', [{ depth: 2, slug: 'один', text: 'Один' }]), /headings/);
+  assert.throws(() => storyBlocks('<StoryProjects\n  ids="p001" />\n', []), /one line/);
   assert.throws(() => storyBlocks('### Один\n', [{ depth: 2, slug: 'один', text: 'Один' }]), /does not match/);
   assert.throws(() => storyBlocks('Текст\n', [{ depth: 2, slug: 'один', text: 'Один' }]), /headings/);
 });

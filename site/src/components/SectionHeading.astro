@@ -47,7 +47,10 @@ const label = ui.sectionLink.replace('{title}', text);
         event.preventDefault();
         const hash = `#${encodeURIComponent(decodeURIComponent(link.hash.slice(1)))}`;
         history.replaceState(history.state, '', hash);
-        if (!(await copyText(location.href.split('#')[0] + hash))) return;
+        if (!(await copyText(location.origin + location.pathname + hash))) {
+          location.hash = hash; // No clipboard: go to the section, its address is in the address bar.
+          return;
+        }
         window.clearTimeout(timer);
         for (const other of links) delete other.dataset.state;
         link.dataset.state = 'copied';

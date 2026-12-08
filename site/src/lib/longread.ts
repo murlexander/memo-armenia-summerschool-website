@@ -55,6 +55,9 @@ export function storyBlocks(body: string, headings: Heading[]): StoryBlock[] {
     }
   }
   if (next !== headings.length) throw new Error(`longread: the source has ${next} headings, the rendered page ${headings.length}`);
+  // A tag split over several lines would still render its strip but link nothing back; say so instead.
+  const tags = body.replace(/^(`{3,}|~{3,})[\s\S]*?^\1/gm, '').match(/<StoryProjects\b/g)?.length ?? 0;
+  if (tags !== blocks.length) throw new Error(`longread: ${tags} <StoryProjects> tags but ${blocks.length} read; keep each tag on one line`);
   return blocks;
 }
 

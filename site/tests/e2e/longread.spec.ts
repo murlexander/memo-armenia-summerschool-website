@@ -159,14 +159,29 @@ test('Instagram gets the link by the share menu or the clipboard, never a share 
     await plain.close();
   }
 
-  // With a share menu: both the first button and Instagram open it, and nothing else happens.
-  const sharing = await browser.newContext({ baseURL });
+  const stubShare = () => {
+    const shared: unknown[] = [];
+    Object.assign(window, { shared });
+    Object.defineProperty(Navigator.prototype, 'share', { value: async (data: unknown) => { shared.push(data); }, configurable: true });
+  };
+
+  // A desktop share menu has no Instagram in it, so with a mouse Instagram still copies the link.
+  const desktop = await browser.newContext({ baseURL, hasTouch: false, isMobile: false, viewport: { width: 1440, height: 900 } });
   try {
-    await sharing.addInitScript(() => {
-      const shared: unknown[] = [];
-      Object.assign(window, { shared });
-      Object.defineProperty(Navigator.prototype, 'share', { value: async (data: unknown) => { shared.push(data); }, configurable: true });
-    });
+    await desktop.addInitScript(stubShare);
+    const page = await desktop.newPage();
+    await page.goto(longread);
+    const row = page.locator('.longread-end .share-row');
+    await expect(row.getByRole('button', { name: 'Отправить…' })).toBeVisible();
+    await expect(row.locator('a[data-share-instagram]')).toHaveAccessibleName('Скопировать ссылку и открыть Instagram, чтобы вставить её там');
+  } finally {
+    await desktop.close();
+  }
+
+  // On a phone with a share menu: both the first button and Instagram open it, and nothing else happens.
+  const sharing = await browser.newContext({ baseURL, hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  try {
+    await sharing.addInitScript(stubShare);
     const page = await sharing.newPage();
     await page.goto(longread);
     const row = page.locator('.longread-end .share-row');

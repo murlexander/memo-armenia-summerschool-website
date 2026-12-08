@@ -56,7 +56,8 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
 
   for (const row of document.querySelectorAll<HTMLElement>('[data-share-row]')) {
     const title = row.dataset.shareTitle ?? document.title;
-    const pageUrl = () => location.href.split('#')[0];
+    // Only the page's address: no section, and no tracking query a visitor arrived with.
+    const pageUrl = () => location.origin + location.pathname;
     const status = row.querySelector<HTMLElement>('[data-share-status]');
     const fallback = row.querySelector<HTMLInputElement>('[data-share-fallback]');
     let timer = 0;
@@ -107,18 +108,18 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
 
     const instagram = row.querySelector<HTMLAnchorElement>('[data-share-instagram]');
     if (instagram) {
-      const label = (canShare ? instagram.dataset.labelSheet : instagram.dataset.labelCopy) ?? '';
+      // Desktop share menus (Safari, Chrome on Windows) don't offer Instagram; only a phone's does.
+      const sheet = canShare && matchMedia('(pointer: coarse)').matches;
+      const label = (sheet ? instagram.dataset.labelSheet : instagram.dataset.labelCopy) ?? '';
       instagram.setAttribute('aria-label', label);
       instagram.title = label;
       instagram.closest('li')?.removeAttribute('hidden');
-      instagram.addEventListener('click', (event) => {
-        if (canShare) {
-          event.preventDefault();
-          void openShareMenu();
-          return;
-        }
-        // The link itself opens Instagram in a new tab; the address is on the clipboard by then.
-        void copy(status?.dataset.instagram, true);
+      instagram.addEventListener('click', async (event) => {
+        event.preventDefault();
+        if (sheet) return void openShareMenu();
+        // Copy first, while this tab has focus, then open Instagram in a new one.
+        await copy(status?.dataset.instagram, true);
+        window.open(instagram.href, '_blank', 'noopener');
       });
     }
   }

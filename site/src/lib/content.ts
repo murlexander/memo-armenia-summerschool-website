@@ -208,6 +208,7 @@ export function getLongreadStructure(lang: Lang): Promise<LongreadStructure | un
         return { blocks, contents: contentsOf(headings, blocks) };
       } catch (error) {
         if (preview) throw error;
+        console.warn(`${error instanceof Error ? error.message : error}: the ${lang} longread builds without story links`);
         return { blocks: [], contents: contentsOf(headings, []) };
       }
     })();
