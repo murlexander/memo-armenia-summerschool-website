@@ -381,16 +381,15 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   .project-object:has(.object-story-text) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* Under the title, three blocks: facts and object | where it is; story | main photo or video; process photos in one row.
-   Wide screens put each block in two columns, phones stack them. Without «where» (films, or no place), the object
-   takes the right column, level with the facts as the map would be. */
+/* Under the title, three blocks: main photo or video | facts and object; story | where it is; process photos in one
+   row (Alex, 2026-12-08). Wide screens put each block in two columns, the piece and the story on the left; phones
+   stack them in that order. Without a photo or video the facts take the left column and the object the right; without
+   «where» (films, zines, or no place) the story stands alone. */
 .project-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2.5rem, 6vw, 4rem); }
 .project-intro { row-gap: 0; }
-.project-intro .project-where { margin-top: clamp(2.5rem, 6vw, 4rem); }
+.project-intro:not(.project-intro-no-media) > .project-main { margin-top: clamp(2rem, 5vw, 3rem); }
 .project-story { margin-top: clamp(3rem, 8vw, 6rem); }
-/* «Where is it»: one column shows the map's frame (see PlaceMap). Two columns stretch it to the left column's
-   height: the map (or the preview placeholder) takes what the label and caption leave, between half its width
-   (never hiding the project's places) and 1.4 times its width. */
+/* «Where is it»: the map's frame (see PlaceMap), never shorter than what shows every place of the project. */
 .project-where { container-type: inline-size; display: flex; flex-direction: column; }
 .project-where .place-map-where { flex: 1 1 auto; display: flex; flex-direction: column; margin-top: 0; }
 .project-where .place-map-small { flex: 1 1 auto; display: flex; flex-direction: column; max-width: none; }
@@ -408,12 +407,6 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
 .project-main-media:empty { display: none; }
-/* The piece itself, its photo or video, comes first in the page: on one column (phones, portrait tablets) above the
-   texts about it, on two columns beside them, to the right. */
-@media (min-width: 900px) {
-  .project-story > .project-texts { grid-column: 1; grid-row: 1; }
-  .project-story > .project-main-media { grid-column: 2; grid-row: 1; }
-}
 .project-process { margin-top: clamp(3rem, 8vw, 5.5rem); }
 .process-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .process-row a { display: block; cursor: zoom-in; }
@@ -438,13 +431,12 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 }
 @media (min-width: 900px) {
   .project-row { grid-template-columns: minmax(0, min(40rem, 55%)) minmax(0, 1fr); column-gap: clamp(2rem, 6vw, 7rem); align-items: start; }
-  .project-intro { grid-template-areas: "main where" "objects where"; grid-template-rows: auto 1fr; }
-  .project-intro > .project-main { grid-area: main; }
+  .project-intro { grid-template-areas: "media main" "media objects"; grid-template-rows: auto 1fr; }
+  .project-intro > .project-main-media { grid-area: media; }
+  .project-intro > .project-main { grid-area: main; margin-top: 0; }
   .project-intro > .project-objects { grid-area: objects; }
-  .project-intro > .project-where { grid-area: where; margin-top: 0; }
-  .project-intro-no-where { grid-template-areas: "main objects"; grid-template-rows: auto; }
-  .project-intro-no-where > .project-objects { margin-top: 0; }
-  .project-where { align-self: stretch; }
+  .project-intro-no-media { grid-template-areas: "main objects"; grid-template-rows: auto; }
+  .project-intro-no-media > .project-objects { margin-top: 0; }
   .project-where .place-map-open { min-height: calc(100cqw * var(--map-shortest)); }
   .project-where-placeholder { min-height: calc(100cqw * .5); }
 }
@@ -627,7 +619,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .longread-rail { display: none; }
 @media (min-width: 960px) and (max-width: 1179px) {
   .longread-layout, .longread-end.longread-col { margin-left: max(14.5rem, (100% - 68ch + 14.5rem) / 2); margin-right: auto; }
-  .longread .longread-rail { width: 12rem; }
+  /* The contents take the whole margin, from the page's edge to 2.5rem before the text (Alex, 2026-12-08). The
+     layout's left margin is (container - text + 14.5rem) / 2, and the rail's 100% is the text's width. */
+  .longread .longread-rail { width: clamp(12rem, (100cqw - 100% + 9.5rem) / 2, 20rem); }
 }
 @media (min-width: 960px) {
   .longread-toc { display: none; }
@@ -996,7 +990,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
     .project-object-circle a { width: 100%; }
   }
   /* «Where is it»: the shortest frame that still shows every place of the project. */
-  .project-intro .project-where { margin-top: var(--step-3); }
+  .project-intro:not(.project-intro-no-media) > .project-main { margin-top: var(--step-3); }
   .project-where .place-map-open { min-height: calc(100cqw * var(--map-shortest)); }
   .project-where-placeholder { min-height: calc(100cqw * .5); }
   .project-story { gap: var(--step-3); margin-top: var(--step-4); }

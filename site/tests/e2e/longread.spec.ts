@@ -137,6 +137,11 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
   await expect(link).toHaveAccessibleName('Латунная пуговица, проект «Пример проекта 2»');
   await expect(link).toBeVisible();
 
+  // The text widens a little when the web font arrives, and the script places the objects again on the next frame.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  });
   const geometry = await page.evaluate(() => {
     const box = (element: Element) => {
       const rect = element.getBoundingClientRect();
