@@ -1,0 +1,25 @@
+---
+// A marked place for a photo the longread doesn't have yet. Only the team's preview build shows it; the public site
+// leaves it out, so a page can be published before every photo arrives.
+import { pageLocation, preview } from '../lib/content.ts';
+import { uiFor } from '../lib/ui.ts';
+
+interface Props {
+  /** What the photo should show, as a hint for the team. */
+  hint?: string;
+  layout?: 'wide' | 'left' | 'right';
+  /** Width / height of the frame. */
+  ratio?: number;
+}
+
+const { hint, layout = 'wide', ratio = layout === 'wide' ? 16 / 9 : 4 / 5 } = Astro.props;
+const ui = uiFor(pageLocation(Astro.url).lang);
+---
+{preview && (
+  <figure class="media-figure photo-slot" data-layout={layout} style={`--slot-ratio: ${ratio}`}>
+    <div class="photo-slot-frame">
+      <span>{ui.photoSlot}</span>
+      {hint && <span class="photo-slot-hint">{hint}</span>}
+    </div>
+  </figure>
+)}

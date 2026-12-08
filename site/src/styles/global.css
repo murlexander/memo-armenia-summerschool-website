@@ -421,10 +421,27 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .longread-body > :first-child { margin-top: 0; }
 .longread-body h3 { margin: 2rem 0 .75rem; font-size: clamp(1.15rem, 1.8vw, 1.4rem); }
 /* Interview quotes: the speaker's name stands in the paragraph above. */
-.longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; }
+.longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; display: flow-root; }
+.longread-body h2, .longread-body h3 { clear: both; }
+/* Beside the text from tablet width up; full width on a phone. */
+@media (min-width: 720px) {
+  .longread-body .media-figure[data-layout="left"] { float: left; width: min(340px, 45%); margin: .4rem 2rem 1.25rem 0; }
+  .longread-body .media-figure[data-layout="right"] { float: right; width: min(340px, 45%); margin: .4rem 0 1.25rem 2rem; }
+}
+.photo-slot-frame {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .35rem;
+  aspect-ratio: var(--slot-ratio); padding: 1rem; border: 2px dashed var(--line); border-radius: .4rem;
+  background: var(--paper-light); color: var(--muted); font-size: .9rem; line-height: 1.4; text-align: center;
+}
+.photo-slot-hint { font-style: italic; }
+/* On a phone a side slot spans the column, so a lower frame keeps the text in view. */
+@media (max-width: 719px) { .photo-slot:not([data-layout="wide"]) .photo-slot-frame { aspect-ratio: 3 / 2; } }
 .longread-body .media-figure { margin: 2.5rem 0; }
 @media (min-width: 1100px) {
-  .longread-body .media-figure { width: min(900px, 100vw - 2 * var(--gutter)); margin-inline: calc(50% - min(450px, 50vw - var(--gutter))); }
+  .longread-body .media-figure[data-layout="wide"] { width: min(900px, 100vw - 2 * var(--gutter)); margin-inline: calc(50% - min(450px, 50vw - var(--gutter))); }
+  /* Side photos hang out of the text column into the margin, as far as the margin allows. */
+  .longread-body .media-figure[data-layout="left"] { margin-left: calc(-1 * min(9rem, (100vw - 100%) / 2 - var(--gutter))); }
+  .longread-body .media-figure[data-layout="right"] { margin-right: calc(-1 * min(9rem, (100vw - 100%) / 2 - var(--gutter))); }
 }
 
 /* 404 */

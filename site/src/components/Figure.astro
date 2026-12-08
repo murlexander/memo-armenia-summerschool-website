@@ -13,18 +13,20 @@ interface Props {
   credit?: string;
   /** Eager-load images that are likely above the fold. */
   eager?: boolean;
+  /** In the longread: wider than the text, or beside it on the left or right. */
+  layout?: 'wide' | 'left' | 'right';
 }
 
-const { src, alt, caption, credit, eager = false } = Astro.props;
+const { src, alt, caption, credit, eager = false, layout = 'wide' } = Astro.props;
 const ui = uiFor(pageLocation(Astro.url).lang);
 const widths = [480, 960, 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
 ---
-<figure class="media-figure">
+<figure class="media-figure" data-layout={layout}>
   <Photo
     src={src}
     alt={alt ?? ui.pendingAlt}
     widths={widths}
-    sizes="(min-width: 960px) 900px, calc(100vw - 2rem)"
+    sizes={layout === 'wide' ? '(min-width: 960px) 900px, calc(100vw - 2rem)' : '(min-width: 720px) 340px, calc(100vw - 2rem)'}
     loading={eager ? 'eager' : 'lazy'}
   />
   {(caption || credit) && (
