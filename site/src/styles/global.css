@@ -139,7 +139,8 @@ h1, h2, h3 { line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
 
 /* The grain lies over the whole page and scrolls with it. Pinned to the screen (position: fixed, inset 0), it made
    Safari on iOS paint a solid band behind its address bar instead of showing the page through the glass. */
-.background-grain { position: absolute; z-index: 9999; inset: 0; overflow: hidden; pointer-events: none; }
+/* Never the element a browser holds the scroll position by: with it as the anchor, Safari scrolls the page on its own when anything changes after a scroll. */
+.background-grain { position: absolute; z-index: 9999; inset: 0; overflow: hidden; overflow-anchor: none; pointer-events: none; }
 .background-grain::before {
   content: "";
   position: absolute;
