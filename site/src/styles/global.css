@@ -634,7 +634,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   }
   /* The contents stand right beside the text, so a wide photo keeps to the column on the left. */
   .longread-body .media-figure[data-layout="wide"] { width: auto; margin-inline: 0; }
-  .longread-rail-inner { position: sticky; top: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; max-height: calc(100vh - 2rem); padding: 4px; overflow-y: auto; scrollbar-width: thin; }
+  /* One screen tall while the text scrolls: the contents hold the top, the share links the bottom (Alex, 2026-12-08).
+     A list taller than the screen scrolls on its own; the share links stay in view. */
+  .longread-rail-inner { position: sticky; top: 1rem; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.25rem; height: calc(100vh - 2rem); height: calc(100dvh - 2rem); padding: 4px; }
+  .longread-rail-inner > nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .rail-label { margin: 0 0 .35rem; color: var(--muted); }
   .longread-rail .toc-list a { min-height: 40px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
   .longread-rail .toc-list > li > a { color: var(--ink); }
