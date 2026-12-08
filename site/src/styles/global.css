@@ -1,4 +1,6 @@
-/* Light, warm, tactile, grainy. Tokens carried over from the prototype (prototype/app/globals.css). */
+/* Light, warm, tactile, grainy. Tokens carried over from the prototype (prototype/app/globals.css).
+   Every colour on the site is one of these tokens: the night values follow in the next block, and a rule further
+   down never writes a colour in place. */
 :root {
   --paper: #eee7db;
   --paper-light: #f5f0e7;
@@ -12,6 +14,34 @@
   --gold: #a98048;
   --circle-uncertain: #b9b2a7;
   --circle-unknown: #c2543f;
+  /* Tints: the clay wash under an active map row, the halo around a project's own place, the water on the map. */
+  --clay-wash: rgb(166 94 69 / 16%);
+  --clay-halo: rgb(166 94 69 / 18%);
+  --water: rgb(107 121 113 / 22%);
+  /* What floats over the page: the language switch, the credit line on the map. */
+  --float: rgb(238 231 219 / 90%);
+  --map-label: rgb(245 240 231 / 85%);
+  /* Shadows, each a whole value, so the night theme can change a shadow's shape and not only its colour.
+     Lift: a cut-out lying on the paper (the object field, a tile or the project page, a small mark), at rest and raised. */
+  --lift-field: drop-shadow(0 14px 10px rgb(47 35 23 / 16%));
+  --lift-field-up: drop-shadow(0 20px 14px rgb(47 35 23 / 22%));
+  --lift-tile: drop-shadow(0 12px 9px rgb(47 35 23 / 16%));
+  --lift-tile-up: drop-shadow(0 12px 9px rgb(47 35 23 / 22%));
+  --lift-mark: drop-shadow(0 6px 5px rgb(47 35 23 / 18%));
+  --shadow-circle-field: 0 14px 18px rgb(47 35 23 / 14%);
+  --shadow-circle: 0 12px 16px rgb(47 35 23 / 12%);
+  --shadow-card: 0 10px 28px rgb(47 35 23 / 18%);
+  --shadow-float: 0 4px 16px rgb(47 35 23 / 14%);
+  --shadow-strip: 0 12px 16px -14px rgb(47 35 23 / 45%);
+  /* Over a photo, a video or the full-screen veil nothing follows the theme: a photo is the same by day and by night. */
+  --photo-paper: #eee7db;
+  --photo-ink: #26231f;
+  --photo-clay: #a65e45;
+  --veil: rgb(20 18 16 / 94%);
+  --veil-backdrop: rgb(20 18 16 / 70%);
+  --veil-button: rgb(238 231 219 / 92%);
+  /* Photos on the page: untouched by day, a little dimmer at night. */
+  --dim-photos: none;
   --gutter: clamp(1rem, 4vw, 4rem);
   /* The four vertical steps of a phone page (the «Phones» block at the end of this file). */
   --step-1: .5rem;  /* a label and its value, a heading and its text */
@@ -19,9 +49,58 @@
   --step-3: 1.5rem; /* blocks */
   --step-4: 2rem;   /* sections */
   --grain-strength: 0.13;
+  --grain-blend: multiply;
   --grain-rate: 840ms;
   --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='1024'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='1024' height='1024' filter='url(%23n)'/%3E%3C/svg%3E");
-  color-scheme: light;
+  color-scheme: light dark;
+}
+
+/* Night. The page follows the visitor's system setting; there is no switch.
+   Warm dark paper and light warm ink; clay, lichen and gold keep their hues and get lighter to keep their contrast.
+   --paper-light is still the raised surface (tiles, chips, the map), so here it is the lighter of the two papers,
+   and the footer band still sits a step below the page. Pairs that swap ink and paper (a pressed chip, the current
+   language, a map marker's number) need nothing of their own. The two page colours are repeated in the theme-color
+   tags in Base.astro. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #241d15;
+    --paper-light: #30281e;
+    --ink: #ebe3d5;
+    --muted: #a89e90;
+    --line: #4e4336;
+    --footer-band: #1b1610;
+    --lichen: #94a582;
+    --oxidized: #7d8e84;
+    --clay: #cf7f60;
+    --gold: #c79b5f;
+    --circle-uncertain: #6a6359;
+    --circle-unknown: #b3503d;
+    --clay-wash: rgb(207 127 96 / 20%);
+    --clay-halo: rgb(207 127 96 / 24%);
+    --water: rgb(125 142 132 / 20%);
+    --float: rgb(60 51 40 / 90%);
+    --map-label: rgb(48 40 30 / 85%);
+    /* A shadow hardly shows on dark paper, and a dark object has no edge against it. So a cut-out gets a closer,
+       denser shadow under it and a wide, faint light around it: light enough to draw the edge of a black object,
+       too soft to read as an outline. */
+    --lift-field: drop-shadow(0 10px 9px rgb(8 6 4 / 60%)) drop-shadow(0 0 34px rgb(235 227 213 / 14%));
+    --lift-field-up: drop-shadow(0 16px 13px rgb(8 6 4 / 70%)) drop-shadow(0 0 38px rgb(235 227 213 / 20%));
+    --lift-tile: drop-shadow(0 9px 8px rgb(8 6 4 / 55%)) drop-shadow(0 0 24px rgb(235 227 213 / 11%));
+    --lift-tile-up: drop-shadow(0 9px 8px rgb(8 6 4 / 65%)) drop-shadow(0 0 26px rgb(235 227 213 / 17%));
+    --lift-mark: drop-shadow(0 4px 4px rgb(8 6 4 / 55%)) drop-shadow(0 0 12px rgb(235 227 213 / 16%));
+    --shadow-circle-field: 0 12px 18px rgb(8 6 4 / 50%);
+    --shadow-circle: 0 10px 16px rgb(8 6 4 / 45%);
+    /* Floating surfaces also get a hairline of light, since their shadow alone no longer separates them. */
+    --shadow-card: 0 10px 28px rgb(8 6 4 / 55%), 0 0 0 1px rgb(235 227 213 / 9%);
+    --shadow-float: 0 4px 16px rgb(8 6 4 / 50%), 0 0 0 1px rgb(235 227 213 / 9%);
+    --shadow-strip: 0 14px 16px -12px rgb(8 6 4 / 80%);
+    --veil: rgb(12 10 8 / 96%);
+    --veil-backdrop: rgb(12 10 8 / 70%);
+    --dim-photos: brightness(.92);
+    /* Multiply leaves no trace on a dark page; screen adds the same noise as light instead. */
+    --grain-strength: 0.1;
+    --grain-blend: screen;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -67,7 +146,7 @@ h1, h2, h3 { line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
   background-image: var(--grain-url);
   background-size: 1024px 1024px;
   filter: contrast(2.55) brightness(0.7);
-  mix-blend-mode: multiply;
+  mix-blend-mode: var(--grain-blend);
   opacity: var(--grain-strength);
   animation: background-grain-shift var(--grain-rate) steps(1) infinite;
   will-change: transform;
@@ -192,19 +271,19 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .object-circle {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
   border-radius: 50%; background: var(--circle-uncertain);
-  box-shadow: 0 14px 18px rgb(47 35 23 / 14%);
+  box-shadow: var(--shadow-circle-field);
 }
 .object-circle[data-kind="unknown"], .project-circle[data-kind="unknown"] { background: var(--circle-unknown); }
 .object-figure img {
   position: absolute; left: 50%; top: 50%;
   max-width: none;
-  filter: drop-shadow(0 14px 10px rgb(47 35 23 / 16%));
+  filter: var(--lift-field);
   user-select: none;
 }
 /* Keyboard focus lifts and straightens the object on any device; a mouse's hover does the same (below). */
 .object-card:focus-visible { z-index: 60 !important; transform: translateY(-9px); filter: brightness(1.025); outline: 3px solid var(--lichen); outline-offset: 6px; }
 .object-card:focus-visible .object-figure { transform: rotate(0deg) scale(1.035); }
-.object-card:focus-visible img { filter: drop-shadow(0 20px 14px rgb(47 35 23 / 22%)); }
+.object-card:focus-visible img { filter: var(--lift-field-up); }
 .object-card:target { outline: 3px dashed var(--clay); outline-offset: 6px; }
 /* The object's story: a small card under the object on hover and focus, with a mouse or trackpad only
    (on a touch screen it would cost a second tap). */
@@ -212,11 +291,11 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 @media (hover: hover) and (pointer: fine) {
   .object-card:hover { z-index: 60 !important; transform: translateY(-9px); filter: brightness(1.025); }
   .object-card:hover .object-figure { transform: rotate(0deg) scale(1.035); }
-  .object-card:hover img { filter: drop-shadow(0 20px 14px rgb(47 35 23 / 22%)); }
+  .object-card:hover img { filter: var(--lift-field-up); }
   .object-card:is(:hover, :focus-visible) .object-story {
     position: absolute; z-index: 3; top: calc(100% - .5rem); left: 50%; transform: translateX(-50%);
     width: max(100%, 17rem); max-width: 22rem; padding: .75rem .9rem;
-    border-radius: .7rem; background: var(--paper-light); box-shadow: 0 10px 28px rgb(47 35 23 / 18%);
+    border-radius: .7rem; background: var(--paper-light); box-shadow: var(--shadow-card);
     display: block; color: var(--ink); font-size: .85rem; line-height: 1.45; pointer-events: none;
   }
   /* Near the field's edges the card hangs from the object's own edge instead (see storyAlignment). */
@@ -244,13 +323,13 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(9rem, 20vw, 15rem)), 1fr)); gap: clamp(1rem, 3vw, 2.5rem); margin: clamp(2rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; }
 .catalogue-tile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .35rem; height: 100%; padding-bottom: .5rem; text-decoration: none; }
 .catalogue-image { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 1; padding: 12%; background: var(--paper-light); border-radius: 1.2rem; }
-.catalogue-image img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 12px 9px rgb(47 35 23 / 16%)); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.catalogue-image img { width: 100%; height: 100%; object-fit: contain; filter: var(--lift-tile); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 .catalogue-tile:hover .catalogue-image img, .catalogue-tile:focus-visible .catalogue-image img { transform: rotate(-2deg) scale(1.04); }
 /* A photo of the project fills the box, cropped square; the box clips its slight zoom on hover. */
 .catalogue-photo { padding: 0; overflow: hidden; }
-.catalogue-photo img { object-fit: cover; filter: none; }
+.catalogue-photo img { object-fit: cover; filter: var(--dim-photos); }
 .catalogue-tile:hover .catalogue-photo img, .catalogue-tile:focus-visible .catalogue-photo img { transform: scale(1.03); }
-.project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: 0 12px 16px rgb(47 35 23 / 12%); }
+.project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
 .catalogue-title { margin-top: .5rem; font-size: 1.15rem; font-weight: 650; line-height: 1.25; }
 .catalogue-tile:hover .catalogue-title { text-decoration: underline; }
 .catalogue-team { color: var(--muted); font-size: .9rem; line-height: 1.4; }
@@ -285,10 +364,10 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .project-objects ul { display: grid; gap: 2rem; margin: 0; padding: 0; list-style: none; }
 .project-object { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .project-object-link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: .75rem; width: min(100%, 18rem); text-decoration: none; }
-.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: drop-shadow(0 12px 9px rgb(47 35 23 / 16%)); }
+.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); }
 .project-object-name { font-weight: 650; }
 .project-object-link:is(:hover, :focus-visible) .project-object-name { text-decoration: underline; }
-.project-object-link:is(:hover, :focus-visible) img { filter: drop-shadow(0 12px 9px rgb(47 35 23 / 22%)); }
+.project-object-link:is(:hover, :focus-visible) img { filter: var(--lift-tile-up); }
 .object-story-text { max-width: 60ch; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
 .project-object-circle { color: var(--muted); font-size: .95rem; }
 .project-object-circle a { display: block; width: min(11rem, 60vw); }
@@ -333,7 +412,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .project-process { margin-top: clamp(3rem, 8vw, 5.5rem); }
 .process-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .process-row a { display: block; cursor: zoom-in; }
-.process-row img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .4rem; transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.process-row img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .4rem; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 .process-row a:hover img { transform: scale(1.02); }
 @media (min-width: 700px) { .process-row { grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); } }
 /* The studio's other projects: FOUND's tiles; on phones one row that scrolls sideways to the screen edges. */
@@ -380,16 +459,16 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .daynight-night:checked ~ .daynight-frames .daynight-frame-day { visibility: hidden; }
 
 /* Full-screen photo */
-.lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(20 18 16 / 94%); cursor: zoom-out; }
+.lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--veil); cursor: zoom-out; }
 .lightbox[open] { display: grid; place-items: center; }
 /* While a photo is open, a swipe doesn't scroll the page behind it. */
 html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
-.lightbox::backdrop { background: rgb(20 18 16 / 70%); }
+.lightbox::backdrop { background: var(--veil-backdrop); }
 .lightbox-image { max-width: 96vw; max-height: 92dvh; object-fit: contain; }
 .lightbox-close {
   position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   min-width: 48px; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px;
-  background: rgb(238 231 219 / 92%); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--veil-button); color: var(--photo-ink); font: inherit; font-weight: 700; cursor: pointer;
 }
 
 .prose { overflow-wrap: break-word; }
@@ -398,25 +477,26 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* Media */
 .media-figure { margin: 0; }
-.media-figure img { display: block; width: 100%; height: auto; border-radius: .4rem; }
+.media-figure img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); }
 .media-figure figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .6rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
-.video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; background: var(--ink); }
+.video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; background: var(--photo-ink); }
 .video-frame iframe, .video-facade { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-facade { display: block; }
-.video-facade img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+/* The poster is never dimmed: a filtered image would paint over the facade's focus ring, which lies inside its edge. */
+.video-facade img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; filter: none; }
 .video-play {
   position: absolute; left: 50%; top: 50%;
   width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem;
-  border-radius: 50%; background: var(--clay);
+  border-radius: 50%; background: var(--photo-clay);
   transition: transform 190ms ease, background 190ms ease;
 }
 .video-play::after {
   content: ""; position: absolute; left: 38%; top: 30%;
   border-style: solid; border-width: .85rem 0 .85rem 1.4rem;
-  border-color: transparent transparent transparent var(--paper);
+  border-color: transparent transparent transparent var(--photo-paper);
 }
-.video-facade:hover .video-play, .video-facade:focus-visible .video-play { transform: scale(1.08); background: var(--ink); }
-.video-facade:focus-visible { outline-offset: -6px; outline-color: var(--paper); }
+.video-facade:hover .video-play, .video-facade:focus-visible .video-play { transform: scale(1.08); background: var(--photo-ink); }
+.video-facade:focus-visible { outline-offset: -6px; outline-color: var(--photo-paper); }
 
 /* Longread */
 /* The text column sits in the middle of the page (Alex, 2026-12-08). The contents, the text and the ways on after
@@ -480,7 +560,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* A found object as a small mark (Cutout.astro): the cut-out placed in a square by the part that is drawn. */
 .cutout { position: relative; display: block; width: 100%; aspect-ratio: 1; }
-.cutout img { position: absolute; max-width: none; filter: drop-shadow(0 6px 5px rgb(47 35 23 / 18%)); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.cutout img { position: absolute; max-width: none; filter: var(--lift-mark); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 
 /* The projects that grew out of the story above, between its paragraphs (StoryProjects.astro): a short list of
    rows, each a found object with the project's title and team. One column on a phone, three from tablet width.
@@ -491,7 +571,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
 .story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .75rem; align-items: center; padding: .4rem 0; text-decoration: none; }
 .story-thumb { display: grid; place-items: center; width: 4.5rem; aspect-ratio: 1; }
-.story-thumb .story-photo { display: block; width: 86%; height: 86%; object-fit: cover; border-radius: .5rem; }
+.story-thumb .story-photo { display: block; width: 86%; height: 86%; object-fit: cover; border-radius: .5rem; filter: var(--dim-photos); }
 .story-thumb .project-circle { width: 56%; box-shadow: none; }
 .story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }
 /* In a narrow column a long word in a title hyphenates (words of ten letters and more) instead of breaking anywhere. */
@@ -637,8 +717,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
   display: flex; gap: 2px; padding: 4px;
   border-radius: 999px;
-  background: rgb(238 231 219 / 90%); backdrop-filter: blur(8px);
-  box-shadow: 0 4px 16px rgb(47 35 23 / 14%);
+  background: var(--float); backdrop-filter: blur(8px);
+  box-shadow: var(--shadow-float);
   font-size: .78rem; font-weight: 700; letter-spacing: .06em;
   transition: transform 180ms ease, opacity 180ms ease;
 }
@@ -671,7 +751,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .pm-base path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .pm-base .pm-contour { stroke: var(--line); stroke-width: .8; opacity: .8; }
 .pm-base .pm-contour-index { stroke: var(--line); stroke-width: 1.4; }
-.pm-base .pm-water { fill: rgb(107 121 113 / 22%); stroke: var(--oxidized); stroke-width: .8; }
+.pm-base .pm-water { fill: var(--water); stroke: var(--oxidized); stroke-width: .8; }
 .pm-base .pm-cliff { stroke: var(--muted); stroke-width: 3; stroke-dasharray: 1 4; opacity: .45; }
 .pm-base .pm-stream { stroke: var(--oxidized); stroke-width: 1.2; opacity: .8; }
 .pm-base .pm-river { stroke: var(--oxidized); stroke-width: 4; opacity: .7; }
@@ -703,7 +783,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @container (max-width: 40rem) { .place-map-scroll .place-map-svg { width: 40rem; max-width: none; } }
 .place-map-credit {
   position: absolute; right: .5rem; bottom: .4rem; margin: 0;
-  padding: 0 .4rem; border-radius: .3rem; background: rgb(245 240 231 / 85%);
+  padding: 0 .4rem; border-radius: .3rem; background: var(--map-label);
   color: var(--muted); font-size: .7rem; line-height: 1.6;
 }
 .place-map-tip {
@@ -724,7 +804,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   content: ""; position: absolute; z-index: -1; inset: 0 -.6rem; border-radius: .5rem;
   background: transparent; transition: background-color 160ms ease;
 }
-.place-map-list > li:is([data-active], :target)::before { background: rgb(166 94 69 / 16%); }
+.place-map-list > li:is([data-active], :target)::before { background: var(--clay-wash); }
 .pm-item { grid-column: 2; display: flex; align-items: flex-start; min-height: 48px; padding: .6rem 0; text-decoration: none; }
 a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-decoration: underline; }
 /* The number that starts a row, drawn as its marker: a button that shows the place on the drawing. Its touch target
@@ -753,7 +833,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 /* The drawing is taller than the frame around the places (see PlaceMap); by default show just that frame. */
 .place-map-small .place-map-svg { aspect-ratio: 1 / var(--map-frame); border-radius: .8rem; }
 .pm-other { fill: var(--paper-light); stroke: var(--muted); stroke-width: 1; }
-.pm-halo { fill: rgb(166 94 69 / 18%); }
+.pm-halo { fill: var(--clay-halo); }
 .pm-here { fill: var(--clay); stroke: var(--paper-light); stroke-width: 2; }
 /* The drawing itself leads to the full map. */
 .place-map-open { display: block; border-radius: .8rem; }
@@ -905,7 +985,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 @media (max-width: 559px) and (min-height: 30rem) {
   .place-map-layout { display: block; }
   .place-map-main { display: contents; } /* the drawing sticks within the whole layout, past the title */
-  .place-map-figure { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 0 var(--line), 0 12px 16px -14px rgb(47 35 23 / 45%); }
+  .place-map-figure { position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 0 var(--line), var(--shadow-strip); }
   /* Pinned, the strip reaches up under Safari's status bar, which otherwise shows the rows scrolling past above it. */
   .place-map-figure[data-pinned]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 100vh; background: var(--paper-light); pointer-events: none; }
   .place-map-scroll { height: clamp(14rem, 42vh, 23rem); height: clamp(14rem, 42svh, 23rem); overflow: auto hidden; scrollbar-width: none; }
