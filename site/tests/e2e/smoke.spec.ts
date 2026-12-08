@@ -224,36 +224,81 @@ test('home shows one text with its keywords and the instruction, without a varia
 
 // TRIAL (components/keywords/): each ?keywords= variant takes the ticker's place, keeps the list for screen readers
 // and stays inside the screen; an unknown name leaves the ticker.
-for (const variant of ['wall', 'rails', 'drift', 'scatter', 'overheard', 'shuffle', 'flashlight']) {
+const keywordVariants = ['rails', 'overheard', 'rails-2', 'rails-3', 'rails-overheard', 'overheard-2', 'overheard-3', 'overheard-rails'];
+const selfMoving = ['rails-overheard', 'overheard-2', 'overheard-3', 'overheard-rails'];
+for (const variant of keywordVariants) {
   test(`home keywords variant «${variant}» replaces the ticker and keeps the list`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${base}?keywords=${variant}`);
-    await expect(page.locator(`.kw-stage.kw-${variant}`)).toBeVisible();
-    await expect(page.locator(`.kw-stage.kw-${variant}`)).toHaveAttribute('aria-hidden', 'true');
+    const stage = page.locator(`.kw-stage.kw-${variant}`);
+    await expect(stage).toBeVisible();
+    await expect(stage).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('.home-keyword-row')).toHaveCount(0);
     expect(await page.locator('.home-keywords li').count()).toBeGreaterThan(1);
-    await expect(page.locator(`.kw-stage.kw-${variant} .kw-word, .kw-rail`).first()).toBeVisible();
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(300);
+    await expect(stage.locator('.kw-word, .kw-rail').first()).toBeVisible();
+    // Nothing below the stage moves once it stands: its height stays the same while the words change.
+    const height = (await stage.boundingBox())!.height;
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await page.waitForTimeout(1500);
+    expect((await stage.boundingBox())!.height).toBe(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(errors).toEqual([]);
   });
 }
 
-test('home keywords: an unknown variant leaves the ticker, and reduced motion leaves a readable list', async ({ page }) => {
+test('home keywords: what moves by itself can be paused, and the rails move from the keyboard', async ({ page }) => {
+  for (const variant of selfMoving) {
+    await page.goto(`${base}?keywords=${variant}`);
+    const pause = page.getByRole('button', { name: 'Остановить слова' });
+    await pause.click();
+    await expect(page.locator('.kw-stage')).toHaveAttribute('data-paused', '');
+    await page.getByRole('button', { name: 'Запустить слова' }).click();
+    await expect(page.locator('.kw-stage')).not.toHaveAttribute('data-paused', '');
+  }
+  for (const variant of ['rails-2', 'rails-3', 'rails-overheard']) {
+    await page.goto(`${base}?keywords=${variant}`);
+    const track = page.locator('.kw-track').first();
+    const before = await track.evaluate((node) => getComputedStyle(node).transform);
+    const forward = page.getByRole('button', { name: 'Сдвинуть слова вперёд' });
+    await forward.focus();
+    await expect(forward).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => track.evaluate((node) => getComputedStyle(node).transform)).not.toBe(before);
+    // No word is ever cut: every word that shows lies wholly inside the screen.
+    await page.waitForTimeout(800);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.kw-word[data-in]')].filter((node) => {
+      const box = node.getBoundingClientRect();
+      return box.left < 0 || box.right > window.innerWidth;
+    }).length);
+    expect(cut).toBe(0);
+  }
+});
+
+test('home keywords: an unknown variant leaves the ticker, and reduced motion leaves still, readable words', async ({ page }) => {
   await page.goto(`${base}?keywords=nothing`);
   await expect(page.locator('.home-keyword-row').first()).toBeVisible();
   await expect(page.locator('.kw-stage')).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const variant of ['rails', 'overheard', 'shuffle']) {
+  for (const variant of ['rails', 'overheard']) {
     await page.goto(`${base}?keywords=${variant}`);
     await expect(page.locator('.home-keywords li').first()).toBeVisible();
     await expect(page.locator('.kw-stage')).toHaveCount(0);
   }
-  for (const variant of ['wall', 'drift', 'scatter', 'flashlight']) {
+  for (const variant of ['rails-2', 'rails-3', 'rails-overheard']) {
     await page.goto(`${base}?keywords=${variant}`);
-    await expect(page.locator(`.kw-stage.kw-${variant} .kw-word`).first()).toBeVisible();
+    await expect(page.locator('.kw-word[data-in]').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Остановить слова' })).toHaveCount(0);
+  }
+  for (const variant of ['overheard-2', 'overheard-3', 'overheard-rails']) {
+    await page.goto(`${base}?keywords=${variant}`);
+    const first = page.locator('.kw-stage .kw-word').first();
+    await expect(first).toBeVisible();
+    const text = await page.locator('.kw-stage').innerText();
+    await page.waitForTimeout(600);
+    expect(await page.locator('.kw-stage').innerText()).toBe(text);
+    await page.getByRole('button', { name: 'Показать другие слова' }).click();
+    await expect(first).toBeVisible();
   }
 });
 
