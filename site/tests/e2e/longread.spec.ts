@@ -77,7 +77,7 @@ test('a story’s projects are rows that open their pages, and the page links ba
   await expect(strips).toHaveCount(2);
   const first = strips.first();
   await expect(first).toHaveAccessibleName('Из этой истории выросли');
-  await expect(first.locator('a.story-row')).toHaveCount(2);
+  await expect(first.locator('a.story-row')).toHaveCount(1);
   const row = first.locator('a.story-row').first();
   await expect(row.locator('.story-title')).toHaveText('Пример проекта 1');
   const box = await row.boundingBox();
@@ -95,9 +95,9 @@ test('a story’s projects are rows that open their pages, and the page links ba
 test('a story’s rows show each project’s cover, cropped square', async ({ page }) => {
   await page.goto(longread);
   const thumbs = page.locator('.story-projects .story-thumb');
-  await expect(thumbs).toHaveCount(3);
+  await expect(thumbs).toHaveCount(2);
   // Every fixture project has a photo, so no row falls back to its object.
-  await expect(thumbs.locator('img.story-photo')).toHaveCount(3);
+  await expect(thumbs.locator('img.story-photo')).toHaveCount(2);
   await expect(thumbs.locator('.cutout')).toHaveCount(0);
   for (const thumb of await thumbs.all()) {
     await thumb.scrollIntoViewIfNeeded();
@@ -122,8 +122,14 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
     await expect(page.getByRole('link', { name: /Латунная пуговица/ })).toHaveCount(0);
     return;
   }
-  // The fixture has one project whose single object is settled, so one object can stand beside the text.
+  // The fixture has one project whose single object is settled, and no story names it, so its object can stand
+  // beside the text. No project a story's strip shows has an object in the margins, shown or waiting.
   await expect(shown).toHaveCount(1);
+  const inStrips = await page.locator('.story-projects a.story-row').evaluateAll((rows) => rows.map((row) => (row as HTMLAnchorElement).pathname));
+  const inMargins = await aside.locator('a.margin-object').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).pathname));
+  expect(inStrips.length).toBeGreaterThan(0);
+  expect(inMargins).toEqual([`${base}found/primer-proekta-2/`]);
+  for (const page of inMargins) expect(inStrips).not.toContain(page);
   await expect(aside).toHaveAccessibleName('Найденные предметы на полях');
   const link = shown.locator('a.margin-object');
   await expect(link).toHaveAccessibleName('Латунная пуговица, проект «Пример проекта 2»');
@@ -153,7 +159,9 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
   expect(geometry.object.right).toBeLessThanOrEqual(geometry.pageWidth);
   expect(geometry.object.top).toBeGreaterThanOrEqual(geometry.text.top);
   expect(geometry.object.bottom).toBeLessThanOrEqual(geometry.text.bottom);
-  expect(geometry.object.right - geometry.object.left).toBeGreaterThanOrEqual(48);
+  // At 1440px the margin has room for a larger object than the small marks of a narrow one.
+  expect(geometry.object.right - geometry.object.left).toBeGreaterThanOrEqual(140);
+  expect(geometry.object.right - geometry.object.left).toBeLessThanOrEqual(220);
   expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.pageWidth);
 
   // The arrangement holds: a narrower window puts the objects away, the same width brings them back where they

@@ -5,17 +5,15 @@
 // The text is cut into bands of equal height from its top, and each band holds at most one object. Everything
 // random about a band (its place, size, tilt, object) is drawn from the seed and the band's number alone, so a
 // change further up the page, or one band losing its place to a photo, never rearranges the others.
+// An object is as large as its margin allows (sizeRange): today's small marks in a narrow margin, up to 220px
+// where there is room, and it stands on the side of its strip nearest the text.
 
 export type Rect = { x: number; y: number; width: number; height: number };
 
 /** A free strip of one margin: `x` is its left edge, the text is on its `side`'s opposite. */
 export type Lane = { side: 'left' | 'right'; x: number; width: number };
 
-export type MarginItem = {
-  id: string;
-  /** The vertical extent of the story whose projects this object belongs to, when the page tells one. */
-  story?: { top: number; bottom: number };
-};
+export type MarginItem = { id: string };
 
 export type MarginPlacement = {
   id: string;
@@ -30,8 +28,14 @@ export type MarginPlacement = {
 
 /** Narrower than this, a margin holds nothing. */
 export const MIN_LANE = 104;
-/** The side of an object's square, before the lane narrows it. */
+/** The side of an object's square in a narrow margin, before the lane narrows it further. */
 export const SIZE = { min: 88, max: 136 };
+/** The largest an object gets, in a margin with room for it. */
+export const SIZE_CAP = 220;
+/** The largest object takes this share of its lane's width. */
+export const LANE_SHARE = 0.75;
+/** How far from the text side of its lane an object may stand. */
+export const DRIFT = 90;
 /** One object per band of this height. */
 export const BAND = 1400;
 /** The least clear height between two objects that follow each other. */
@@ -43,8 +47,6 @@ export const CLEARANCE = 24;
 /** The first object stands at least this far below the top of the text. */
 const LEAD = 160;
 const MAX_TILT = 9;
-/** A story's objects may stand a little before its heading or after its end. */
-const STORY_REACH = 240;
 /** When a photo stands where a band's object would, the object tries this much higher and lower, step by step. */
 const STEP = 110;
 
@@ -64,6 +66,16 @@ export function seededUnit(seed: number, key: string): number {
 }
 
 const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * The sizes a lane's objects take: three quarters of its width at most, never under SIZE.max nor over SIZE_CAP,
+ * and down to about two thirds of that, as SIZE.min is of SIZE.max. A lane narrower than SIZE.max keeps the
+ * small sizes and narrows them itself.
+ */
+export function sizeRange(laneWidth: number): { min: number; max: number } {
+  const max = Math.min(SIZE_CAP, Math.max(SIZE.max, laneWidth * LANE_SHARE));
+  return { min: (max * SIZE.min) / SIZE.max, max };
+}
 
 /** The space an object claims: its square with the clearance around it and the room for its name below. */
 export function claimed(placement: Pick<MarginPlacement, 'x' | 'y' | 'size'>): Rect {
@@ -98,23 +110,26 @@ export function placeMarginObjects({ items, lanes, top, bottom, obstacles, seed,
   // An object a band already showed waits for that band.
   const reserved = new Set([...(kept?.values() ?? [])].filter((id) => unused.has(id)));
   const firstSide = Math.floor(seededUnit(seed, 'side') * usable.length);
-  const freedom = BAND - MIN_GAP - SIZE.max - CAPTION;
+  const freedom = BAND - MIN_GAP - SIZE_CAP - CAPTION;
 
   for (let band = 0; unused.size > 0; band += 1) {
     const bandTop = top + LEAD + band * BAND;
-    // The last band ends with the text, so a short text still gets its object.
-    const reach = Math.min(freedom, bottom - bandTop - SIZE.max - CAPTION);
-    if (reach < 0) break;
+    if (bandTop + SIZE.min + CAPTION > bottom) break;
     const unit = (key: string) => seededUnit(seed, `${band}:${key}`);
-    const wanted = SIZE.min + unit('size') * (SIZE.max - SIZE.min);
-    const start = Math.min(bandTop + unit('y') * freedom, bandTop + reach);
     const order = usable.map((_, index) => usable[(firstSide + band + index) % usable.length]);
 
     // The band's own side first, a little higher or lower if a photo stands there; only then the other side.
     let placed: Omit<MarginPlacement, 'id'> | undefined;
     for (const lane of order) {
-      const size = Math.round(Math.min(wanted, lane.width));
-      const x = lane.x + unit(`x:${lane.side}`) * (lane.width - size);
+      const sizes = sizeRange(lane.width);
+      const size = Math.round(Math.min(sizes.min + unit('size') * (sizes.max - sizes.min), lane.width));
+      // The last band ends with the text, so a short text still gets its object.
+      const reach = Math.min(freedom, bottom - bandTop - size - CAPTION);
+      if (reach < 0) continue;
+      const start = Math.min(bandTop + unit('y') * freedom, bandTop + reach);
+      // Near the text: the left lane's objects keep to its right side, the right lane's to its left.
+      const drift = unit(`x:${lane.side}`) * Math.min(DRIFT, lane.width - size);
+      const x = lane.side === 'left' ? lane.x + lane.width - size - drift : lane.x + drift;
       for (let step = 0; step * STEP <= reach && !placed; step += 1) {
         for (const y of step === 0 ? [start] : [start + step * STEP, start - step * STEP]) {
           if (y < bandTop || y > bandTop + reach) continue;
@@ -128,18 +143,13 @@ export function placeMarginObjects({ items, lanes, top, bottom, obstacles, seed,
     }
     if (!placed) continue;
 
-    // The object this band showed before, if any. Otherwise an object of the story told beside this place, if one
-    // is left; then one no story names; then any.
+    // The object this band showed before, if any; otherwise any that is left.
     const before = kept?.get(band);
     let item = before === undefined ? undefined : unused.get(before);
     if (!item) {
-      const middle = placed.y + placed.size / 2;
       const left = [...unused.values()].filter(({ id }) => !reserved.has(id));
       if (left.length === 0) continue;
-      const near = left.filter(({ story }) => story && middle >= story.top - STORY_REACH && middle <= story.bottom + STORY_REACH);
-      const free = left.filter(({ story }) => !story);
-      const pool = near.length > 0 ? near : free.length > 0 ? free : left;
-      item = pool[Math.floor(unit('item') * pool.length)];
+      item = left[Math.floor(unit('item') * left.length)];
     }
     unused.delete(item.id);
     reserved.delete(item.id);

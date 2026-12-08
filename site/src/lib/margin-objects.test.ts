@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BAND, CAPTION, claimed, MIN_GAP, MIN_LANE, placeMarginObjects, seededUnit, SIZE, type Lane, type MarginItem, type Rect } from './margin-objects.ts';
+import { outsideStories, type StoryBlock } from './longread.ts';
+import { BAND, CAPTION, claimed, DRIFT, MIN_GAP, MIN_LANE, placeMarginObjects, seededUnit, SIZE, SIZE_CAP, sizeRange, type Lane, type MarginItem, type Rect } from './margin-objects.ts';
 
 // A text column 700 wide and 12000 tall, a margin strip on each side.
 const column = 700;
@@ -28,7 +29,11 @@ test('about one object per band, each inside a lane and clear of the text', () =
       const lane = placement.side === 'left' ? left : right;
       assert.ok(placement.x >= lane.x && placement.x + placement.size <= lane.x + lane.width + 1, 'inside its lane');
       assert.ok(placement.x + placement.size <= 0 || placement.x >= column, 'beside the text, never over it');
-      assert.ok(placement.size >= SIZE.min && placement.size <= SIZE.max);
+      const sizes = sizeRange(lane.width);
+      assert.ok(placement.size >= Math.floor(sizes.min) && placement.size <= Math.ceil(sizes.max), `size ${placement.size}`);
+      // Near the text: within DRIFT of the lane's inner side.
+      const fromText = placement.side === 'left' ? lane.x + lane.width - (placement.x + placement.size) : placement.x - lane.x;
+      assert.ok(fromText >= -1 && fromText <= DRIFT + 1, `drift ${fromText}`);
       assert.ok(Math.abs(placement.rotation) <= 9);
       assert.ok(placement.y >= 0 && placement.y + placement.size + CAPTION <= 12000);
     }
@@ -79,7 +84,7 @@ test('a margin narrower than the smallest lane holds nothing; a narrow one makes
 test('a short text gets its one object, never past its end; a very short one gets none', () => {
   assert.deepEqual(placeMarginObjects({ ...base, bottom: 300 }), []);
   for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    for (const bottom of [400, 900]) {
+    for (const bottom of [440, 900]) {
       const placements = placeMarginObjects({ ...base, bottom, seed });
       assert.equal(placements.length, 1);
       assert.ok(placements[0].y + placements[0].size + CAPTION <= bottom);
@@ -87,22 +92,42 @@ test('a short text gets its one object, never past its end; a very short one get
   }
 });
 
-test('an object stands beside its own story when it has one', () => {
-  const story = { top: 3000, bottom: 5200 };
-  const told: MarginItem[] = [{ id: 'a', story }, { id: 'b', story }, ...items];
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const placements = placeMarginObjects({ ...base, items: told, seed });
-    const own = placements.filter(({ id }) => id === 'a' || id === 'b');
-    assert.ok(own.length >= 1, `seed ${seed}: the story shows none of its objects`);
-    for (const placement of own) {
-      const middle = placement.y + placement.size / 2;
-      assert.ok(middle >= story.top - 240 && middle <= story.bottom + 240, `seed ${seed}: ${placement.id} at ${middle}`);
-    }
+test('an object is as large as its margin allows, and small margins keep the small sizes', () => {
+  assert.deepEqual(sizeRange(MIN_LANE), { min: SIZE.min, max: SIZE.max });
+  assert.deepEqual(sizeRange(SIZE.max / 0.75), { min: SIZE.min, max: SIZE.max });
+  assert.equal(sizeRange(240).max, 180);
+  assert.equal(sizeRange(300).max, SIZE_CAP);
+  assert.equal(sizeRange(2000).max, SIZE_CAP);
+  assert.ok(Math.abs(sizeRange(300).min / sizeRange(300).max - SIZE.min / SIZE.max) < 1e-9);
+
+  const sizesIn = (width: number) => [1, 2, 3, 4].flatMap((seed) => placeMarginObjects({ ...base, lanes: [{ side: 'right', x: column + 40, width }], seed }).map(({ size }) => size));
+  const narrow = sizesIn(170);
+  const roomy = sizesIn(300);
+  assert.ok(narrow.every((size) => size >= SIZE.min && size <= SIZE.max));
+  assert.ok(roomy.every((size) => size >= 142 && size <= SIZE_CAP));
+  // Still a little variety in a roomy margin.
+  assert.ok(Math.max(...roomy) - Math.min(...roomy) > 30);
+});
+
+test('no margin object belongs to a project a story names', () => {
+  const blocks: StoryBlock[] = [{ ids: ['p001', 'p002'] }, { ids: ['p004'] }, { ids: ['p002', 'p007'] }];
+  const settled = ['p001', 'p002', 'p003', 'p004', 'p005', 'p006', 'p007', 'p008'];
+  const allowed = outsideStories(settled, blocks);
+  assert.deepEqual(allowed, ['p003', 'p005', 'p006', 'p008']);
+  const named = new Set(blocks.flatMap(({ ids }) => ids));
+  for (const seed of [1, 2, 3, 4, 5]) {
+    const placements = placeMarginObjects({ ...base, items: allowed.map((id) => ({ id })), seed });
+    // Fewer objects than bands: every one is placed, none twice, and the rest of the text stays bare.
+    assert.equal(placements.length, allowed.length);
+    for (const { id } of placements) assert.ok(!named.has(id), `${id} is in a story`);
   }
+  assert.deepEqual(outsideStories(settled, []), settled);
+  assert.deepEqual(outsideStories(['p001', 'p004'], blocks), []);
+  assert.deepEqual(placeMarginObjects({ ...base, items: [] }), []);
 });
 
 test('a tall photo at the top of a band sends the object below it, however far', () => {
-  // One band, from 160 to 960; a photo fills the margin down to 640.
+  // One band; a photo fills the margin from the top of the text down to 640.
   const photo: Rect = { x: column + 40, y: 0, width: 300, height: 640 };
   for (let seed = 1; seed <= 20; seed += 1) {
     const placements = placeMarginObjects({ ...base, lanes: [right], bottom: 1300, obstacles: [photo], seed });
@@ -112,16 +137,14 @@ test('a tall photo at the top of a band sends the object below it, however far',
   }
 });
 
-test('a band keeps the object it showed when the text below it grows', () => {
-  const story = { top: 3000, bottom: 5200 };
-  const told: MarginItem[] = [{ id: 'a', story }, { id: 'b', story }, ...items];
-  const first = placeMarginObjects({ ...base, items: told });
+test('a band keeps the object it showed when the text grows or the window changes', () => {
+  const first = placeMarginObjects(base);
   const kept = new Map(first.map(({ band, id }) => [band, id]));
-  // The story moved down past the band that showed its object; without `kept` that band would choose again.
-  const moved = told.map((item) => (item.story ? { ...item, story: { top: 9000, bottom: 9800 } } : item));
-  const again = placeMarginObjects({ ...base, items: moved, bottom: 12600, kept });
+  // Fewer objects to choose from would change every band's draw; `kept` holds them.
+  const fewer = items.filter((item, index) => index % 2 === 0 || [...kept.values()].includes(item.id));
+  const again = placeMarginObjects({ ...base, items: fewer, bottom: 12600, kept });
   assert.deepEqual(again.slice(0, first.length).map(({ band, id }) => [band, id]), first.map(({ band, id }) => [band, id]));
-  assert.notDeepEqual(placeMarginObjects({ ...base, items: moved, bottom: 12600 }).map(({ id }) => id).slice(0, first.length), first.map(({ id }) => id));
+  assert.notDeepEqual(placeMarginObjects({ ...base, items: fewer, bottom: 12600 }).map(({ id }) => id).slice(0, first.length), first.map(({ id }) => id));
   // A kept object that is gone leaves its band to another.
   const without = placeMarginObjects({ ...base, kept: new Map([[0, 'gone']]) });
   assert.equal(without[0].band, 0);

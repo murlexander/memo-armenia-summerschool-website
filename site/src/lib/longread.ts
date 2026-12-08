@@ -66,6 +66,15 @@ export function storyOf(blocks: StoryBlock[], projectId: string): Heading | unde
   return blocks.find((block) => block.ids.includes(projectId))?.heading;
 }
 
+/**
+ * The IDs among `ids` that no <StoryProjects> block names, in their order: the projects the longread's margins
+ * may show, since a story's own projects already stand in its strip.
+ */
+export function outsideStories(ids: string[], blocks: StoryBlock[]): string[] {
+  const named = new Set(blocks.flatMap((block) => block.ids));
+  return ids.filter((id) => !named.has(id));
+}
+
 export type ContentsItem = Heading & { children: Heading[] };
 
 /**

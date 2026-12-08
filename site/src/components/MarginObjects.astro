@@ -4,15 +4,18 @@
 // is at least 104px wide); phones, tablets and a zoomed-in laptop show none.
 //
 // The build lists every project whose one object is settled (getSettledObjects, so nothing unpublished or
-// unsettled gets here), all hidden. The script below shows about one per screen: it measures what is free
-// beside the text (the contents on the left, photos in the right margin and wide photos are not) and lets
-// placeMarginObjects (margin-objects.ts) choose places, sizes and tilts from a seed. An object stands beside
-// the story its project grew from when it can. The seed is new on every visit and kept for Back, so the
-// arrangement holds while reading (through a resized window or an opened «Ещё N») and returns with the visitor. The objects are positioned over the margins and
-// take no room in the page, so nothing moves when they appear. Without the script there are none.
+// unsettled gets here) and that no <StoryProjects> strip of the page names: a story's own projects already stand
+// in its strip, and the margins are for wandering off to the others. All are hidden. The script below shows about
+// one per screen, or fewer when few objects are left: it measures what is free beside the text (the contents on
+// the left, photos in the right margin and wide photos are not) and lets placeMarginObjects (margin-objects.ts)
+// choose places, sizes and tilts from a seed; an object is small in a narrow margin and up to 220px where there
+// is room. The seed is new on every visit and kept for Back, so the arrangement holds while reading (through a
+// resized window or an opened «Ещё N») and returns with the visitor. The objects are positioned over the margins
+// and take no room in the page, so nothing moves when they appear. Without the script there are none.
 import Cutout from './Cutout.astro';
-import { getSettledObjects, localizeObject, localizeProject, projectHref } from '../lib/content.ts';
-import { SIZE } from '../lib/margin-objects.ts';
+import { getLongreadStructure, getSettledObjects, localizeObject, localizeProject, projectHref } from '../lib/content.ts';
+import { outsideStories } from '../lib/longread.ts';
+import { SIZE_CAP } from '../lib/margin-objects.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -21,7 +24,10 @@ interface Props {
 
 const { lang } = Astro.props;
 const ui = uiFor(lang);
-const items = await Promise.all((await getSettledObjects()).map(async ({ project, object }) => {
+const settled = await getSettledObjects();
+const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
+const shown = new Set(outsideStories(settled.map(({ project }) => project.data.id), blocks));
+const items = await Promise.all(settled.filter(({ project }) => shown.has(project.data.id)).map(async ({ project, object }) => {
   const label = localizeObject(object, lang).label;
   const title = (await localizeProject(project, lang)).title;
   return {
@@ -40,7 +46,7 @@ const items = await Promise.all((await getSettledObjects()).map(async ({ project
         <li hidden data-object={object.data.id}>
           <a class="margin-object" href={href}>
             <span class="visually-hidden">{name}</span>
-            <Cutout object={object} size={SIZE.max} />
+            <Cutout object={object} size={SIZE_CAP} />
             {label && <span class="margin-object-label" aria-hidden="true">{label}</span>}
           </a>
         </li>
@@ -50,7 +56,7 @@ const items = await Promise.all((await getSettledObjects()).map(async ({ project
 )}
 
 <script>
-  import { CLEARANCE, placeMarginObjects, type Lane, type MarginItem, type Rect } from '../lib/margin-objects.ts';
+  import { CLEARANCE, LANE_SHARE, placeMarginObjects, SIZE_CAP, type Lane, type MarginItem, type Rect } from '../lib/margin-objects.ts';
 
   // Each language's page keeps its own arrangement: the seed and the object each band of the text shows.
   const VISIT_KEY = `longread-margin-objects:${window.location.pathname}`;
@@ -58,8 +64,8 @@ const items = await Promise.all((await getSettledObjects()).map(async ({ project
   const GAP = 40;
   /** Between an object and the edge of the window. */
   const EDGE = 24;
-  /** How far from the text, or from the contents, an object may stray. */
-  const REACH = 220;
+  /** The widest strip of a margin the objects use: just enough for the largest object. */
+  const REACH = Math.ceil(SIZE_CAP / LANE_SHARE);
 
   function storage(): Storage | null {
     try {
@@ -105,6 +111,10 @@ const items = await Promise.all((await getSettledObjects()).map(async ({ project
   if (root && layout && body && list) {
     const slots = new Map([...list.children].map((slot) => [(slot as HTMLElement).dataset.object ?? '', slot as HTMLElement]));
     const wide = window.matchMedia('(min-width: 1180px)');
+    // The build already leaves out every project a story's strip names; should a strip show one all the same
+    // (a build that could not read the stories), its object stays hidden here.
+    const inStrips = new Set([...body.querySelectorAll<HTMLAnchorElement>('a.story-row')].map((row) => row.pathname));
+    const items: MarginItem[] = [...slots].filter(([, slot]) => !inStrips.has(slot.querySelector('a')?.pathname ?? '')).map(([id]) => ({ id }));
     // `kept` is the object each band shows, so a resized window or an opened «Ещё N» never swaps one for another.
     const { seed, kept } = visit();
     remember({ seed, kept });
@@ -129,30 +139,14 @@ const items = await Promise.all((await getSettledObjects()).map(async ({ project
       ];
 
       // Whatever leaves the text column stands in a margin: a photo beside the text, a wide photo.
-      // The same walk finds each story: from one heading to the next, with the projects its strips name.
       const obstacles: Rect[] = [];
-      const stories: { top: number; bottom: number; pages: Set<string> }[] = [];
-      let story = { top: text.y, bottom: text.y, pages: new Set<string>() };
       for (const child of body.children) {
         const rect = local(child.getBoundingClientRect());
         if (rect.width === 0 && rect.height === 0) continue;
-        if (child.matches('.section-head')) {
-          stories.push(story);
-          story = { top: rect.y, bottom: rect.y, pages: new Set() };
-        }
-        story.bottom = Math.max(story.bottom, rect.y + rect.height);
-        for (const row of child.matches('.story-projects') ? child.querySelectorAll<HTMLAnchorElement>('a.story-row') : []) story.pages.add(row.pathname);
         if (rect.x < text.x - 1 || rect.x + rect.width > text.x + text.width + 1) {
           obstacles.push({ x: rect.x - CLEARANCE, y: rect.y - CLEARANCE, width: rect.width + 2 * CLEARANCE, height: rect.height + 2 * CLEARANCE });
         }
       }
-      stories.push(story);
-
-      const items: MarginItem[] = [...slots].map(([id, slot]) => {
-        const page = slot.querySelector('a')?.pathname ?? '';
-        const own = stories.find(({ pages }) => pages.has(page));
-        return { id, story: own && { top: own.top, bottom: own.bottom } };
-      });
       return { items, lanes, top: text.y, bottom: text.y + text.height, obstacles, seed, kept };
     };
 
