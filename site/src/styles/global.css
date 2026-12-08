@@ -181,6 +181,10 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   color: var(--ink);
   text-decoration: none;
   transition: transform 190ms cubic-bezier(.2,.78,.2,1), filter 190ms ease;
+  /* Each card keeps its own compositing layer from the start. Otherwise Safari moves the hovered card, and every card
+     overlapping it, onto new layers when the hover begins, redraws their rotated cut-outs with different pixel
+     snapping, and the untouched objects visibly twitch. */
+  will-change: transform;
 }
 .object-figure {
   position: absolute; inset: 0;
