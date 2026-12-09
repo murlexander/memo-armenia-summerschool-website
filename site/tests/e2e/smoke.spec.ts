@@ -923,3 +923,16 @@ test('a studio named on a project page links to FOUND filtered to that studio', 
   expect(href.pathname).toBe(`${base}found/`);
   expect(href.searchParams.get('studio')).toBe('Пример студии');
 });
+
+test('every project cover on FOUND fills its square', async ({ page }) => {
+  await page.goto(`${base}found/`);
+  const misfits = await page.locator('.catalogue-photo').evaluateAll((tiles) => tiles.flatMap((tile) => {
+    const img = tile.querySelector('img');
+    if (!img) return [];
+    const a = tile.getBoundingClientRect();
+    const b = img.getBoundingClientRect();
+    const off = Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
+    return off > 1 || Math.abs(a.width - a.height) > 1 ? [`${img.getAttribute('src')}: ${off}`] : [];
+  }));
+  expect(misfits).toEqual([]);
+});
