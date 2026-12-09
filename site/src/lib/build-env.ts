@@ -37,12 +37,13 @@ function realPathLoose(target: string): string {
 
 export function isInside(child: string, parent: string): boolean {
   const relative = path.relative(realPathLoose(parent), realPathLoose(child));
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 /**
  * Output and cache directories for a preview build. Preview output may contain unpublished
- * material, so it must never be written inside this public repository.
+ * material, so it must never be written inside this public repository. Astro empties the output
+ * directory first, so it must not contain the repository or overlap the content directory either.
  */
 export function previewDirs(env: Env = process.env): { outDir: string; cacheDir: string } {
   const value = env.SITE_OUT_DIR;
@@ -50,8 +51,9 @@ export function previewDirs(env: Env = process.env): { outDir: string; cacheDir:
     throw new Error('SITE_PREVIEW=1 requires SITE_OUT_DIR: an absolute path outside the public repository.');
   }
   const outDir = path.resolve(value);
-  if (isInside(outDir, repoDir)) {
-    throw new Error(`SITE_OUT_DIR must be outside the public repository (${repoDir}), got ${outDir}`);
+  const content = contentDir(env);
+  if ([repoDir, content].some((dir) => isInside(outDir, dir) || isInside(dir, outDir))) {
+    throw new Error(`SITE_OUT_DIR must not overlap the public repository (${repoDir}) or the content directory (${content}), got ${outDir}`);
   }
   return { outDir, cacheDir: `${outDir}.cache` };
 }
