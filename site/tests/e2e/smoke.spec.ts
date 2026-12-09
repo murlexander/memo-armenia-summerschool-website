@@ -240,6 +240,24 @@ test('home shows one text with its keywords and the instruction', async ({ page 
   await expect(page.locator('.variant-switch')).toHaveCount(0);
 });
 
+test('home: the instruction grows with a wide screen and stays smaller than the lead', async ({ page }) => {
+  await page.goto(base);
+  const sizes: Record<string, { lead: number; instruction: number }> = {};
+  for (const [width, height] of [[390, 664], [768, 1024], [900, 600], [1024, 768], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const type = await page.evaluate(() => ({
+      lead: parseFloat(getComputedStyle(document.querySelector('.home-lead')!).fontSize),
+      instruction: parseFloat(getComputedStyle(document.querySelector('.field-instruction')!).fontSize),
+    }));
+    expect(type.instruction, `${width}×${height}`).toBeLessThan(type.lead);
+    sizes[width] = type;
+  }
+  expect(sizes[1440].instruction).toBeGreaterThan(sizes[1024].instruction);
+  expect(sizes[1440].instruction).toBeGreaterThanOrEqual(24);
+  // Up to 1.75rem and no further.
+  expect(sizes[1920].instruction).toBe(28);
+});
+
 // TRIAL (components/keywords/): two options for the keywords, rails first, with a floating switch between them. Each
 // takes the list's place on screen, keeps the list for screen readers and stays inside the screen. The rails are a
 // few large rows that all go one way and show once per browser that they can be dragged; the overheard words, all
@@ -271,6 +289,49 @@ const boxOf = (page: Page, selector: string): Promise<Box> => page.locator(selec
   return { left, top, right, bottom };
 });
 const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Overheard words that stand where they would read as one phrase: two on one line closer than 2.5em, or one under
+ * the other with less than three quarters of an empty line between them. Where each word stands, without the little
+ * way it travels as it comes and goes.
+ */
+const merged = (page: Page): Promise<string[]> => page.evaluate(() => {
+  const words = [...document.querySelectorAll<HTMLElement>('.kw-stage .kw-word')];
+  if (!words.length) return [];
+  const type = parseFloat(getComputedStyle(words[0]).fontSize);
+  const line = parseFloat(getComputedStyle(words[0]).lineHeight);
+  const boxes = words.map((word) => ({ x: word.offsetLeft, y: word.offsetTop, w: word.offsetWidth, h: word.offsetHeight, text: word.textContent }));
+  const found: string[] = [];
+  boxes.forEach((a, index) => boxes.slice(index + 1).forEach((b) => {
+    const gapX = Math.max(b.x - a.x - a.w, a.x - b.x - b.w);
+    const gapY = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);
+    if (gapX >= type * 2.5 - 2 || gapY >= line * 0.75 - 2) return;
+    let level = false;
+    for (let mine = a.y; mine < a.y + a.h - 1; mine += line) {
+      for (let theirs = b.y; theirs < b.y + b.h - 1; theirs += line) if (Math.abs(mine - theirs) < line / 2 - 2) level = true;
+    }
+    if (level || gapX < type * 0.8 - 2) found.push(`${a.text} | ${b.text}`);
+  }));
+  return found;
+});
+
+/** Records the signal of every listener added with one, so a test can tell that such listeners are gone. */
+async function recordListenerSignals(page: Page) {
+  await page.addInitScript(() => {
+    const signals: AbortSignal[] = [];
+    (window as unknown as { listenerSignals: AbortSignal[] }).listenerSignals = signals;
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function addEventListener(this: EventTarget, type: string, listener: EventListenerOrEventListenerObject | null, options?: boolean | AddEventListenerOptions) {
+      if (typeof options === 'object' && options.signal) signals.push(options.signal);
+      return add.call(this, type, listener, options);
+    };
+  });
+}
+/** How many listeners added with a signal still listen, and how many there were. */
+const listening = (page: Page) => page.evaluate(() => {
+  const signals = (window as unknown as { listenerSignals: AbortSignal[] }).listenerSignals;
+  return { added: signals.length, left: signals.filter((signal) => !signal.aborted).length };
+});
 
 const keywordOptions = [
   { name: 'rails', label: 'Вариант 1' },
@@ -307,6 +368,27 @@ test('home keywords: the floating switch moves between the two options, and an u
   await expect(page.locator('.kw-stage.kw-overheard-2')).toBeVisible();
   await page.locator('.kw-switch').getByRole('link', { name: 'Вариант 1' }).click();
   await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
+});
+
+test('home keywords: the keyboard reaches the option switch right after the skip link, and the switch still floats at the bottom left', async ({ page }) => {
+  await page.goto(base);
+  await expect(page.locator('.kw-switch')).toBeVisible();
+  const focused = () => page.evaluate(() => {
+    const node = document.activeElement!;
+    return node.closest('.kw-switch') ? `switch: ${node.textContent}` : node.className;
+  });
+  const stops: string[] = [];
+  for (let press = 0; press < 4; press += 1) {
+    await page.keyboard.press('Tab');
+    stops.push(await focused());
+  }
+  expect(stops.slice(0, 3)).toEqual(['skip-link', 'switch: Вариант 1', 'switch: Вариант 2']);
+  expect(stops[3]).not.toContain('switch');
+  const box = await boxOf(page, '.kw-switch');
+  const screen = page.viewportSize()!;
+  expect(box.left).toBeLessThanOrEqual(16);
+  expect(box.bottom).toBeLessThanOrEqual(screen.height);
+  expect(box.bottom).toBeGreaterThan(screen.height - 40);
 });
 
 /** Each rail's sideways position, and the width after which its words repeat. */
@@ -353,20 +435,23 @@ test('home keywords: every rail goes the same way as the page scrolls, and a dra
   for (const shift of railShift(scrolled, await railPositions(page))) expect(Math.abs(shift - 90)).toBeLessThan(1);
 });
 
-test('home keywords: the rails are few and large: three rows, four on a phone, two on a short screen', async ({ page, isMobile }) => {
+test('home keywords: the rails are few and as large as the lead: three rows, four on a phone, two on a short screen', async ({ page, isMobile }) => {
   await withManyKeywords(page);
   await page.goto(base);
   const rails = page.locator('.kw-rails .kw-rail');
   await expect(rails).toHaveCount(isMobile ? 4 : 3);
-  // One step larger than the list's own type.
-  const type = await page.evaluate(() => ({
-    rail: parseFloat(getComputedStyle(document.querySelector('.kw-rail')!).fontSize),
-    list: parseFloat(getComputedStyle(document.querySelector('.home-keywords')!).fontSize),
-  }));
-  expect(type.rail / type.list).toBeGreaterThanOrEqual(1.2);
   // Each row starts elsewhere in the list, so the rows show different words.
   const starts = (await railPositions(page)).x.map((x) => Math.round(x));
   expect(new Set(starts).size).toBe(starts.length);
+  // Set in the lead's own size at every width, never larger and never smaller.
+  for (const [width, height] of [[390, 664], [768, 1024], [900, 600], [1024, 768], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    const type = await page.evaluate(() => ({
+      rail: getComputedStyle(document.querySelector('.kw-rail')!).fontSize,
+      lead: getComputedStyle(document.querySelector('.home-lead')!).fontSize,
+    }));
+    expect(type.rail, `${width}×${height}`).toBe(type.lead);
+  }
 
   // A laptop screen of 1440×900 zoomed to 200%: two rows, and the instruction ends above the floating switches.
   await page.setViewportSize({ width: 720, height: 450 });
@@ -376,14 +461,41 @@ test('home keywords: the rails are few and large: three rows, four on a phone, t
   await expectNoHorizontalScroll(page);
 });
 
-/** The drag hint's handle, and whether this browser remembers having shown it. */
+/** The drag hint's mark, and whether this browser remembers having shown it. */
 const railsHint = (page: Page) => ({
   opacity: () => page.locator('.kw-rails-hint').evaluate((node) => Number(getComputedStyle(node).opacity)),
   remembered: () => page.evaluate(() => window.localStorage.getItem('kw-rails-hinted')),
+  /**
+   * Where the mark stands against the rows, in the rows' font size: its height, and how far its middle is under the
+   * nearest line where two rows meet. The white between one row's letters and the next lies just under that line.
+   */
+  place: () => page.evaluate(() => {
+    const mark = document.querySelector('.kw-rails-hint')!.getBoundingClientRect();
+    const stage = document.querySelector('.kw-stage')!.getBoundingClientRect();
+    const rows = document.querySelectorAll('.kw-rail').length;
+    const type = parseFloat(getComputedStyle(document.querySelector('.kw-rail')!).fontSize);
+    const middle = (mark.top + mark.bottom) / 2 - stage.top;
+    const seam = Math.round(middle / (stage.height / rows));
+    return { rows, seam, under: (middle - seam * (stage.height / rows)) / type, tall: mark.height / type, pixels: mark.height, left: mark.left, right: mark.right };
+  }),
 });
+/** The mark hides no letter: it is slim and lies in the white between two rows. */
+async function expectMarkBetweenRows(hint: ReturnType<typeof railsHint>) {
+  const mark = await hint.place();
+  expect(mark.rows).toBeGreaterThan(1);
+  expect(mark.seam).toBeGreaterThanOrEqual(1);
+  expect(mark.seam).toBeLessThanOrEqual(mark.rows - 1);
+  // No taller than the white: 0.36em, or 9px in small type, a little more while it is being pressed.
+  expect(Math.min(mark.tall / 0.36, mark.pixels / 9)).toBeLessThanOrEqual(1.16);
+  expect(mark.under).toBeGreaterThan(0.05);
+  expect(mark.under).toBeLessThan(0.25);
+  return mark;
+}
 
 test('home keywords: with a mouse, the drag hint plays when the pointer first rests over the rails, once per browser', async ({ page, isMobile }) => {
   test.skip(isMobile, 'needs a mouse');
+  await withManyKeywords(page);
+  await recordListenerSignals(page);
   await page.goto(base);
   const stage = page.locator('.kw-stage.kw-rails');
   const hint = railsHint(page);
@@ -396,17 +508,19 @@ test('home keywords: with a mouse, the drag hint plays when the pointer first re
   expect((await railPositions(page)).x).toEqual(start.x);
   expect(await hint.remembered()).toBeNull();
 
-  // The pointer comes to rest over the rows: the handle comes up beside it, takes the rows to the left and goes.
+  expect((await listening(page)).left).toBeGreaterThan(0);
+
+  // The pointer comes to rest over the rows: the mark comes up beside it, takes the rows to the left and goes.
   const box = (await stage.boundingBox())!;
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y, { steps: 4 });
   await expect.poll(hint.opacity, { timeout: 3000 }).toBeGreaterThan(0.6);
-  // Remembered once shown, not only once the visitor drags.
+  // Remembered once shown, not only once the visitor drags, and nothing waits for another moment to show it.
   expect(await hint.remembered()).toBe('1');
-  // Small and quiet: smaller than a control, and it starts to the left of the pointer.
-  const handle = (await page.locator('.kw-rails-hint').boundingBox())!;
-  expect(handle.width).toBeLessThanOrEqual(44);
-  expect(handle.x + handle.width).toBeLessThan(x);
+  expect((await listening(page)).left).toBe(0);
+  // Small and quiet: between two rows, over no letter, and it starts to the left of the pointer.
+  const mark = await expectMarkBetweenRows(hint);
+  expect(mark.right).toBeLessThan(x);
   await expect.poll(hint.opacity, { timeout: 4000 }).toBe(0);
   const shown = railShift(start, await railPositions(page));
   for (const shift of shown) expect(shift).toBeGreaterThan(40);
@@ -421,6 +535,42 @@ test('home keywords: with a mouse, the drag hint plays when the pointer first re
   await page.waitForTimeout(1500);
   expect(await hint.opacity()).toBe(0);
   expect((await railPositions(page)).x).toEqual(again.x);
+});
+
+test('home keywords: with a mouse, the drag hint also plays the first time a scroll stops with the rails on screen', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'needs a mouse');
+  await withManyKeywords(page);
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  const hint = railsHint(page);
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  // The pointer never comes near the rows. A scroll that stops with the rows out of sight shows nothing.
+  await page.mouse.move(8, 8);
+  await page.mouse.wheel(0, 1600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(900);
+  await page.waitForTimeout(900);
+  expect(await hint.opacity()).toBe(0);
+  expect(await hint.remembered()).toBeNull();
+
+  // Back up, and the scroll stops with all the rows on screen: the mark plays, between two rows.
+  await page.mouse.wheel(0, -1600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const start = await railPositions(page);
+  await expect.poll(hint.opacity, { timeout: 3000 }).toBeGreaterThan(0.6);
+  expect(await hint.remembered()).toBe('1');
+  await expectMarkBetweenRows(hint);
+  await expect.poll(hint.opacity, { timeout: 4000 }).toBe(0);
+  for (const shift of railShift(start, await railPositions(page))) expect(shift).toBeGreaterThan(40);
+
+  // Once per browser in all: neither a scroll nor a resting pointer shows it again.
+  await page.reload();
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  await page.mouse.wheel(0, 60);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(60);
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.waitForTimeout(1500);
+  expect(await hint.opacity()).toBe(0);
 });
 
 test('home keywords: a visitor who has dragged the rails gets no drag hint', async ({ page, isMobile }) => {
@@ -445,6 +595,8 @@ test('home keywords: a visitor who has dragged the rails gets no drag hint', asy
 
 test('home keywords: on a touch screen, the drag hint plays once the rails have stood on screen for two seconds, once per browser', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'needs a touch screen');
+  await withManyKeywords(page);
+  await recordListenerSignals(page);
   await page.goto(base);
   const stage = page.locator('.kw-stage.kw-rails');
   const hint = railsHint(page);
@@ -454,8 +606,23 @@ test('home keywords: on a touch screen, the drag hint plays once the rails have 
   await page.waitForTimeout(1000);
   expect(await hint.opacity()).toBe(0);
   expect(await hint.remembered()).toBeNull();
+  // Nor under a finger held still on the page, however long: the wait starts again when it lifts.
+  const lead = (await page.locator('.home-lead').boundingBox())!;
+  const finger = [{ x: Math.round(lead.x + lead.width / 2), y: Math.round(lead.y + lead.height / 2) }];
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger });
+  await page.waitForTimeout(3000);
+  expect(await hint.opacity()).toBe(0);
+  expect(await hint.remembered()).toBeNull();
+  expect((await listening(page)).left).toBeGreaterThan(0);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.waitForTimeout(1200);
+  expect(await hint.opacity()).toBe(0);
   await expect.poll(hint.opacity, { timeout: 5000 }).toBeGreaterThan(0.6);
   expect(await hint.remembered()).toBe('1');
+  // Between two rows, over no letter; and nothing waits for another moment to show it.
+  await expectMarkBetweenRows(hint);
+  expect((await listening(page)).left).toBe(0);
   await expect.poll(hint.opacity, { timeout: 4000 }).toBe(0);
   const shown = railShift(start, await railPositions(page));
   for (const shift of shown) expect(shift).toBeGreaterThan(40);
@@ -562,6 +729,48 @@ test('home keywords: the overheard words are all one size and one weight, and bl
   expect(seen.blur).toBeLessThanOrEqual(3);
 });
 
+test('home keywords: no two overheard words stand where they would read as one phrase', async ({ page }) => {
+  await withManyKeywords(page);
+  // The test's own screen, then a tablet upright, where the critic found the most merged pairs.
+  for (const size of [page.viewportSize()!, { width: 768, height: 1024 }]) {
+    await page.setViewportSize(size);
+    await page.goto(`${base}?keywords=overheard-2`);
+    await expect.poll(() => page.locator('.kw-stage .kw-word').count()).toBeGreaterThan(3);
+    for (let reading = 0; reading < 14; reading += 1) {
+      expect(await merged(page), `${size.width}×${size.height}`).toEqual([]);
+      await page.waitForTimeout(300);
+    }
+  }
+});
+
+test('home keywords: a new width keeps the overheard words that still fit', async ({ page, isMobile }) => {
+  await withManyKeywords(page);
+  await page.goto(`${base}?keywords=overheard-2`);
+  const stage = page.locator('.kw-stage.kw-overheard-2');
+  const words = stage.locator('.kw-word');
+  await expect(words.first()).toBeVisible();
+  await page.waitForTimeout(2600);
+  const before = await words.evaluateAll((nodes) => {
+    for (const node of nodes) node.setAttribute('data-was', '');
+    return nodes.length;
+  });
+  const width = (await stage.boundingBox())!.width;
+  // A window a little narrower: a browser's sidebar opening, say.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width - (isMobile ? 16 : 40), height: viewport.height });
+  await expect.poll(async () => (await stage.boundingBox())!.width).toBeLessThan(width);
+  await page.waitForTimeout(100);
+  const kept = await stage.locator('.kw-word[data-was]').count();
+  expect(kept, `kept ${kept} of ${before}`).toBeGreaterThanOrEqual(Math.ceil(before * 0.6));
+  // Those that stayed stand whole on the narrower stage, and still apart.
+  expect(await stage.evaluate((frame) => [...frame.querySelectorAll<HTMLElement>('.kw-word')].filter((word) => (
+    word.offsetTop + word.offsetHeight > frame.clientHeight || word.offsetLeft + word.offsetWidth > frame.clientWidth
+  )).length)).toBe(0);
+  expect(await merged(page)).toEqual([]);
+  // The stage fills again by itself.
+  await expect.poll(() => words.count(), { timeout: 6000 }).toBeGreaterThanOrEqual(before - 1);
+});
+
 test('home keywords: the overheard stage opens half full, and the rest of its words arrive within two seconds', async ({ page }) => {
   await withManyKeywords(page);
   // With the page's timers stopped, the stage shows only the words it opens with.
@@ -589,14 +798,15 @@ test('home keywords: a phone screen holds about eight overheard words at once', 
   const words = page.locator('.kw-stage .kw-word');
   await expect(words.first()).toBeVisible();
   await page.waitForTimeout(2500);
+  // Words that can be read: one still rising out of the fog, or nearly gone back into it, does not count.
   const counts: number[] = [];
-  for (let reading = 0; reading < 10; reading += 1) {
-    counts.push(await words.count());
+  for (let reading = 0; reading < 12; reading += 1) {
+    counts.push(await words.evaluateAll((nodes) => nodes.filter((node) => Number(getComputedStyle(node).opacity) > 0.5).length));
     await page.waitForTimeout(400);
   }
   const mean = counts.reduce((sum, count) => sum + count, 0) / counts.length;
-  expect(mean, counts.join(' ')).toBeGreaterThanOrEqual(7);
-  expect(mean, counts.join(' ')).toBeLessThanOrEqual(11);
+  expect(mean, counts.join(' ')).toBeGreaterThanOrEqual(6);
+  expect(mean, counts.join(' ')).toBeLessThanOrEqual(10);
 });
 
 test('home keywords: a word under the mouse stays, and the other words go on', async ({ page, isMobile }) => {
@@ -639,6 +849,31 @@ test('home keywords: reduced motion leaves still, readable words', async ({ page
   await expect(page.getByRole('button', { name: 'Остановить слова' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Показать другие слова' }).click();
   await expect(first).toBeVisible();
+});
+
+test('home keywords: in the wrapped list a phrase never breaks across lines, and its dot stays with it', async ({ page }) => {
+  // The list as it shows with reduced motion in the rails option, and without JavaScript.
+  await withManyKeywords(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(base);
+  const list = page.locator('.home-keywords');
+  await expect(list.locator('li').first()).toBeVisible();
+  const read = await list.evaluate((node) => {
+    const line = parseFloat(getComputedStyle(node).lineHeight);
+    const items = [...node.children].map((item) => ({ text: item.textContent, box: item.getBoundingClientRect() }));
+    return {
+      lines: Math.round(node.getBoundingClientRect().height / line),
+      // A phrase wider than the screen by itself may wrap inside its own box.
+      broken: items.filter((item) => item.box.height > line * 1.5 && item.box.width < node.clientWidth - 1).map((item) => item.text),
+      dots: [...node.children].slice(0, -1).filter((item) => getComputedStyle(item, '::after').content.includes('·')).length,
+    };
+  });
+  expect(read.lines).toBeGreaterThan(1);
+  expect(read.broken).toEqual([]);
+  // The dot is part of the item's own box, so it cannot start a line.
+  expect(read.dots).toBe(manyKeywords.length - 1);
+  await expect(list.locator('li').first()).toHaveCSS('display', 'inline-block');
+  await expectNoHorizontalScroll(page);
 });
 
 test('YouTube loads nothing before the visitor presses play', async ({ page }) => {

@@ -42,7 +42,8 @@ const labels = {
   .kw-control:focus-visible::before { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .kw-control svg { position: relative; width: 14px; height: 14px; fill: currentColor; }
 
-  /* The strip that switches between the options, floating at the bottom left. */
+  /* The strip that switches between the options, floating at the bottom left. In the page it comes right after the
+     skip link, so the keyboard reaches it before the keywords it switches. */
   .kw-switch {
     position: fixed; z-index: 100; left: max(12px, env(safe-area-inset-left));
     display: flex; gap: 2px; max-width: calc(100vw - 24px); padding: 4px; overflow-x: auto; scrollbar-width: none;
@@ -205,7 +206,9 @@ const labels = {
       if (name === current) link.setAttribute('aria-current', 'true');
       nav.append(link);
     });
-    document.body.append(nav);
+    const skip = document.querySelector('.skip-link');
+    if (skip) skip.after(nav);
+    else document.body.prepend(nav);
   }
 </script>
 

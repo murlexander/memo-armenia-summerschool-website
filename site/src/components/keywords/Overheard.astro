@@ -2,6 +2,7 @@
 // Option 2, overheard (?keywords=overheard-2): the first screen. The header, the lead and the stage fill the screen,
 // the instruction is its last line and the objects start below it. Words surface out of the fog one by one, each new
 // one taking the emptiest spot. They are all one size and one weight: only where and when a word comes up differs.
+// No two words stand where they would read as one phrase: side by side on a line, or one right under the other.
 // How many are up at once follows the stage's size: about eight on a phone, sixteen on a laptop, a new one about
 // every half second. The stage opens half full and the other half arrives word by word within two seconds.
 // The stage's height comes from the screen, never from the words, so nothing below it moves while they change.
@@ -58,6 +59,8 @@
     let width = 0;
     let height = 0;
     let em = 16;
+    let type = 16; // the words' own font size and the height of one line of them
+    let line = 19;
     let queue = [...words.keys()]; // the words in the order they come up
     let corner = null; // the controls' box over the stage, where no word goes
     const up = new Map();
@@ -70,11 +73,28 @@
     const pace = () => (phone() ? 560 : 460);
     const life = () => Math.max(5200, Math.min(7600, capacity() * pace()));
 
-    /** The gap around a word in a place, or false when the place is taken. */
+    /**
+     * The gap around a word in a place, or false when the place is taken. Words with nothing between them read as one
+     * phrase, so two words on one line stand at least 2.5em apart, and a word under another has three quarters of an
+     * empty line above it. Words that are neither, one a step down and to the side of the other, need a smaller
+     * gap: three quarters of a line down and 1.2em, or on a phone, where eight words would not fit otherwise, half a
+     * line down and 0.8em.
+     */
     const roomAt = (x, y, w, h) => {
-      const [gapX, gapY] = [em * 0.8, em * 0.4];
-      const apart = (other) => x + w + gapX <= other.x || other.x + other.w + gapX <= x || y + h + gapY <= other.y || other.y + other.h + gapY <= y;
-      if (corner && !apart(corner)) return false;
+      const [beside, small, step] = [type * 2.5, type * (phone() ? 0.8 : 1.2), line * (phone() ? 0.5 : 0.75)];
+      /** On one line, or nearly: a line of the word less than a step from a line of the other. */
+      const level = (other) => {
+        for (let mine = y; mine < y + h - 1; mine += line) {
+          for (let theirs = other.y; theirs < other.y + other.h - 1; theirs += line) if (Math.abs(mine - theirs) < step) return true;
+        }
+        return false;
+      };
+      const apart = (other) => {
+        const gapX = Math.max(other.x - x - w, x - other.x - other.w);
+        const gapY = Math.max(other.y - y - h, y - other.y - other.h);
+        return gapX >= beside || gapY >= line * 0.75 || (gapX >= small && !level(other));
+      };
+      if (corner && x + w + small > corner.x && corner.x + corner.w + small > x && y + h + small / 2 > corner.y && corner.y + corner.h + small / 2 > y) return false;
       let room = Infinity;
       for (const other of up.values()) {
         if (!apart(other)) return false;
@@ -164,9 +184,29 @@
     const measure = () => {
       height = stage.clientHeight;
       em = parseFloat(window.getComputedStyle(stage).fontSize) || 16;
+      const probe = element('span', 'kw-word', 'х');
+      probe.style.visibility = 'hidden';
+      stage.append(probe);
+      type = parseFloat(window.getComputedStyle(probe).fontSize) || em;
+      line = probe.offsetHeight || type * 1.2;
+      probe.remove();
       const frame = stage.getBoundingClientRect();
       const box = buttons?.getBoundingClientRect();
       corner = box ? { x: box.left - frame.left, y: box.top - frame.top, w: box.width, h: box.height } : null;
+    };
+
+    /**
+     * After the stage changed size: every word that still stands whole and clear of the others stays where it is,
+     * measured again, since the type follows the width. The rest go, and the tick below fills the stage.
+     */
+    const keep = () => {
+      const standing = [...up];
+      up.clear();
+      for (const [node, box] of standing) {
+        const [w, h] = [node.offsetWidth, node.offsetHeight];
+        if (box.x + w <= width && box.y + h <= height && roomAt(box.x, box.y, w, h) !== false) up.set(node, { ...box, w, h });
+        else node.remove();
+      }
     };
 
     /** Standing still: the handful at the head of the line `still`, laid out again, so a new layout never changes the words. */
@@ -186,29 +226,24 @@
       })
       : controls({ pausable: true });
 
+    // A new width or height (a window resized, a tablet turned) keeps the words that still fit. The stage opens
+    // afresh only at the start and when the font arrives: every word changes width then, a moment after the start.
+    const fit = (afresh) => {
+      measure();
+      if (reduced) stand();
+      else if (afresh) open();
+      else keep();
+    };
     onWidth((measured) => {
       // The header's height follows the width and the font, so the first screen is measured here too.
       if (intro) intro.style.setProperty('--kw-top', `${Math.round(intro.getBoundingClientRect().top + window.scrollY)}px`);
+      const afresh = !width || measured === width;
       width = measured;
-      measure();
-      if (reduced) stand();
-      else open();
+      fit(afresh);
     });
-    // A change of height alone (a window made shorter or taller) keeps the words that still fit, and the rest of the
-    // stage fills by itself.
     if (window.ResizeObserver) {
       new ResizeObserver(() => {
-        if (!width || Math.abs(stage.clientHeight - height) < 2) return;
-        measure();
-        if (reduced) {
-          stand();
-          return;
-        }
-        for (const [node, box] of up) {
-          if (box.y + box.h <= height) continue;
-          up.delete(node);
-          node.remove();
-        }
+        if (width && Math.abs(stage.clientHeight - height) >= 2) fit(false);
       }).observe(stage);
     }
     if (reduced) return;
