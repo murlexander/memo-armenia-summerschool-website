@@ -589,6 +589,18 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   background: var(--paper-light); color: var(--muted); font-size: .9rem; line-height: 1.4; text-align: center;
 }
 .photo-slot-hint { font-style: italic; }
+/* A side slot right above a block that starts below it (a voice, a heading, a wide photo, a story list) would stand
+   alone beside empty space, so it becomes a wide slot (Alex, 2026-12-09). The selector outranks the float rules below. */
+.longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) {
+  float: none; clear: both; width: auto; margin: 2.5rem 0;
+}
+.longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) .photo-slot-frame { aspect-ratio: 16 / 9; }
+@media (min-width: 1400px) {
+  .longread .longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) {
+    --side: calc((100cqw - 100%) / 2);
+    margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem);
+  }
+}
 /* On a phone a side slot spans the column, so a lower frame keeps the text in view. */
 @media (max-width: 719px) { .photo-slot:not([data-layout="wide"]) .photo-slot-frame { aspect-ratio: 3 / 2; } }
 .longread-body .media-figure { margin: 2.5rem 0; }
