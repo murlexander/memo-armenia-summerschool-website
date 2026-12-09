@@ -591,20 +591,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* A heading that names a studio links to its projects on FOUND (LongreadLink.astro). */
 .section-head :is(h2, h3) a { color: inherit; text-decoration-thickness: .06em; text-underline-offset: .15em; }
 .section-head :is(h2, h3) a:hover { text-decoration-color: var(--clay); }
-/* The mark: quiet beside the heading on a touch screen; with a mouse it shows when the heading is pointed at or the
-   mark has focus. Its target reaches 48px around the small drawing. Once the link is copied it turns into a tick. */
-.section-link { position: relative; display: inline-block; margin-left: .45em; color: var(--muted); line-height: var(--leading-none); vertical-align: baseline; }
-.section-link::before { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); }
-.section-link svg { display: block; width: max(.72em, 17px); height: max(.72em, 17px); transform: translateY(.1em); }
-.section-link:hover { color: var(--ink); }
-.section-link .section-link-done { display: none; }
-.section-link[data-state="copied"] { color: var(--lichen); }
-.section-link[data-state="copied"] .section-link-done { display: inline; }
-.section-link[data-state="copied"] .section-link-mark { display: none; }
-@media (hover: hover) and (pointer: fine) {
-  .section-link { opacity: 0; }
-  .section-head:hover .section-link, .section-link:is(:hover, :focus-visible, [data-state="copied"]) { opacity: 1; }
-}
 /* Voices: what the people of the place say (voices.ts turns every quotation of the text into this block, with the
    speaker's line above it as its caption). A voice is a sheet of lighter paper as wide as the text column, with one
    quotation mark of its own, the speaker's name, and the words set upright and a size larger than the essay around

@@ -1,10 +1,6 @@
 ---
-// A heading of the longread with a link to itself: the small mark after the text copies the section's address
-// (with the script) or simply leads to it (without). It stands beside the heading, not inside, so the heading
-// reads as its own text to a screen reader. The wrapper carries Astro's id for the heading.
-import { pageLocation } from '../lib/content.ts';
-import { uiFor } from '../lib/ui.ts';
-
+// A heading of the longread. The wrapper carries Astro's id for the heading, so the contents and shared links can
+// lead to the section.
 interface Props {
   level: 2 | 3;
   id?: string;
@@ -12,54 +8,8 @@ interface Props {
 
 const { level, id } = Astro.props;
 const Tag = `h${level}` as 'h2' | 'h3';
-const ui = uiFor(pageLocation(Astro.url).lang);
 const html = await Astro.slots.render('default');
-const entities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#x27;': "'" };
-const text = html.replace(/<[^>]+>/g, '').replace(/&(?:amp|lt|gt|quot|#39|#x27);/g, (entity) => entities[entity]).replace(/\s+/g, ' ').trim();
-const label = ui.sectionLink.replace('{title}', text);
 ---
 <div class:list={['section-head', `section-head-${level}`]} id={id}>
-  <Tag set:html={html} />{id && (
-    <a class="section-link" href={`#${id}`} data-section-link data-announce={ui.sectionLinkCopied} aria-label={label} title={label}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path class="section-link-mark" d="M10 14a4.5 4.5 0 0 0 6.4 0l3.3-3.3a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.3 3.3a4.5 4.5 0 0 0 6.4 6.4L12 18.4" />
-        <path class="section-link-done" d="m4.5 12.5 5 5 10-11" />
-      </svg>
-    </a>
-  )}
+  <Tag set:html={html} />
 </div>
-
-<script>
-  // The mark after a heading copies that section's address and says so; the page doesn't move. If the browser
-  // refuses the clipboard, the address bar still takes the section's address, to copy from there.
-  import { copyText } from '../lib/share.ts';
-
-  const links = document.querySelectorAll<HTMLAnchorElement>('a[data-section-link]');
-  if (links.length > 0) {
-    const status = document.createElement('p');
-    status.className = 'visually-hidden';
-    status.setAttribute('role', 'status');
-    document.body.append(status);
-    let timer = 0;
-    for (const link of links) {
-      link.addEventListener('click', async (event) => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const hash = `#${encodeURIComponent(decodeURIComponent(link.hash.slice(1)))}`;
-        history.replaceState(history.state, '', hash);
-        if (!(await copyText(location.origin + location.pathname + hash))) {
-          location.hash = hash; // No clipboard: go to the section, its address is in the address bar.
-          return;
-        }
-        window.clearTimeout(timer);
-        for (const other of links) delete other.dataset.state;
-        link.dataset.state = 'copied';
-        status.textContent = link.dataset.announce ?? '';
-        timer = window.setTimeout(() => {
-          delete link.dataset.state;
-          status.textContent = '';
-        }, 2500);
-      });
-    }
-  }
-</script>

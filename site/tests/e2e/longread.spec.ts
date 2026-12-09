@@ -100,21 +100,12 @@ test('the mark on the contents’ line ends on the link of the section being rea
   await onCurrent();
 });
 
-test('a heading’s link control copies the address of its section and says so', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('a heading is plain text with no link mark, and keeps its id for the contents', async ({ page }) => {
   await page.goto(longread);
   const head = page.locator('.section-head', { hasText: 'Пример первой истории' });
-  const link = head.locator('a.section-link');
-  await expect(link).toHaveAccessibleName('Скопировать ссылку на раздел «Пример первой истории»');
   await expect(head.locator('h3')).toHaveText('Пример первой истории');
-  const id = await head.getAttribute('id');
-  await head.hover();
-  await link.click();
-  await expect(page.getByRole('status').filter({ hasText: 'Ссылка на раздел скопирована' })).toHaveCount(1);
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(decodeURIComponent(new URL(copied).hash)).toBe(`#${id}`);
-  expect(new URL(copied).pathname).toBe(longread);
-  expect(decodeURIComponent(new URL(page.url()).hash)).toBe(`#${id}`);
+  await expect(head.locator('a')).toHaveCount(0);
+  expect(await head.getAttribute('id')).toBeTruthy();
 });
 
 test('a story’s projects are rows that open their pages, and the page links back to the story', async ({ page }) => {
@@ -356,8 +347,6 @@ test('without JavaScript the contents, the share links and the ways on still wor
     expect(decodeURIComponent(telegram ?? '')).toMatch(/https:\/\/[^/]+\/memo-armenia-summerschool-website\/pokr-ayrum\//);
     await expect(row.locator('a[data-share-instagram]')).toBeHidden();
     await expect(page.locator('a.door-random')).toHaveAttribute('href', base);
-    const sectionLink = page.locator('a.section-link').first();
-    await expect(sectionLink).toHaveAttribute('href', /^#.+/);
     // The margin objects need the script to find their places; without it there are none.
     await expect(page.locator('aside.margin-objects')).toBeHidden();
   } finally {
