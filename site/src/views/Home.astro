@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import KeywordVariants from '../components/keywords/KeywordVariants.astro';
+import Rails from '../components/keywords/Rails.astro';
 import ObjectField from '../components/ObjectField.astro';
 import Pending from '../components/Pending.astro';
 import PlaceMap from '../components/PlaceMap.astro';
@@ -31,14 +31,13 @@ const { home } = site;
         </ul>
       )}
     </div>
-    {/* TRIAL: two ways to show the keywords, with a switch between them (components/keywords/). */}
-    {home.keywords && home.keywords.length > 1 && <KeywordVariants lang={lang} />}
+    {/* The keywords show as rails (components/keywords/Rails.astro). */}
+    {home.keywords && home.keywords.length > 1 && <Rails />}
     <p class="field-instruction" id="field-instruction"><span class="field-instruction-arrow" aria-hidden="true">↓</span>{ui.chooseObject}</p>
     {home.keywords && home.keywords.length > 1 && (
       <script is:inline>
-        // After the instruction, so that an option that measures the first screen finds all of it in place.
-        // A new order of keywords on every visit. The list stays for screen readers; on screen one of the options in
-        // components/keywords/ shows the words. With reduced motion, or if an option fails, the list simply wraps.
+        // A new order of keywords on every visit. The list stays for screen readers; on screen the rails show the
+        // words. With reduced motion the list simply wraps.
         for (const list of document.querySelectorAll('.home-keywords[data-shuffle]')) {
           const items = [...list.children];
           for (let i = items.length - 1; i > 0; i -= 1) {
@@ -46,7 +45,7 @@ const { home } = site;
             [items[i], items[j]] = [items[j], items[i]];
           }
           list.replaceChildren(...items.flatMap((item, i) => (i ? [' ', item] : [item])));
-          window.keywordVariants?.run(list, items);
+          window.keywordRails(list, items);
         }
       </script>
     )}

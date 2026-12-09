@@ -258,14 +258,13 @@ test('home: the instruction grows with a wide screen and stays smaller than the 
   expect(sizes[1920].instruction).toBe(28);
 });
 
-// TRIAL (components/keywords/): two options for the keywords, rails first, with a floating switch between them. Each
-// takes the list's place on screen, keeps the list for screen readers and stays inside the screen. The rails are a
-// few large rows that all go one way and show once per browser that they can be dragged; the overheard words, all
-// one size, fill the first screen.
+// The keywords show as rails (components/keywords/Rails.astro): a few large rows that take the list's place on
+// screen, keep the list for screen readers and stay inside the screen. They all go one way and show once per browser
+// that they can be dragged.
 
 /**
  * The fixture has five keywords and the real list over thirty. This serves the home page with a list that long, so
- * that the rails reach their row cap and the overheard stage its full count.
+ * that the rails reach their row cap.
  */
 const manyKeywords = [
   'пример', 'находка', 'память', 'деревня', 'голос', 'старая дорога', 'камень у реки', 'вода', 'ржавый гвоздь', 'сад',
@@ -288,32 +287,6 @@ const boxOf = (page: Page, selector: string): Promise<Box> => page.locator(selec
   const { left, top, right, bottom } = node.getBoundingClientRect();
   return { left, top, right, bottom };
 });
-const overlap = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
-/**
- * Overheard words that stand where they would read as one phrase: two on one line closer than 2.5em, or one under
- * the other with less than three quarters of an empty line between them. Where each word stands, without the little
- * way it travels as it comes and goes.
- */
-const merged = (page: Page): Promise<string[]> => page.evaluate(() => {
-  const words = [...document.querySelectorAll<HTMLElement>('.kw-stage .kw-word')];
-  if (!words.length) return [];
-  const type = parseFloat(getComputedStyle(words[0]).fontSize);
-  const line = parseFloat(getComputedStyle(words[0]).lineHeight);
-  const boxes = words.map((word) => ({ x: word.offsetLeft, y: word.offsetTop, w: word.offsetWidth, h: word.offsetHeight, text: word.textContent }));
-  const found: string[] = [];
-  boxes.forEach((a, index) => boxes.slice(index + 1).forEach((b) => {
-    const gapX = Math.max(b.x - a.x - a.w, a.x - b.x - b.w);
-    const gapY = Math.max(b.y - a.y - a.h, a.y - b.y - b.h);
-    if (gapX >= type * 2.5 - 2 || gapY >= line * 0.75 - 2) return;
-    let level = false;
-    for (let mine = a.y; mine < a.y + a.h - 1; mine += line) {
-      for (let theirs = b.y; theirs < b.y + b.h - 1; theirs += line) if (Math.abs(mine - theirs) < line / 2 - 2) level = true;
-    }
-    if (level || gapX < type * 0.8 - 2) found.push(`${a.text} | ${b.text}`);
-  }));
-  return found;
-});
 
 /** Records the signal of every listener added with one, so a test can tell that such listeners are gone. */
 async function recordListenerSignals(page: Page) {
@@ -333,62 +306,84 @@ const listening = (page: Page) => page.evaluate(() => {
   return { added: signals.length, left: signals.filter((signal) => !signal.aborted).length };
 });
 
-const keywordOptions = [
-  { name: 'rails', label: 'Вариант 1' },
-  { name: 'overheard-2', label: 'Вариант 2' },
-];
-for (const [index, option] of keywordOptions.entries()) {
-  test(`home keywords option «${option.name}» replaces the list on screen and keeps it for screen readers`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(index ? `${base}?keywords=${option.name}` : base);
-    const stage = page.locator(`.kw-stage.kw-${option.name}`);
-    await expect(stage).toBeVisible();
-    await expect(stage).toHaveAttribute('aria-hidden', 'true');
-    expect(await page.locator('.home-keywords li').count()).toBeGreaterThan(1);
-    await expect(stage.locator('.kw-word, .kw-rail').first()).toBeVisible();
-    await expect(page.locator('.kw-switch [aria-current]')).toHaveText(option.label);
-    // Nothing below the stage moves once it stands: its height stays the same while the words change.
-    const height = (await stage.boundingBox())!.height;
-    await page.evaluate(() => window.scrollTo(0, 300));
-    await page.waitForTimeout(1500);
-    expect((await stage.boundingBox())!.height).toBe(height);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-    expect(errors).toEqual([]);
-  });
-}
-
-test('home keywords: the floating switch moves between the two options, and an unknown name shows the first', async ({ page }) => {
-  await page.goto(`${base}?keywords=nothing`);
-  await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
-  const option = page.locator('.kw-switch').getByRole('link', { name: 'Вариант 2' });
-  await expect(option).toBeVisible();
-  await expect(option).toBeInViewport();
-  await option.click();
-  await expect(page.locator('.kw-stage.kw-overheard-2')).toBeVisible();
-  await page.locator('.kw-switch').getByRole('link', { name: 'Вариант 1' }).click();
-  await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
+test('home keywords: the rails replace the list on screen and keep it for screen readers', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  await expect(stage).toBeVisible();
+  await expect(stage).toHaveAttribute('aria-hidden', 'true');
+  expect(await page.locator('.home-keywords li').count()).toBeGreaterThan(1);
+  await expect(page.locator('.home-keywords')).toHaveClass(/visually-hidden/);
+  await expect(stage.locator('.kw-rail').first()).toBeVisible();
+  // Nothing below the stage moves once it stands: its height stays the same while the rows slide.
+  const height = (await stage.boundingBox())!.height;
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForTimeout(1500);
+  expect((await stage.boundingBox())!.height).toBe(height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
 });
 
-test('home keywords: the keyboard reaches the option switch right after the skip link, and the switch still floats at the bottom left', async ({ page }) => {
-  await page.goto(base);
-  await expect(page.locator('.kw-switch')).toBeVisible();
-  const focused = () => page.evaluate(() => {
-    const node = document.activeElement!;
-    return node.closest('.kw-switch') ? `switch: ${node.textContent}` : node.className;
+test('home keywords: rails are the only display, with no switch and no other option behind the address', async ({ page }) => {
+  await page.goto(`${base}?keywords=overheard-2`);
+  await expect(page.locator('.kw-stage')).toHaveCount(1);
+  await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
+  await expect(page.locator('.kw-switch')).toHaveCount(0);
+  // The keyboard goes from the skip link straight to the menu.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip-link')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.title-menu a').first()).toBeFocused();
+});
+
+// Two families (global.css, Base.astro): the sans names and labels, the serif sets long reading text.
+const fontFiles = async (page: Page, path: string): Promise<string[]> => {
+  const files: string[] = [];
+  page.on('requestfinished', (request) => {
+    if (request.resourceType() === 'font') files.push(new URL(request.url()).pathname.split('/').pop()!);
   });
-  const stops: string[] = [];
-  for (let press = 0; press < 4; press += 1) {
-    await page.keyboard.press('Tab');
-    stops.push(await focused());
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+  page.removeAllListeners('requestfinished');
+  return files;
+};
+
+test('the reading serif loads only on pages with long text', async ({ page }) => {
+  for (const path of [base, `${base}found/`, `${base}hy/`]) {
+    const files = await fontFiles(page, path);
+    expect(files.some((file) => file.startsWith('noto-sans')), `${path}: ${files.join(' ')}`).toBe(true);
+    expect(files.filter((file) => file.startsWith('noto-serif')), path).toEqual([]);
+    await expect(page.locator('link[rel="preload"][as="font"]'), path).toHaveCount(1);
   }
-  expect(stops.slice(0, 3)).toEqual(['skip-link', 'switch: Вариант 1', 'switch: Вариант 2']);
-  expect(stops[3]).not.toContain('switch');
-  const box = await boxOf(page, '.kw-switch');
-  const screen = page.viewportSize()!;
-  expect(box.left).toBeLessThanOrEqual(16);
-  expect(box.bottom).toBeLessThanOrEqual(screen.height);
-  expect(box.bottom).toBeGreaterThan(screen.height - 40);
+  for (const path of [`${base}pokr-ayrum/`, (await projectPaths(page))[0]]) {
+    const files = await fontFiles(page, path);
+    expect(files.filter((file) => file.startsWith('noto-serif-cyrillic')), `${path}: ${files.join(' ')}`).toHaveLength(1);
+    await expect(page.locator('link[rel="preload"][as="font"][href*="noto-serif-cyrillic"]'), path).toHaveCount(1);
+  }
+});
+
+test('long text is set in the serif at one size, and what names or labels stays in the sans', async ({ page }) => {
+  const type = (selector: string) => page.locator(selector).first().evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { family: style.fontFamily.split(',')[0].replaceAll('"', ''), size: style.fontSize, style: style.fontStyle };
+  });
+  await page.goto(`${base}pokr-ayrum/`);
+  const essay = await type('.longread-body > p');
+  expect(essay.family).toBe('Site Serif');
+  expect((await type('.voice blockquote')).family).toBe('Site Serif');
+  for (const selector of ['.title-menu', '.longread-body .section-head', '.voice-speaker', '.story-projects', '.site-footer']) {
+    expect((await type(selector)).family, selector).toBe('Site Sans');
+  }
+  // The column is as wide as the contents above it and the ways on below it, whichever family counts its 68ch.
+  const widths = await page.evaluate(() => ['.longread-layout', '.longread-body', '.longread-end'].map((selector) => Math.round(document.querySelector(selector)!.getBoundingClientRect().width)));
+  expect(new Set(widths).size, widths.join(' ')).toBe(1);
+
+  // «История проекта» and «От автора» read as the essay does.
+  await page.goto((await projectPaths(page))[0]);
+  expect(await type('.project-text .prose')).toEqual(essay);
+  expect((await type('.project-text h2')).family).toBe('Site Sans');
+  expect((await type('.project-facts dd')).family).toBe('Site Sans');
 });
 
 /** Each rail's sideways position, and the width after which its words repeat. */
@@ -453,11 +448,11 @@ test('home keywords: the rails are few and as large as the lead: three rows, fou
     expect(type.rail, `${width}×${height}`).toBe(type.lead);
   }
 
-  // A laptop screen of 1440×900 zoomed to 200%: two rows, and the instruction ends above the floating switches.
+  // A laptop screen of 1440×900 zoomed to 200%: two rows, and the instruction ends above the floating language switch.
   await page.setViewportSize({ width: 720, height: 450 });
   await expect(rails).toHaveCount(2);
   const instruction = await boxOf(page, '.field-instruction');
-  expect(instruction.bottom).toBeLessThanOrEqual(Math.min((await boxOf(page, '.kw-switch')).top, (await boxOf(page, '.lang-switch')).top));
+  expect(instruction.bottom).toBeLessThanOrEqual((await boxOf(page, '.lang-switch')).top);
   await expectNoHorizontalScroll(page);
 });
 
@@ -636,202 +631,6 @@ test('home keywords: on a touch screen, the drag hint plays once the rails have 
   expect((await railPositions(page)).x).toEqual(again.x);
 });
 
-test('home keywords: the overheard option fills the first screen, and the objects start below it', async ({ page }) => {
-  await page.goto(`${base}?keywords=overheard-2`);
-  const stage = page.locator('.kw-stage.kw-overheard-2');
-  await expect(stage.locator('.kw-word').first()).toBeVisible();
-  const measure = () => page.evaluate(() => ({
-    screen: window.innerHeight,
-    intro: document.querySelector('.home-intro')!.getBoundingClientRect().bottom,
-    instruction: document.querySelector('.field-instruction')!.getBoundingClientRect().bottom,
-    field: document.querySelector('.object-field')!.getBoundingClientRect().top,
-    stage: document.querySelector('.kw-stage')!.getBoundingClientRect().height,
-  }));
-  const first = await measure();
-  expect(Math.abs(first.intro - first.screen)).toBeLessThanOrEqual(1);
-  expect(first.instruction).toBeLessThanOrEqual(first.screen);
-  expect(first.field).toBeGreaterThanOrEqual(first.screen);
-  await expect(page.locator('.home-lead')).toBeInViewport();
-  await expect(page.getByRole('button', { name: 'Остановить слова' })).toBeInViewport();
-
-  // A shorter window: the first screen follows it, and the stage keeps only words that fit.
-  const viewport = page.viewportSize()!;
-  await page.setViewportSize({ width: viewport.width, height: viewport.height - 120 });
-  await expect.poll(async () => (await measure()).stage).toBe(first.stage - 120);
-  const shorter = await measure();
-  expect(Math.abs(shorter.intro - shorter.screen)).toBeLessThanOrEqual(1);
-  // Where each word stands, without the little way it travels as it comes and goes.
-  await expect.poll(() => stage.evaluate((frame) => [...frame.querySelectorAll<HTMLElement>('.kw-word')].filter((word) => (
-    word.offsetTop + word.offsetHeight > frame.clientHeight || word.offsetLeft + word.offsetWidth > frame.clientWidth
-  )).length)).toBe(0);
-  await expectNoHorizontalScroll(page);
-});
-
-test('home keywords: the overheard stage keeps several words up, none of them twice', async ({ page }) => {
-  await page.goto(`${base}?keywords=overheard-2`);
-  const words = page.locator('.kw-stage .kw-word');
-  const listed = await page.locator('.home-keywords li').count();
-  // As many as the stage has room for, short of the whole list, so that no word is up twice.
-  for (let reading = 0; reading < 8; reading += 1) {
-    const up = await words.allTextContents();
-    expect(new Set(up).size).toBe(up.length);
-    expect(up.length).toBeLessThanOrEqual(listed - 1);
-    await page.waitForTimeout(400);
-  }
-  await expect.poll(() => words.count(), { timeout: 6000 }).toBeGreaterThanOrEqual(Math.min(listed - 1, 3));
-});
-
-test('home keywords: the pause button and the instruction stand clear of the floating switches at every size', async ({ page }) => {
-  await page.goto(`${base}?keywords=overheard-2`);
-  const pause = page.getByRole('button', { name: 'Остановить слова' });
-  // Tablet, laptop and wide screens, a laptop zoomed to 200%, a short window, a phone upright and held sideways.
-  for (const [width, height] of [[1024, 768], [1440, 900], [1920, 1080], [720, 450], [1024, 520], [390, 664], [664, 390]]) {
-    await page.setViewportSize({ width, height });
-    await expect(pause, `${width}×${height}`).toBeInViewport({ ratio: 1 });
-    const [button, instruction, options, languages] = await Promise.all(
-      ['.kw-control', '.field-instruction', '.kw-switch', '.lang-switch'].map((selector) => boxOf(page, selector)),
-    );
-    for (const floating of [options, languages]) {
-      expect(overlap(button, floating), `pause button at ${width}×${height}`).toBe(false);
-      // Not even touching: the button is in the stage's top corner, the switches at the bottom of the screen.
-      expect(floating.top - button.bottom, `pause button at ${width}×${height}`).toBeGreaterThan(24);
-    }
-    expect(instruction.bottom, `instruction at ${width}×${height}`).toBeLessThanOrEqual(height);
-    // The instruction's own line may run the page's width; its words are what must stay clear.
-    const words = await page.locator('.field-instruction').evaluate((node) => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const { left, top, right, bottom } = range.getBoundingClientRect();
-      return { left, top, right, bottom };
-    });
-    for (const floating of [options, languages]) expect(overlap(words, floating), `instruction at ${width}×${height}`).toBe(false);
-  }
-});
-
-test('home keywords: the overheard words are all one size and one weight, and blur only a little as they come and go', async ({ page }) => {
-  await withManyKeywords(page);
-  await page.goto(`${base}?keywords=overheard-2`);
-  const words = page.locator('.kw-stage .kw-word');
-  await expect.poll(() => words.count()).toBeGreaterThan(3);
-  const seen = { type: new Set<string>(), blur: 0 };
-  for (let reading = 0; reading < 12; reading += 1) {
-    for (const [size, weight, filter] of await words.evaluateAll((nodes) => nodes.map((node) => {
-      const style = getComputedStyle(node);
-      return [style.fontSize, style.fontWeight, style.filter];
-    }))) {
-      seen.type.add(`${size} ${weight}`);
-      seen.blur = Math.max(seen.blur, Number(/blur\(([\d.]+)px\)/.exec(filter)?.[1] ?? 0));
-    }
-    await page.waitForTimeout(250);
-  }
-  expect([...seen.type]).toHaveLength(1);
-  expect(seen.blur).toBeGreaterThan(0);
-  expect(seen.blur).toBeLessThanOrEqual(3);
-});
-
-test('home keywords: no two overheard words stand where they would read as one phrase', async ({ page }) => {
-  await withManyKeywords(page);
-  // The test's own screen, then a tablet upright, where the critic found the most merged pairs.
-  for (const size of [page.viewportSize()!, { width: 768, height: 1024 }]) {
-    await page.setViewportSize(size);
-    await page.goto(`${base}?keywords=overheard-2`);
-    await expect.poll(() => page.locator('.kw-stage .kw-word').count()).toBeGreaterThan(3);
-    for (let reading = 0; reading < 14; reading += 1) {
-      expect(await merged(page), `${size.width}×${size.height}`).toEqual([]);
-      await page.waitForTimeout(300);
-    }
-  }
-});
-
-test('home keywords: a new width keeps the overheard words that still fit', async ({ page, isMobile }) => {
-  await withManyKeywords(page);
-  await page.goto(`${base}?keywords=overheard-2`);
-  const stage = page.locator('.kw-stage.kw-overheard-2');
-  const words = stage.locator('.kw-word');
-  await expect(words.first()).toBeVisible();
-  await page.waitForTimeout(2600);
-  const before = await words.evaluateAll((nodes) => {
-    for (const node of nodes) node.setAttribute('data-was', '');
-    return nodes.length;
-  });
-  const width = (await stage.boundingBox())!.width;
-  // A window a little narrower: a browser's sidebar opening, say.
-  const viewport = page.viewportSize()!;
-  await page.setViewportSize({ width: viewport.width - (isMobile ? 16 : 40), height: viewport.height });
-  await expect.poll(async () => (await stage.boundingBox())!.width).toBeLessThan(width);
-  await page.waitForTimeout(100);
-  const kept = await stage.locator('.kw-word[data-was]').count();
-  expect(kept, `kept ${kept} of ${before}`).toBeGreaterThanOrEqual(Math.ceil(before * 0.6));
-  // Those that stayed stand whole on the narrower stage, and still apart.
-  expect(await stage.evaluate((frame) => [...frame.querySelectorAll<HTMLElement>('.kw-word')].filter((word) => (
-    word.offsetTop + word.offsetHeight > frame.clientHeight || word.offsetLeft + word.offsetWidth > frame.clientWidth
-  )).length)).toBe(0);
-  expect(await merged(page)).toEqual([]);
-  // The stage fills again by itself.
-  await expect.poll(() => words.count(), { timeout: 6000 }).toBeGreaterThanOrEqual(before - 1);
-});
-
-test('home keywords: the overheard stage opens half full, and the rest of its words arrive within two seconds', async ({ page }) => {
-  await withManyKeywords(page);
-  // With the page's timers stopped, the stage shows only the words it opens with.
-  await page.clock.install();
-  await page.clock.pauseAt(Date.now() + 1000);
-  await page.goto(`${base}?keywords=overheard-2`);
-  const words = page.locator('.kw-stage .kw-word');
-  await expect(words.first()).toBeVisible();
-  const opening = await words.count();
-  expect(opening).toBeGreaterThanOrEqual(2);
-  // All of them clear at once: none is still rising or already going.
-  for (const opacity of await words.evaluateAll((nodes) => nodes.map((node) => Number(getComputedStyle(node).opacity)))) expect(opacity).toBeGreaterThan(0.95);
-  // Two seconds of the page's time: the other half has arrived, one word at a time.
-  await page.clock.runFor(2000);
-  const full = await words.count();
-  expect(full).toBeGreaterThanOrEqual(Math.ceil(opening * 1.5));
-  expect(full).toBeLessThanOrEqual(opening * 2);
-});
-
-test('home keywords: a phone screen holds about eight overheard words at once', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'a phone');
-  await page.setViewportSize({ width: 390, height: 664 });
-  await withManyKeywords(page);
-  await page.goto(`${base}?keywords=overheard-2`);
-  const words = page.locator('.kw-stage .kw-word');
-  await expect(words.first()).toBeVisible();
-  await page.waitForTimeout(2500);
-  // Words that can be read: one still rising out of the fog, or nearly gone back into it, does not count.
-  const counts: number[] = [];
-  for (let reading = 0; reading < 12; reading += 1) {
-    counts.push(await words.evaluateAll((nodes) => nodes.filter((node) => Number(getComputedStyle(node).opacity) > 0.5).length));
-    await page.waitForTimeout(400);
-  }
-  const mean = counts.reduce((sum, count) => sum + count, 0) / counts.length;
-  expect(mean, counts.join(' ')).toBeGreaterThanOrEqual(6);
-  expect(mean, counts.join(' ')).toBeLessThanOrEqual(10);
-});
-
-test('home keywords: a word under the mouse stays, and the other words go on', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'no mouse on a phone');
-  await page.goto(`${base}?keywords=overheard-2`);
-  const stage = page.locator('.kw-stage');
-  const states = () => stage.locator('.kw-word').evaluateAll((words) => words.map((word) => getComputedStyle(word).animationPlayState));
-  // Over the stage but over no word, nothing stops.
-  await stage.hover({ position: { x: 2, y: 2 } });
-  await expect(stage.locator('.kw-word').first()).toBeVisible();
-  const word = stage.locator('.kw-word').last();
-  await word.hover();
-  await expect.poll(async () => (await states()).filter((state) => state === 'paused').length).toBe(1);
-  expect((await states()).filter((state) => state === 'running').length).toBeGreaterThan(0);
-  await expect(stage).not.toHaveAttribute('data-paused', '');
-});
-
-test('home keywords: the overheard words can be paused', async ({ page }) => {
-  await page.goto(`${base}?keywords=overheard-2`);
-  await page.getByRole('button', { name: 'Остановить слова' }).click();
-  await expect(page.locator('.kw-stage')).toHaveAttribute('data-paused', '');
-  await page.getByRole('button', { name: 'Запустить слова' }).click();
-  await expect(page.locator('.kw-stage')).not.toHaveAttribute('data-paused', '');
-});
-
 test('home keywords: reduced motion leaves still, readable words', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base);
@@ -840,19 +639,13 @@ test('home keywords: reduced motion leaves still, readable words', async ({ page
   // The wrapped list is centred and balanced, like the lead above it and the instruction below.
   await expect(page.locator('.home-keywords')).toHaveCSS('text-align', 'center');
   expect(await page.locator('.home-keywords').evaluate((list) => getComputedStyle(list).textWrapStyle ?? getComputedStyle(list).textWrap)).toBe('balance');
-  await page.goto(`${base}?keywords=overheard-2`);
-  const first = page.locator('.kw-stage .kw-word').first();
-  await expect(first).toBeVisible();
-  const text = await page.locator('.kw-stage').innerText();
-  await page.waitForTimeout(600);
-  expect(await page.locator('.kw-stage').innerText()).toBe(text);
-  await expect(page.getByRole('button', { name: 'Остановить слова' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Показать другие слова' }).click();
-  await expect(first).toBeVisible();
+  // In the lead's own size, as the rails are.
+  expect(await page.locator('.home-keywords').evaluate((list) => getComputedStyle(list).fontSize))
+    .toBe(await page.locator('.home-lead').evaluate((lead) => getComputedStyle(lead).fontSize));
 });
 
 test('home keywords: in the wrapped list a phrase never breaks across lines, and its dot stays with it', async ({ page }) => {
-  // The list as it shows with reduced motion in the rails option, and without JavaScript.
+  // The list as it shows with reduced motion, and without JavaScript.
   await withManyKeywords(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(base);

@@ -104,6 +104,68 @@
   }
 }
 
+/* Type. Two families. Noto Sans names and labels: the menu, the lead, facts, captions, chips, the map, buttons and
+   headings. Noto Serif sets long reading text: the essay and its voices, «История проекта» and «От автора». Base.astro
+   assembles both with their Armenian companions; a file loads only when a page uses its letters, so the serif
+   arrives only on a page with long text. No italic file is loaded, since Armenian has none and the texts use none,
+   so no rule asks for italic.
+   Every font-size, font-weight, line-height and letter-spacing in site/src is one of these tokens
+   (src/lib/type.test.ts checks it). The two exceptions are marked where they stand: the quotation mark a voice
+   draws, and the numbers on the map's markers, which are in the drawing's own units. */
+:root {
+  --font-sans: "Site Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-read: "Site Serif", Georgia, "Times New Roman", serif;
+
+  --text-xs: .8rem;    /* labels in capitals, credits, the language switch, map keys */
+  --text-sm: .9rem;    /* captions, second lines, chips, pills, the footer */
+  --text-base: 1rem;   /* facts, lists, controls */
+  --text-read: clamp(1.0625rem, 1rem + .3vw, 1.2rem); /* long text */
+  --text-voice: 1.15em; /* a voice's words: 1.15 of the essay around them at every width (Alex, 2026-12-09) */
+  --text-md: 1.15rem;  /* names on cards, a page's sub-line */
+  --text-lg: clamp(1.15rem, 1rem + .7vw, 1.75rem); /* the essay's ### headings */
+  /* The home instruction: the range of --text-lg on a slope of its own, which keeps it smaller than the lead at
+     every width. */
+  --text-instruction: clamp(1.15rem, 2.7vw, 1.75rem);
+  --text-xl: clamp(1.5rem, 1.25rem + 1.1vw, 2.2rem); /* section headings */
+  --text-lead: clamp(1.25rem, 4.2vw, 2.5rem); /* the home lead and its keywords */
+  --text-2xl: clamp(2.4rem, 1.5rem + 4.2vw, 5.25rem); /* page titles */
+  /* The menu, which composes the title: two lines (LOST & FOUND / ПОКР АЙРУМ) with the first, longer line spanning
+     the width, or the whole title on one line. Both come from the words' measured widths in Site Sans 700 at
+     -.045em: the full line with its gaps ≈ 13.6em, «LOST & FOUND» ≈ 6.94em, «ПОКР АЙРУМ» ≈ 6.4em. Re-measure if the
+     menu words or the font change. */
+  --text-title: 14cqi;
+  --text-title-line: 7.2cqi;
+
+  --weight-regular: 400;
+  --weight-strong: 600;  /* names of things, headings, the instruction */
+  --weight-display: 700; /* the menu, and small type inside a filled shape: the language switch, a map marker's number */
+
+  --leading-none: 1;       /* a mark or a number in its own box */
+  --leading-tight: 1.05;   /* titles and headings */
+  --leading-lead: 1.2;     /* the home lead */
+  --leading-snug: 1.3;     /* names, lists, controls, keywords */
+  --leading-caption: 1.45; /* captions and second lines */
+  --leading-body: 1.6;     /* facts and short text, a voice's words */
+  --leading-read: 1.7;     /* long text */
+  --leading-title: 1.16;      /* the menu on two lines */
+  --leading-title-line: 1.02; /* the menu on one line */
+
+  --tracking-title: -.045em;
+  --tracking-display: -.04em;
+  --tracking-heading: -.02em;
+  --tracking-lead: -.01em;
+  --tracking-caps: .08em;
+}
+/* The place name's width differs by language: English full line ≈ 13.44em; Armenian full line ≈ 14.4em,
+   «ՊՈԿՐ ԱՅՐՈՒՄ» ≈ 7.18em (wider than «LOST & FOUND»). */
+html[lang="en"] { --text-title-line: 7.3cqi; }
+html[lang="hy"] { --text-title: 13.6cqi; --text-title-line: 6.8cqi; }
+/* Wide screens: the lead is one line across the title's width. 2.45cqi fits the longest lead (≈ 39.5em in Site Sans
+   at -.01em) with a little to spare. Re-measure if a lead gets longer; a longer one wraps onto a second line. */
+@media (orientation: landscape) and (min-width: 900px) {
+  :root { --text-lead: 2.45cqi; --text-instruction: clamp(1.15rem, 2.1cqi, 1.75rem); }
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { background: var(--paper); color: var(--ink); -webkit-text-size-adjust: 100%; }
 body {
@@ -114,9 +176,10 @@ body {
   position: relative; /* the grain covers the whole page */
   overflow-x: clip;
   background: var(--paper);
-  font-family: "Site Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 1rem;
-  line-height: 1.6;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
 }
 main { flex: 1 0 auto; }
 main:focus { outline: none; }
@@ -124,7 +187,7 @@ a { color: inherit; text-underline-offset: .2em; }
 img { max-width: 100%; height: auto; }
 /* <picture> only offers AVIF before WebP (Photo.astro); the <img> inside lays out as if it stood alone. */
 picture { display: contents; }
-h1, h2, h3 { line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
+h1, h2, h3 { line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); font-weight: var(--weight-strong); }
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 3px; }
 
 .visually-hidden {
@@ -167,38 +230,28 @@ h1, h2, h3 { line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
 /* Header: the three menu words compose the title. */
 .site-header { position: relative; z-index: 20; padding: clamp(1rem, 3vw, 2.25rem) var(--gutter) 0; container-type: inline-size; }
 /* Landscape: the whole title is one line across the full width. Portrait: two lines
-   (LOST & FOUND / ПОКР АЙРУМ), sized so the first, longer line spans the width.
-   Font sizes come from the words' measured widths in Site Sans 700 at -.045em: the full line
-   with its gaps ≈ 13.6em, «LOST & FOUND» ≈ 6.94em, «ПОКР АЙРУМ» ≈ 6.4em. Re-measure if the menu words or the font change. */
+   (LOST & FOUND / ПОКР АЙРУМ), sized so the first, longer line spans the width. The sizes are measured fits, kept
+   per language with the type tokens at the top of this file. */
 .title-menu {
   display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .28em;
-  font-size: 14cqi;
-  font-weight: 700; line-height: 1.16; letter-spacing: -.045em; text-transform: uppercase;
+  font-size: var(--text-title);
+  font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-title); text-transform: uppercase;
 }
 .title-break { flex-basis: 100%; height: 0; }
 .title-menu .title-place { white-space: nowrap; }
-/* .065em wider than the title's other spaces (its letter-spacing is -.045em). */
-.title-gap { letter-spacing: .02em; }
+/* The space inside the place name is .065em wider than the title's other spaces. */
+.title-gap { letter-spacing: calc(var(--tracking-title) + .065em); }
 @media (orientation: landscape) {
-  .title-menu { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; font-size: 7.2cqi; line-height: 1.02; }
+  .title-menu { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; font-size: var(--text-title-line); line-height: var(--leading-title-line); }
   .title-break { display: none; }
-}
-/* The place name's width differs by language: English full line ≈ 13.44em; Armenian full line ≈ 14.4em,
-   «ՊՈԿՐ ԱՅՐՈՒՄ» ≈ 7.18em (wider than «LOST & FOUND»). */
-html[lang="hy"] .title-menu { font-size: 13.6cqi; }
-@media (orientation: landscape) {
-  html[lang="en"] .title-menu { font-size: 7.3cqi; }
-  html[lang="hy"] .title-menu { font-size: 6.8cqi; }
 }
 /* A phone held upright shows the two-line title on LOST only, where it is the poster. On every other page
    (data-compact) it is the landscape line at the same proportions, a third of the height, so the page's own content
    starts on the first screen. At this size the underline of the current section needs a floor to stay visible. */
 @media (orientation: portrait) and (max-width: 559px) {
   .site-header[data-compact] { padding-top: var(--step-1); }
-  .site-header[data-compact] .title-menu { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; font-size: 7.2cqi; line-height: 1.02; }
+  .site-header[data-compact] .title-menu { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; font-size: var(--text-title-line); line-height: var(--leading-title-line); }
   .site-header[data-compact] .title-break { display: none; }
-  html[lang="en"] .site-header[data-compact] .title-menu { font-size: 7.3cqi; }
-  html[lang="hy"] .site-header[data-compact] .title-menu { font-size: 6.8cqi; }
   .site-header[data-compact] .title-menu a { text-decoration-thickness: max(.07em, 2.5px); text-underline-offset: max(.07em, 3px); }
 }
 .title-menu a {
@@ -210,34 +263,28 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
 }
 .title-menu a:hover { text-decoration-line: underline; text-decoration-color: var(--muted); }
 .title-menu a[aria-current] { text-decoration-line: underline; text-decoration-color: var(--clay); }
-.title-amp { color: var(--muted); font-weight: 400; }
-.site-phrase { max-width: 52ch; margin: .6rem 0 0; color: var(--muted); font-size: clamp(.95rem, 1.4vw, 1.1rem); line-height: 1.45; }
+.title-amp { color: var(--muted); font-weight: var(--weight-regular); }
+.site-phrase { max-width: 52ch; margin: .6rem 0 0; color: var(--muted); font-size: var(--text-base); line-height: var(--leading-caption); }
 
 /* LOST (home) */
 .home-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) 0; }
 /* The lead runs the title's width and scales with it; on wide screens it is one line. The keywords are shuffled on each
-   visit; with JavaScript one of the two options in components/keywords/ shows them (rails or overheard, picked with the
-   trial switch); without it, or with reduced motion in the rails option, the list wraps, centred like the lead. The
-   instruction sits centred on its own line, right above the objects; its weight sets it apart from the keywords, as
-   the page's one instruction, and it grows with the screen while staying smaller than the lead.
-   --lead-size is the lead's font size; the rails (components/keywords/Rails.astro) are set in it too. */
-.home-intro { container-type: inline-size; overflow-x: clip; --lead-size: clamp(1.25rem, 4.2vw, 2.5rem); }
-.home-lead { margin: 0; font-size: var(--lead-size); line-height: 1.22; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
-.home-keywords { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; text-align: center; text-wrap: balance; }
-.home-keywords { padding: 0; list-style: none; }
+   visit and set in the lead's own size: with JavaScript as rails (components/keywords/Rails.astro), whose stage takes
+   the list's place; without it, or with reduced motion, the list wraps, centred like the lead. The instruction sits
+   centred on its own line, right above the objects; its weight sets it apart from the keywords, as the page's one
+   instruction, and it grows with the screen while staying smaller than the lead. */
+.home-intro { container-type: inline-size; overflow-x: clip; }
+.home-lead { margin: 0; font-size: var(--text-lead); line-height: var(--leading-lead); letter-spacing: var(--tracking-lead); text-align: center; text-wrap: balance; }
+.home-keywords, .kw-stage { margin-top: .9rem; color: var(--muted); font-size: var(--text-lead); line-height: var(--leading-snug); }
+.home-keywords { padding: 0; list-style: none; text-align: center; text-wrap: balance; }
 /* A phrase stays on one line with its dot: a line breaks only between two phrases. One wider than the screen wraps
    inside its own box. */
 .home-keywords li { display: inline-block; max-width: 100%; }
 .home-keywords li:not(:last-child)::after { content: "\00a0·"; }
-.field-instruction { margin: clamp(1.5rem, 4vw, 3rem) 0 0; color: var(--ink); font-size: clamp(1.15rem, 2.7vw, 1.75rem); font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
+.field-instruction { margin: clamp(1.5rem, 4vw, 3rem) 0 0; color: var(--ink); font-size: var(--text-instruction); font-weight: var(--weight-strong); line-height: var(--leading-snug); text-align: center; text-wrap: balance; }
 .field-instruction-arrow { margin-right: .5em; }
-/* 2.45cqi fits the longest lead (≈ 39.8em in Site Sans at -.01em) on one line, with a little to spare.
-   Re-measure if a lead gets longer; a longer one wraps onto a second line. */
 @media (orientation: landscape) and (min-width: 900px) {
-  .home-intro { --lead-size: 2.45cqi; }
-  .home-lead { line-height: 1.15; }
-  .home-keywords { margin-top: 1.1rem; font-size: 2.2cqi; }
-  .field-instruction { font-size: clamp(1.15rem, 2.1cqi, 1.75rem); }
+  .home-keywords, .kw-stage { margin-top: 1.1rem; }
 }
 
 /* Object field (ObjectField.astro, docs/collage-algorithm.md) */
@@ -305,7 +352,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
     position: absolute; z-index: 3; top: calc(100% - .5rem); left: 50%; transform: translateX(-50%);
     width: max(100%, 17rem); max-width: 22rem; padding: .75rem .9rem;
     border-radius: .7rem; background: var(--paper-light); box-shadow: var(--shadow-card);
-    display: block; color: var(--ink); font-size: .85rem; line-height: 1.45; pointer-events: none;
+    display: block; color: var(--ink); font-size: var(--text-sm); line-height: var(--leading-caption); pointer-events: none;
   }
   /* Near the field's edges the card hangs from the object's own edge instead (see storyAlignment). */
   .object-card:is(:hover, :focus-visible) .object-story[data-align="start"] { left: 0; transform: none; }
@@ -317,16 +364,17 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .placeholder-box {
   display: grid; place-items: center;
   border: 2px dashed var(--line); border-radius: 1.2rem;
-  color: var(--muted); font-size: .95rem; text-align: center;
+  color: var(--muted); font-size: var(--text-sm); text-align: center;
 }
-.placeholder-text { margin: 0; padding: 1rem 1.2rem; border: 2px dashed var(--line); border-radius: .8rem; color: var(--muted); font-style: italic; }
+.placeholder-text { margin: 0; padding: 1rem 1.2rem; border: 2px dashed var(--line); border-radius: .8rem; color: var(--muted); }
 
 /* Shared page layout */
 .page-shell { margin: 0 var(--gutter); padding: clamp(1.5rem, 4vw, 3.5rem) 0 clamp(4rem, 9vw, 7rem); }
 /* Home: the map follows the object field directly; its own top margin is the gap. */
 .home-map { padding-top: 0; }
-.page-head h1 { margin: 0; font-size: clamp(2.6rem, 7vw, 5.5rem); letter-spacing: -.04em; overflow-wrap: anywhere; }
-.page-sub { margin: .75rem 0 0; color: var(--muted); font-size: clamp(1rem, 1.6vw, 1.2rem); }
+/* A page's title: FOUND, a project, the 404 page. */
+.page-head h1, .project-head h1, .not-found h1 { margin: 0; font-size: var(--text-2xl); letter-spacing: var(--tracking-display); overflow-wrap: anywhere; }
+.page-sub { margin: .75rem 0 0; color: var(--muted); font-size: var(--text-md); line-height: var(--leading-snug); }
 
 /* FOUND catalogue */
 .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(9rem, 20vw, 15rem)), 1fr)); gap: clamp(1rem, 3vw, 2.5rem); margin: clamp(2rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; }
@@ -341,22 +389,21 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .catalogue-photo img { position: absolute; inset: 0; object-fit: cover; filter: var(--dim-photos); }
 .catalogue-tile:hover .catalogue-photo img, .catalogue-tile:focus-visible .catalogue-photo img { transform: scale(1.03); }
 .project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
-.catalogue-title { margin-top: .5rem; font-size: 1.15rem; font-weight: 650; line-height: 1.25; }
+.catalogue-title { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
 .catalogue-tile:hover .catalogue-title { text-decoration: underline; }
-.catalogue-team { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+.catalogue-team { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-caption); }
 /* The smallest phones (320px) still get two tiles in a row, as wider phones do. Narrower than that (a zoomed-in
    phone) one tile per row reads better. Up to 359px a tile is narrow enough that long words in a title hyphenate. */
 @media (min-width: 300px) and (max-width: 339px) {
   .catalogue { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .catalogue-title { font-size: 1.05rem; }
+  .catalogue-title { font-size: var(--text-base); }
 }
 @media (min-width: 300px) and (max-width: 359px) { .catalogue-title { hyphens: auto; overflow-wrap: break-word; } }
 
 /* Project page */
 .back-row { margin: 0 0 1.5rem; }
-.back-link { display: inline-flex; align-items: center; min-height: 48px; font-size: .95rem; }
+.back-link { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--text-sm); }
 .project-head { margin: 0 0 2rem; }
-.project-head h1 { margin: 0; font-size: clamp(2.4rem, 6.5vw, 5rem); letter-spacing: -.04em; overflow-wrap: anywhere; }
 .project-main { container-type: inline-size; }
 .project-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem clamp(1.5rem, 4vw, 4rem); margin: 0; }
 /* Two columns where they fit: team and studio on the left, materials beside them. */
@@ -364,11 +411,11 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   .project-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
   .project-fact-materials { grid-column: 2; grid-row: 1 / span 2; }
 }
-.project-facts dt, .project-objects h2, .project-where .place-map-where h2 { color: var(--muted); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+.project-facts dt, .project-objects h2, .project-where .place-map-where h2 { color: var(--muted); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .project-facts dd { margin: .3rem 0 0; }
 /* On the project page the object and «where is it» are labelled like the facts beside them, their pictures level with
    the facts' text. */
-.project-objects h2, .project-where .place-map-where h2 { margin: 0 0 .3rem; font-weight: 400; line-height: inherit; }
+.project-objects h2, .project-where .place-map-where h2 { margin: 0 0 .3rem; font-weight: var(--weight-regular); line-height: inherit; }
 .project-facts dd .prose > :first-child { margin-top: 0; }
 /* The object is one linked cut-out and caption; its story sits beside it where the facts' columns fit. */
 .project-objects { container-type: inline-size; margin-top: clamp(2rem, 5vw, 3rem); }
@@ -376,11 +423,11 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .project-object { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .project-object-link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: .75rem; width: min(100%, 18rem); text-decoration: none; }
 .project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); }
-.project-object-name { font-weight: 650; }
+.project-object-name { font-weight: var(--weight-strong); }
 .project-object-link:is(:hover, :focus-visible) .project-object-name { text-decoration: underline; }
 .project-object-link:is(:hover, :focus-visible) img { filter: var(--lift-tile-up); }
-.object-story-text { max-width: 60ch; margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.5; }
-.project-object-circle { color: var(--muted); font-size: .95rem; }
+.object-story-text { max-width: 60ch; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-caption); }
+.project-object-circle { color: var(--muted); font-size: var(--text-sm); }
 .project-object-circle a { display: block; width: min(11rem, 60vw); }
 .project-object-circle .project-circle { width: 100%; }
 @container (min-width: 34rem) {
@@ -406,7 +453,9 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .project-where-placeholder { flex: 1 1 0px; margin: 0; min-height: calc(100cqw * 420 / 640); max-height: calc(100cqw * 1.4); }
 .project-texts .project-text:first-child { margin-top: 0; }
 .project-text { max-width: 68ch; margin-top: clamp(2.5rem, 6vw, 4.5rem); }
-.project-text h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0 0 1rem; }
+.project-text h2 { font-size: var(--text-xl); margin: 0 0 1rem; }
+/* «История проекта» and «От автора» are long reading text, set as the essay on ПОКР АЙРУМ is. */
+.project-text .prose { font-family: var(--font-read); font-size: var(--text-read); line-height: var(--leading-read); }
 .project-story-link { max-width: 68ch; margin: .5rem 0 0; }
 .project-story-link a { display: inline-block; padding: .7rem 0; }
 .main-media-placeholder { margin: 0; aspect-ratio: 4 / 3; }
@@ -421,7 +470,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 @media (min-width: 700px) { .process-row { grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr)); } }
 /* The studio's other projects: FOUND's tiles; on phones one row that scrolls sideways to the screen edges. */
 .project-related { margin-top: clamp(4rem, 10vw, 7rem); min-width: 0; } /* a grid item: lets the phone carousel scroll inside instead of widening the page */
-.project-related h2 { font-size: clamp(1.5rem, 3vw, 2.2rem); margin: 0; }
+.project-related h2 { font-size: var(--text-xl); margin: 0; }
 .project-related-all { margin: .4rem 0 0; }
 .project-related-all a { display: inline-flex; align-items: center; min-height: 48px; }
 .project-related-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(9rem, 14vw, 12rem)), 1fr)); gap: 1.5rem; margin-top: clamp(1.25rem, 3vw, 2rem); }
@@ -451,7 +500,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
 .daynight { display: grid; grid-template-columns: auto auto 1fr; gap: .75rem .25rem; align-items: center; }
 .daynight > label {
   display: inline-flex; align-items: center; justify-content: center; min-width: 4.5rem; min-height: 44px; padding: 0 1rem;
-  border: 1.5px solid var(--line); color: var(--muted); font-size: .9rem; font-weight: 700; cursor: pointer;
+  border: 1.5px solid var(--line); color: var(--muted); font-size: var(--text-sm); cursor: pointer;
 }
 .daynight > label:first-of-type { border-radius: 999px 0 0 999px; }
 .daynight > label:last-of-type { border-left: 0; border-radius: 0 999px 999px 0; }
@@ -473,7 +522,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lightbox-close {
   position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   min-width: 48px; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px;
-  background: var(--veil-button); color: var(--photo-ink); font: inherit; font-weight: 700; cursor: pointer;
+  background: var(--veil-button); color: var(--photo-ink); font: inherit; font-weight: var(--weight-strong); cursor: pointer;
 }
 
 .prose { overflow-wrap: break-word; }
@@ -484,7 +533,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .media-figure { margin: 0; }
 .media-figure > a.zoomable { display: block; cursor: zoom-in; }
 .media-figure img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); }
-.media-figure figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .6rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.media-figure figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .6rem; color: var(--muted); font-family: var(--font-sans); font-size: var(--text-sm); line-height: var(--leading-caption); }
 .video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; background: var(--photo-ink); }
 .video-frame iframe, .video-facade { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-facade { display: block; }
@@ -505,26 +554,29 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .video-facade:focus-visible { outline-offset: -6px; outline-color: var(--photo-paper); }
 
 /* Longread */
-/* The text column sits in the middle of the page (Alex, 2026-12-08). The contents, the text and the ways on after
-   it take their width from .longread-col, so they share both edges; what stands in them sets its own type size. */
-.longread-col { max-width: 68ch; margin-inline: auto; font-size: clamp(1.02rem, 1.3vw, 1.15rem); }
-.longread-layout { position: relative; max-width: 68ch; margin: clamp(2rem, 5vw, 3.5rem) auto 0; font-size: clamp(1.02rem, 1.3vw, 1.15rem); }
+/* The text column sits in the middle of the page (Alex, 2026-12-08). The contents and the ways on after the text
+   take their width from .longread-col, and the text from .longread-layout around it, so they share both edges; what
+   stands in them sets its own type size. The 68ch is counted in the sans at the reading size on all of them. */
+.longread-col { max-width: 68ch; margin-inline: auto; font-size: var(--text-read); }
+.longread-layout { position: relative; max-width: 68ch; margin: clamp(2rem, 5vw, 3.5rem) auto 0; font-size: var(--text-read); }
 /* The page measures the margins beside the text column against its own width (100cqw). */
 .longread { container-type: inline-size; }
-.longread-body { line-height: 1.7; }
+/* The essay is set in the reading serif. What names or labels inside it (headings, a voice's speaker, captions,
+   the projects of a story, a photo's slot) sets the sans again in its own rule. */
+.longread-body { font-family: var(--font-read); line-height: var(--leading-read); }
 .longread-body > :first-child { margin-top: 0; }
 /* A heading and the mark that links to it (SectionHeading.astro) share a line; the wrapper carries the id, the
    spacing and the type, and stops a little below the top of the screen when a link leads to it. */
-.section-head { clear: both; scroll-margin-top: 1.5rem; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; }
-.section-head-2 { margin: 2.5rem 0 1rem; font-size: clamp(1.5rem, 3vw, 2.2rem); }
-.section-head-3 { margin: 2rem 0 .75rem; font-size: clamp(1.15rem, 1.8vw, 1.4rem); }
+.section-head { clear: both; scroll-margin-top: 1.5rem; font-family: var(--font-sans); font-weight: var(--weight-strong); line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); }
+.section-head-2 { margin: 2.5rem 0 1rem; font-size: var(--text-xl); }
+.section-head-3 { margin: 2rem 0 .75rem; font-size: var(--text-lg); line-height: var(--leading-snug); }
 .section-head :is(h2, h3) { display: inline; margin: 0; font: inherit; letter-spacing: inherit; }
 /* A heading that names a studio links to its projects on FOUND (LongreadLink.astro). */
 .section-head :is(h2, h3) a { color: inherit; text-decoration-thickness: .06em; text-underline-offset: .15em; }
 .section-head :is(h2, h3) a:hover { text-decoration-color: var(--clay); }
 /* The mark: quiet beside the heading on a touch screen; with a mouse it shows when the heading is pointed at or the
    mark has focus. Its target reaches 48px around the small drawing. Once the link is copied it turns into a tick. */
-.section-link { position: relative; display: inline-block; margin-left: .45em; color: var(--muted); line-height: 1; vertical-align: baseline; }
+.section-link { position: relative; display: inline-block; margin-left: .45em; color: var(--muted); line-height: var(--leading-none); vertical-align: baseline; }
 .section-link::before { content: ""; position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; transform: translate(-50%, -50%); }
 .section-link svg { display: block; width: max(.72em, 17px); height: max(.72em, 17px); transform: translateY(.1em); }
 .section-link:hover { color: var(--ink); }
@@ -547,16 +599,17 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* Two voices in a row stand closer than a voice and the essay. */
 .voice + .voice { margin-top: -1.25rem; }
 /* The mark is the language's own: «ёлочки» in Russian and Armenian, “ in English. Its box is as tall as its line,
-   and the glyph, which sits low in a line, is lifted to the middle of it, level with the first line beside it. */
+   and the glyph, which sits low in a line, is lifted to the middle of it, level with the first line beside it.
+   Outside the type scale on purpose: the mark is drawn, a sans glyph sized and cropped to the sheet, not text. */
 .voice::before {
   content: "\AB"; grid-area: 1 / 1 / span 2 / 2; height: .6em; transform: translateY(-.12em);
-  color: var(--clay); font-size: 2.4em; font-weight: 600; line-height: .6;
+  color: var(--clay); font-family: var(--font-sans); font-size: 2.4em; font-weight: var(--weight-strong); line-height: .6;
 }
-.voice:lang(en)::before { content: "\201C"; height: .5em; transform: none; font-size: 3.2em; line-height: 1; }
-.voice-speaker { grid-column: 2; margin-bottom: .5rem; font-size: 1rem; line-height: 1.35; }
-.voice-speaker strong { font-weight: 650; }
+.voice:lang(en)::before { content: "\201C"; height: .5em; transform: none; font-size: 3.2em; line-height: var(--leading-none); }
+.voice-speaker { grid-column: 2; margin-bottom: .5rem; font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-snug); }
+.voice-speaker strong { font-weight: var(--weight-strong); }
 .voice-about { color: var(--muted); }
-.voice blockquote { grid-column: 2; margin: 0; font-size: 1.15em; line-height: 1.6; }
+.voice blockquote { grid-column: 2; margin: 0; font-size: var(--text-voice); line-height: var(--leading-body); }
 .voice blockquote p { margin: 0 0 .75em; }
 .voice blockquote > :last-child { margin-bottom: 0; }
 /* On a phone the sheet runs from edge to edge of the screen and its text keeps the essay's left edge; the mark
@@ -586,9 +639,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .photo-slot-frame {
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .35rem;
   aspect-ratio: var(--slot-ratio); padding: 1rem; border: 2px dashed var(--line); border-radius: .4rem;
-  background: var(--paper-light); color: var(--muted); font-size: .9rem; line-height: 1.4; text-align: center;
+  background: var(--paper-light); color: var(--muted); font-family: var(--font-sans); font-size: var(--text-sm); line-height: var(--leading-caption); text-align: center;
 }
-.photo-slot-hint { font-style: italic; }
+/* The hint under the slot's name, what the photo should show, is the team's note: in ink. */
+.photo-slot-hint { color: var(--ink); }
 /* A side slot right above a block that starts below it (a voice, a heading, a wide photo, a story list) would stand
    alone beside empty space, so it becomes a wide slot (Alex, 2026-12-09). The selector outranks the float rules below. */
 .longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) {
@@ -629,8 +683,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
    rows, each the project's cover cropped square with its title and team. One column on a phone, three from
    tablet width. A project with no picture keeps the same pale square, holding its found object or its circle.
    The selectors name the block first, so the text's own paragraph and list margins (.prose) don't reach in. */
-.story-projects { clear: both; margin: 2.25rem 0; padding: .9rem 0 .5rem; border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.35; }
-.story-projects .story-projects-label { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; }
+.story-projects { clear: both; margin: 2.25rem 0; padding: .9rem 0 .5rem; border-block: 1px solid var(--line); font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-snug); }
+.story-projects .story-projects-label { margin: 0 0 .25rem; color: var(--muted); font-size: var(--text-sm); }
 .story-projects .story-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
 /* From 1400px the block reaches the outer edge of the right-hand photo column, as a voice and a wide photo do
@@ -650,8 +704,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .story-thumb .project-circle { width: 50%; box-shadow: none; }
 .story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }
 /* In a narrow column a long word in a title hyphenates (words of ten letters and more) instead of breaking anywhere. */
-.story-title { font-weight: 650; line-height: 1.25; hyphens: auto; hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
-.story-team { color: var(--muted); font-size: .9rem; }
+.story-title { font-weight: var(--weight-strong); hyphens: auto; hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
+.story-team { color: var(--muted); font-size: var(--text-sm); }
 .story-row:is(:hover, :focus-visible) .story-title { text-decoration: underline; }
 .story-row:is(:hover, :focus-visible) .story-photo { transform: scale(1.04); }
 .story-row:is(:hover, :focus-visible) .cutout img { transform: rotate(-3deg) scale(1.05); }
@@ -665,13 +719,13 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* «Содержание» (LongreadContents.astro): a closed list at the top of the text. */
 .longread-toc { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
-.longread-toc details { border-block: 1px solid var(--line); font-size: 1rem; line-height: 1.3; }
-.longread-toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-right: .3rem; font-weight: 600; cursor: pointer; list-style: none; }
+.longread-toc details { border-block: 1px solid var(--line); font-size: var(--text-base); line-height: var(--leading-snug); }
+.longread-toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-right: .3rem; font-weight: var(--weight-strong); cursor: pointer; list-style: none; }
 .longread-toc details[open] { padding-bottom: .5rem; }
 .toc-list, .toc-list ol { margin: 0; padding: 0; list-style: none; }
 .toc-list a { display: flex; align-items: center; min-height: 48px; padding: .3rem 0; text-decoration: none; }
 .toc-list a:hover { text-decoration: underline; }
-.toc-list > li > a { font-weight: 600; }
+.toc-list > li > a { font-weight: var(--weight-strong); }
 .toc-list ol a { padding-left: 1.1rem; }
 /* From 960px (an iPad mini on its side, its tab sidebar open) the same list stands in the left margin and stays on
    screen beside the text, the section being read marked on its line; the share links hold the bottom. It stands
@@ -690,7 +744,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-rail {
     --side: calc((100cqw - 100%) / 2);
     display: block; position: absolute; top: 0; bottom: 0; right: calc(100% + 2.5rem); width: min(15rem, var(--side) - 2.5rem);
-    font-size: .875rem; line-height: 1.3;
+    font-size: var(--text-sm); line-height: var(--leading-snug);
   }
   /* The contents stand right beside the text, so a wide photo keeps to the column on the left. */
   .longread-body .media-figure[data-layout="wide"] { width: auto; margin-inline: 0; }
@@ -701,7 +755,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-rail-inner > nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: -6px; padding: 6px; position: relative; }
   .longread-rail .toc-list a { min-height: 40px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
   .longread-rail .toc-list > li > a { color: var(--ink); }
-  .longread-rail .toc-list ol a { padding-left: 1.5rem; font-weight: 400; }
+  .longread-rail .toc-list ol a { padding-left: 1.5rem; font-weight: var(--weight-regular); }
   .longread-rail .toc-list a:hover { color: var(--ink); }
   .longread-rail .toc-list a[aria-current] { color: var(--ink); }
   /* The mark of the section being read: one clay piece of the list's line, 1px tall and stretched by the script
@@ -722,7 +776,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .margin-object .cutout img { transition: filter 190ms ease; }
 .margin-object-label {
   position: absolute; top: calc(100% + .5rem); left: 50%; width: max-content; max-width: calc(100% + 3rem); transform: translateX(-50%);
-  color: var(--muted); font-size: .8rem; line-height: 1.25; text-align: center; text-wrap: balance;
+  color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-snug); text-align: center; text-wrap: balance;
   opacity: 0; transition: opacity 140ms ease; pointer-events: none;
 }
 .margin-object:focus-visible .cutout { transform: rotate(0deg) scale(1.05); }
@@ -741,10 +795,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
    own line. Each is its name over a row of pictures: the objects' cut-outs, with the link to a random one below, and
    the projects' covers cropped square. */
 .longread-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 2.5rem); margin-top: clamp(2.5rem, 6vw, 4rem); }
-.doors { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.35; }
+.doors { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-size: var(--text-base); line-height: var(--leading-snug); }
 .door { border-top: 1px solid var(--line); }
 .door-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; min-height: 48px; padding: .9rem 0 .8rem; text-decoration: none; }
-.door-label { font-weight: 600; }
+.door-label { font-weight: var(--weight-strong); }
 .door-link:is(:hover, :focus-visible) .door-label { text-decoration: underline; }
 .door-pictures { display: flex; gap: .4rem; margin-top: .7rem; }
 .door-cutouts { margin-left: -.3rem; }
@@ -754,14 +808,14 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .door-cover { flex: 0 1 3.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .45rem; background: var(--paper-light); }
 .door-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 .door-link:is(:hover, :focus-visible) .door-cover img { transform: scale(1.06); }
-.door-random { display: inline-block; margin-top: -.35rem; padding: .75rem 0 .9rem; font-size: .95rem; }
+.door-random { display: inline-block; margin-top: -.35rem; padding: .75rem 0 .9rem; font-size: var(--text-sm); }
 @media (min-width: 720px) {
   .doors { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
 }
 
 /* «Поделиться» (ShareRow.astro): the networks as round buttons with their marks in the page's ink, and text
    buttons for the share menu and for copying the link. */
-.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: 1rem; line-height: 1.3; }
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); font-size: var(--text-base); line-height: var(--leading-snug); }
 .share-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .share-networks { display: flex; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .share-network, .share-pill {
@@ -770,14 +824,14 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 .share-network { width: 48px; border-radius: 50%; }
-.share-pill { padding: 0 1.05rem; border-radius: 999px; font: inherit; font-size: .95rem; line-height: 1.2; cursor: pointer; }
+.share-pill { padding: 0 1.05rem; border-radius: 999px; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .share-pill[hidden] { display: none; }
 .share-network:hover, .share-pill:hover { border-color: var(--ink); }
 .share-network:focus-visible, .share-pill:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
 .share-pill-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .share-icon { display: block; }
-.share-status { flex-basis: 100%; min-height: 1.3em; margin: 0; color: var(--muted); font-size: .9rem; }
-.share-fallback { flex-basis: 100%; min-width: 0; min-height: 48px; padding: 0 .8rem; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--paper-light); color: var(--ink); font: inherit; font-size: .9rem; }
+.share-status { flex-basis: 100%; min-height: 1.3em; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.share-fallback { flex-basis: 100%; min-width: 0; min-height: 48px; padding: 0 .8rem; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--paper-light); color: var(--ink); font: inherit; font-size: var(--text-sm); }
 /* Under the contents in the margin: the same controls in less room, without their frames. */
 .share-row-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .9rem; font-size: inherit; }
 .share-row-compact .share-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -789,9 +843,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .share-row-compact .share-status:empty { min-height: 0; }
 
 /* 404 */
-.not-found h1 { margin: 0 0 1rem; font-size: clamp(2.2rem, 6vw, 4.5rem); }
+.not-found h1 { margin-bottom: 1rem; }
 .not-found-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
-.not-found-links a { display: inline-flex; align-items: center; min-height: 48px; font-size: 1.4rem; font-weight: 700; }
+.not-found-links a { display: inline-flex; align-items: center; min-height: 48px; font-size: var(--text-lg); font-weight: var(--weight-strong); }
 
 /* Footer */
 /* Footer: a slightly darker band. Narrow: text, Instagram, partners stacked. Wide: text and Instagram
@@ -801,7 +855,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   display: grid; gap: .75rem;
   padding: clamp(2rem, 5vw, 3.5rem) var(--gutter);
   background: var(--footer-band);
-  color: var(--muted); font-size: .95rem;
+  color: var(--muted); font-size: var(--text-sm);
 }
 .footer-text { margin: 0; color: var(--ink); }
 .footer-partners { display: flex; flex-wrap: wrap; gap: 0 2.5rem; margin: .5rem 0 0; padding: 0; list-style: none; }
@@ -835,7 +889,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   border-radius: 999px;
   background: var(--float); backdrop-filter: blur(8px);
   box-shadow: var(--shadow-float);
-  font-size: .78rem; font-weight: 700; letter-spacing: .06em;
+  font-size: var(--text-xs); font-weight: var(--weight-display); letter-spacing: var(--tracking-caps);
   transition: transform 180ms ease, opacity 180ms ease;
 }
 /* Keep links in the tab order; focus reveals them immediately, even while scrolled down. */
@@ -851,15 +905,15 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* Keep the last footer line clear of the language switch. */
 .site-footer { padding-bottom: calc(clamp(2rem, 5vw, 3.5rem) + 3.5rem); }
 
-/* Text not yet written in this language. */
-.pending { color: var(--muted); font-style: italic; text-decoration: underline dashed var(--line); text-decoration-thickness: 2px; text-underline-offset: .2em; }
+/* Text not yet written in this language: muted, on a dashed line. */
+.pending { color: var(--muted); text-decoration: underline dashed var(--line); text-decoration-thickness: 2px; text-underline-offset: .2em; }
 .pending-block { margin: 0; padding: 1rem 1.2rem; border: 2px dashed var(--line); border-radius: .8rem; text-decoration: none; }
 
 /* Map of places (PlaceMap.astro): an ink-on-paper drawing from OpenStreetMap and SRTM relief.
    Project places are clay, village notes paper with a muted ring, Green Camp a lichen square.
    Line widths stay in screen pixels at every size (non-scaling strokes). */
 .place-map { margin-top: clamp(3rem, 8vw, 6rem); container-type: inline-size; }
-.place-map-main > h2 { margin: 0 0 clamp(1rem, 3vw, 1.75rem); font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.place-map-main > h2 { margin: 0 0 clamp(1rem, 3vw, 1.75rem); font-size: var(--text-xl); }
 .place-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
 .place-map-figure { position: relative; margin: 0 calc(-1 * var(--gutter)); }
 .place-map-svg { display: block; width: 100%; height: auto; background: var(--paper-light); }
@@ -882,7 +936,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .pm-leaders circle { fill: var(--muted); }
 .pm-hit { fill: transparent; stroke: none; }
 .pm-dot { stroke-width: 1.5; transition: transform 160ms ease; transform-box: fill-box; transform-origin: center; }
-.pm-marker text { font-size: 13px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+/* Outside the type scale on purpose: 13 is in the drawing's own units and scales with the map, as its markers do. */
+.pm-marker text { font-size: 13px; font-weight: var(--weight-display); text-anchor: middle; pointer-events: none; }
 .pm-project .pm-dot { fill: var(--clay); stroke: var(--paper-light); }
 .pm-project text { fill: var(--paper-light); }
 .pm-note .pm-dot { fill: var(--paper-light); stroke: var(--muted); }
@@ -900,19 +955,19 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .place-map-credit {
   position: absolute; right: .5rem; bottom: .4rem; margin: 0;
   padding: 0 .4rem; border-radius: .3rem; background: var(--map-label);
-  color: var(--muted); font-size: .7rem; line-height: 1.6;
+  color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-caption);
 }
 .place-map-tip {
   position: absolute; z-index: 2; margin: 0; max-width: min(18rem, 60%);
   padding: .35rem .6rem; border-radius: .4rem; background: var(--ink); color: var(--paper-light);
-  font-size: .85rem; font-weight: 600; line-height: 1.3; pointer-events: none;
+  font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: var(--leading-snug); pointer-events: none;
   transform: translate(.9rem, -50%);
 }
 .place-map-tip[data-side="left"] { transform: translate(calc(-100% - .9rem), -50%); }
 .place-map-tip[hidden] { display: none; }
 
 .place-map-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-content: start; } /* the column never grows to a long word (zoomed-in phones) */
-.place-map-group h3 { margin: 0 0 .5rem; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.place-map-group h3 { margin: 0 0 .5rem; color: var(--muted); font-size: var(--text-xs); font-weight: var(--weight-regular); line-height: var(--leading-caption); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .place-map-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); column-gap: 1.5rem; margin: 0; padding: 0; list-style: none; }
 /* The row of the marker pointed at or clicked gets a clay wash reaching a little past the text. */
 .place-map-list > li { position: relative; isolation: isolate; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: .7rem; align-items: start; border-top: 1px solid var(--line); }
@@ -927,24 +982,24 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
    reaches past the dot, into the gutter and the row's padding. */
 .pm-key {
   position: relative; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; margin: .55rem 0 0; padding: 0;
-  border: 0; border-radius: 50%; background: none; font: inherit; font-size: .75rem; font-weight: 700; line-height: 1; cursor: pointer;
+  border: 0; border-radius: 50%; background: none; font: inherit; font-size: var(--text-xs); font-weight: var(--weight-display); line-height: var(--leading-none); cursor: pointer;
 }
 .pm-key::after { content: ""; position: absolute; inset: -.7rem -.55rem -.7rem -.6rem; }
 .pm-key.pm-project { background: var(--clay); color: var(--paper-light); }
 .pm-key.pm-note { border: 1.5px solid var(--muted); color: var(--muted); }
 .pm-key.pm-camp { border-radius: .3rem; background: var(--lichen); }
 .place-map-list > li[data-active] .pm-key.pm-project { background: var(--ink); }
-.pm-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
-.pm-name { font-weight: 600; }
-.pm-item-note { color: var(--muted); font-size: .9rem; }
-.pm-issue { color: var(--clay); font-size: .8rem; font-weight: 600; }
+.pm-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; line-height: var(--leading-snug); overflow-wrap: break-word; }
+.pm-name { font-weight: var(--weight-strong); }
+.pm-item-note { color: var(--muted); font-size: var(--text-sm); }
+.pm-issue { color: var(--clay); font-size: var(--text-xs); font-weight: var(--weight-strong); }
 .pm-issue::before { content: "! "; }
-.pm-links { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1rem; margin: -.6rem 0 .2rem; padding: 0; list-style: none; font-size: .9rem; }
+.pm-links { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1rem; margin: -.6rem 0 .2rem; padding: 0; list-style: none; font-size: var(--text-sm); }
 .pm-links a { display: inline-flex; align-items: center; min-height: 48px; }
 
 /* Per-project «where is it» map */
 .place-map-where { margin-top: clamp(2.5rem, 6vw, 4.5rem); }
-.place-map-where h2 { margin: 0 0 1rem; font-size: clamp(1.5rem, 3vw, 2.2rem); }
+.place-map-where h2 { margin: 0 0 1rem; font-size: var(--text-xl); }
 .place-map-small { margin: 0; max-width: 28rem; }
 /* The drawing is taller than the frame around the places (see PlaceMap); by default show just that frame. */
 .place-map-small .place-map-svg { aspect-ratio: 1 / var(--map-frame); border-radius: .8rem; }
@@ -956,7 +1011,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .place-map-open .place-map-svg { display: block; transition: box-shadow 190ms ease; }
 .place-map-open:hover .place-map-svg { box-shadow: 0 0 0 2px var(--clay); }
 .place-map-small figcaption { display: flex; justify-content: flex-end; margin-top: .4rem; }
-.place-map-credit-inline { color: var(--muted); font-size: .7rem; }
+.place-map-credit-inline { color: var(--muted); font-size: var(--text-xs); }
 /* A 44px touch target around the small line, reaching into the empty space below it. */
 .place-map-credit-inline a { display: inline-block; margin: -.5rem 0 -1.4rem; padding: .5rem 0 1.4rem; }
 
@@ -994,24 +1049,25 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .found-filters { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1.5rem; margin: clamp(1.5rem, 4vw, 2.5rem) 0 0; }
 .found-filters[hidden], .filter-reset[hidden] { display: none; }
 .filter-group { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
-.filter-group-label { color: var(--muted); font-size: .8rem; letter-spacing: .08em; line-height: 48px; text-transform: uppercase; }
+/* The label stands level with the middle of its row of 48px chips. */
+.filter-group-label { display: flex; align-items: center; min-height: 48px; color: var(--muted); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); line-height: var(--leading-caption); text-transform: uppercase; }
 .filter-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .filter-chip {
   display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.05rem;
   border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper-light); color: var(--ink);
-  font: inherit; font-size: .95rem; line-height: 1.2; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--text-sm); line-height: var(--leading-snug); white-space: nowrap; cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 .filter-chip:hover:not([aria-pressed="true"]) { border-color: var(--ink); }
 .filter-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .filter-chip:focus-visible, .filter-reset:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
-.filter-status { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 48px; margin: 0; color: var(--muted); font-size: .95rem; }
+.filter-status { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; min-height: 48px; margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .filter-reset { min-height: 48px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
 .found-filters ~ ul > li[hidden] { display: none !important; }
 @media (max-width: 719px) {
   .found-filters { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .filter-group { gap: .1rem; }
-  .filter-group-label { line-height: 1.4; }
+  .filter-group-label { min-height: 0; }
   .filter-status { grid-column: 1; }
   /* One row per group that runs off both screen edges and scrolls; the padding keeps focus rings visible. The row
      fades out towards the right edge, so a row with more chips always shows it, whatever chip the edge falls on;

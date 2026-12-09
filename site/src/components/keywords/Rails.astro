@@ -1,22 +1,25 @@
 ---
-// Option 1, rails (?keywords=rails): a few rows of keywords, set as large as the lead above them, that the visitor
-// moves: three, four on a phone, two on a screen too short for more. Each row starts at a different place in the
-// list, so the rows show different words and moving them brings up the rest. Scrolling the page down slides every row
-// to the left, each a little faster than the one above it, and the whole block can be dragged sideways with a finger
-// or the mouse, or swiped sideways on a trackpad.
+// The home keywords as rails: a few rows of keywords, set as large as the lead above them, that the visitor moves:
+// three, four on a phone, two on a screen too short for more. Each row starts at a different place in the list, so
+// the rows show different words and moving them brings up the rest. Scrolling the page down slides every row to the
+// left, each a little faster than the one above it, and the whole block can be dragged sideways with a finger or the
+// mouse, or swiped sideways on a trackpad.
 // Standing still, nothing moves, with one exception: a small mark, a dot on a two-headed arrow, comes up in the white
 // between two rows and drags them a short way, to show that they can be dragged. It plays once per browser. With a
 // mouse: the first time the pointer comes to rest over the rows, or the first time a scroll stops with all the rows
 // on screen. On a touch screen: once the rows have stood on screen for about two seconds with no finger on the page.
 // A visitor who has already moved the rows never sees it.
 // The rows fade out at both screen edges instead of being cut.
-// Reduced motion: the list simply wraps.
+//
+// The rows draw into a stage hidden from screen readers; the page's own list stays for them, read once, in the
+// visit's order. Reduced motion: no stage, the list simply wraps.
 ---
 <style is:global>
-  /* The lead's own size at every width (--lead-size, global.css): few rows, each one read as a line of its own. */
+  /* The stage takes the list's place, with the list's type: the lead's own size at every width (.home-keywords and
+     .kw-stage in global.css), few rows, each one read as a line of its own. */
+  .kw-stage { position: relative; }
   .kw-stage.kw-rails {
     margin-inline: calc(-1 * var(--gutter)); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
-    font-size: var(--lead-size); line-height: 1.32;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   }
@@ -37,9 +40,51 @@
 </style>
 
 <script is:inline>
-  window.keywordVariants.add('rails', ({ stage, words, reduced, onWidth, onScroll, element }) => {
-    if (reduced) return false;
-    const sequence = words.map((word) => `${word} · `).join('');
+  /** Called by Home.astro with the shuffled list. True when the rails took the keywords over from the list. */
+  window.keywordRails = (list, items) => {
+    // Reduced motion: no rails, the list simply wraps.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+
+    const stage = document.createElement('div');
+    stage.className = 'kw-stage kw-rails';
+    stage.setAttribute('aria-hidden', 'true');
+    list.after(stage);
+
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    /** Runs now, and again when the stage's width changes or a font arrives. Never for a change of height alone. */
+    const onWidth = (build) => {
+      let last = -1;
+      const check = (force) => {
+        const width = Math.round(stage.getBoundingClientRect().width);
+        if (!width || (width === last && force !== true)) return;
+        last = width;
+        build(width);
+      };
+      check();
+      if (window.ResizeObserver) new ResizeObserver(() => check()).observe(stage.parentElement);
+      document.fonts?.addEventListener('loadingdone', () => check(true));
+    };
+    /** Runs now and once a frame while the page scrolls. */
+    const onScroll = (update) => {
+      let queued = false;
+      const tick = () => {
+        queued = false;
+        update(window.scrollY);
+      };
+      window.addEventListener('scroll', () => {
+        if (queued) return;
+        queued = true;
+        window.requestAnimationFrame(tick);
+      }, { passive: true });
+      tick();
+    };
+
+    const sequence = items.map((item) => `${item.textContent.trim()} · `).join('');
     let tracks = [];
     let loop = 0;
     let dragged = 0;
@@ -194,7 +239,7 @@
     }
 
     // Few rows, so that each is read: three, four on a phone, and two on a screen too short for more (a phone held
-    // sideways, a laptop zoomed in), where more would push the instruction under the floating switches.
+    // sideways, a laptop zoomed in), where more would push the instruction under the floating language switch.
     const short = window.matchMedia('(max-height: 559px)');
     let stageWidth = 0;
     const build = (width) => {
@@ -267,5 +312,8 @@
       moved();
       place();
     }, { passive: false });
-  });
+
+    list.classList.add('visually-hidden');
+    return true;
+  };
 </script>
