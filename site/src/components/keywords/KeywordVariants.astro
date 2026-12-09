@@ -1,18 +1,14 @@
 ---
-// TRIAL (2026-12-08): other ways to show the home keywords than the ticker, to compare on one page. Round two keeps
-// the two Alex chose (rails, overheard) and adds their iterations: rails-2, rails-3, overheard-2, overheard-3 and the
-// hybrids rails-overheard and overheard-rails.
-// ?keywords=<name> picks one; without the parameter, or with an unknown name, the ticker in Home.astro runs as before.
-// While the parameter is present a small strip at the bottom left flips between them.
-// To end the trial: delete this folder, and in Home.astro the <KeywordVariants /> line and the `keywordVariants` line.
+// TRIAL (2026-12-09): the two ways to show the home keywords that Alex kept, side by side on the public page so the
+// team can compare them: option 1, rails (Rails.astro), and option 2, overheard (Overheard.astro). Rails shows first;
+// ?keywords=overheard-2 (or rails) picks one, and a strip floating at the bottom left switches between them.
+// To end the trial: keep the chosen option's component, drop the strip and the other component.
 //
-// Every variant draws into a stage hidden from screen readers; the page's own list stays for them, read once, in
-// the visit's order. A variant that has no calm form returns false under reduced motion, and the list simply wraps.
+// Each option draws into a stage hidden from screen readers; the page's own list stays for them, read once, in the
+// visit's order. An option that has no calm form returns false under reduced motion, and the list simply wraps.
 import type { Lang } from '../../lib/ui.ts';
 import Rails from './Rails.astro';
 import Overheard from './Overheard.astro';
-import RailsNext from './RailsNext.astro';
-import OverheardNext from './OverheardNext.astro';
 
 interface Props {
   lang: Lang;
@@ -20,9 +16,9 @@ interface Props {
 
 // The Armenian labels are not reviewed yet; the Armenian keywords do not exist yet either, so they never show.
 const labels = {
-  ru: { pause: 'Остановить слова', play: 'Запустить слова', back: 'Сдвинуть слова назад', forward: 'Сдвинуть слова вперёд', next: 'Показать другие слова', switch: 'Варианты ключевых слов' },
-  en: { pause: 'Pause the words', play: 'Play the words', back: 'Move the words back', forward: 'Move the words forward', next: 'Show other words', switch: 'Keyword variants' },
-  hy: { pause: 'Կանգնեցնել բառերը', play: 'Շարունակել', back: 'Բառերը հետ տանել', forward: 'Բառերը առաջ տանել', next: 'Ցույց տալ այլ բառեր', switch: 'Բառերի տարբերակներ' },
+  ru: { pause: 'Остановить слова', play: 'Запустить слова', next: 'Показать другие слова', switch: 'Варианты ключевых слов', options: ['Вариант 1', 'Вариант 2'] },
+  en: { pause: 'Pause the words', play: 'Play the words', next: 'Show other words', switch: 'Keyword options', options: ['Option 1', 'Option 2'] },
+  hy: { pause: 'Կանգնեցնել բառերը', play: 'Շարունակել', next: 'Ցույց տալ այլ բառեր', switch: 'Բառերի տարբերակներ', options: ['Տարբերակ 1', 'Տարբերակ 2'] },
 }[Astro.props.lang];
 ---
 <style is:global>
@@ -30,18 +26,8 @@ const labels = {
   .kw-stage { position: relative; margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
   @media (orientation: landscape) and (min-width: 900px) { .kw-stage { margin-top: 1.1rem; font-size: 2.2cqi; } }
 
-  /* Round one's pause (the old overheard): a bare 48px target at the stage's right corner. */
-  .kw-pause {
-    position: relative; z-index: 2; display: block; width: 48px; height: 48px; margin: 0 -4px -48px auto; padding: 0;
-    border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
-  }
-  .kw-pause:hover { color: var(--ink); }
-  .kw-pause::before { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 14px; transform: translate(-50%, -50%); border-inline: 4px solid currentColor; }
-  .kw-pause[data-paused]::before { width: 0; height: 0; border-block: 7px solid transparent; border-inline: 12px solid currentColor; border-inline-end-width: 0; }
-
-  /* Round two's controls, under the stage's right corner and taking no height of their own. Each is a 48px target
-     drawn as a small chip, like the FOUND filters. The pause shows wherever words move by themselves; the two arrows
-     are the keyboard's way to drag, so they show only while the keyboard is on the controls. */
+  /* The controls, under the stage's right corner and taking no height of their own. Each is a 48px target drawn as a
+     small chip, like the FOUND filters: a pause wherever words move by themselves, or "other words" where they stand. */
   .kw-controls { position: relative; z-index: 2; display: flex; width: max-content; margin: 0 -6px -48px auto; }
   .kw-control { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .kw-control::before { content: ""; position: absolute; inset: 6px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--paper-light); transition: border-color 140ms ease; }
@@ -49,10 +35,8 @@ const labels = {
   .kw-control:focus-visible { outline: none; }
   .kw-control:focus-visible::before { outline: 3px solid var(--lichen); outline-offset: 2px; }
   .kw-control svg { position: relative; width: 14px; height: 14px; fill: currentColor; }
-  .kw-control[data-keys] { opacity: 0; pointer-events: none; }
-  .kw-controls:focus-within .kw-control[data-keys] { opacity: 1; pointer-events: auto; }
 
-  /* The strip that flips between variants; only with ?keywords= in the address. */
+  /* The strip that switches between the options, floating at the bottom left. */
   .kw-switch {
     position: fixed; z-index: 100; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
     display: flex; gap: 2px; max-width: calc(100vw - 24px); padding: 4px; overflow-x: auto; scrollbar-width: none;
@@ -70,7 +54,7 @@ const labels = {
 
 <script is:inline define:vars={{ labels }}>
   const variants = Object.create(null); // no inherited names: ?keywords=constructor is no variant
-  const order = ['ticker'];
+  const order = [];
   const param = new URLSearchParams(window.location.search).get('keywords');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -80,14 +64,15 @@ const labels = {
       order.push(name);
     },
 
-    /** Called by Home.astro with the shuffled list. True when a variant took the keywords over from the ticker. */
+    /** Called by Home.astro with the shuffled list. True when an option took the keywords over from the list. */
     run(list, items) {
-      if (param !== null) showSwitch();
-      const start = param && variants[param];
+      const name = variants[param] ? param : order[0];
+      showSwitch(name);
+      const start = variants[name];
       if (!start) return false;
 
       const stage = document.createElement('div');
-      stage.className = `kw-stage kw-${param}`;
+      stage.className = `kw-stage kw-${name}`;
       stage.setAttribute('aria-hidden', 'true');
       list.after(stage);
 
@@ -144,36 +129,29 @@ const labels = {
           }, interval);
         },
         /**
-         * Round two's controls. `pausable`: a pause button, and a pause under the mouse (WCAG 2.2.2). `onStep(±1)`: two
-         * arrow buttons for the keyboard. `onNext`: one button that asks for other words (the calm versions).
+         * The controls. `pausable`: a pause button, and a pause under the mouse (WCAG 2.2.2). `onNext`: one button that
+         * asks for other words (the calm version).
          */
-        controls({ pausable, onStep, onNext, onPause }) {
+        controls({ pausable, onNext }) {
           const icons = {
             pause: 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z',
             play: 'M3 1l10 6-10 6z',
-            back: 'M9.6 1.2L3.8 7l5.8 5.8 1.3-1.3L6.4 7l4.5-4.5z',
-            forward: 'M4.4 1.2L3.1 2.5 7.6 7l-4.5 4.5 1.3 1.3L10.2 7z',
             next: 'M7 1a6 6 0 1 0 5.7 7.9l-1.9-.6A4 4 0 1 1 7 3c1 0 2 .4 2.7 1L8 5.7h5V.7l-1.9 1.9A6 6 0 0 0 7 1z',
           };
           const draw = (button, icon) => {
             button.innerHTML = `<svg viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="${icons[icon]}"/></svg>`;
           };
-          const make = (icon, label, action, keys) => {
+          const make = (icon, label, action) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'kw-control';
             button.setAttribute('aria-label', label);
-            if (keys) button.toggleAttribute('data-keys', true);
             draw(button, icon);
             button.addEventListener('click', () => action(button));
             box.append(button);
           };
           const box = document.createElement('div');
           box.className = 'kw-controls';
-          if (onStep) {
-            make('back', labels.back, () => onStep(-1), true);
-            make('forward', labels.forward, () => onStep(1), true);
-          }
           if (onNext) make('next', labels.next, () => onNext());
           if (pausable) {
             make('pause', labels.pause, (button) => {
@@ -181,7 +159,6 @@ const labels = {
               draw(button, paused ? 'play' : 'pause');
               button.setAttribute('aria-label', paused ? labels.play : labels.pause);
               stage.toggleAttribute('data-paused', paused);
-              onPause?.(paused);
             });
             if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
               stage.addEventListener('pointerenter', () => { hovered = true; });
@@ -190,30 +167,9 @@ const labels = {
           }
           if (box.children.length) stage.after(box);
         },
-        /** Steps every `interval` ms while running, with a pause button (WCAG 2.2.2) and a pause under the mouse. */
-        every(interval, step) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'kw-pause';
-          button.setAttribute('aria-label', labels.pause);
-          button.addEventListener('click', () => {
-            paused = !paused;
-            button.toggleAttribute('data-paused', paused);
-            button.setAttribute('aria-label', paused ? labels.play : labels.pause);
-            stage.toggleAttribute('data-paused', paused);
-          });
-          stage.after(button);
-          if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            stage.addEventListener('pointerenter', () => { hovered = true; });
-            stage.addEventListener('pointerleave', () => { hovered = false; });
-          }
-          window.setInterval(() => {
-            if (context.running()) step();
-          }, interval);
-        },
       };
 
-      // A variant that refuses or fails leaves the ticker in place.
+      // An option that refuses or fails leaves the list in place.
       let started;
       try {
         started = start(context);
@@ -230,26 +186,21 @@ const labels = {
     },
   };
 
-  function showSwitch() {
+  function showSwitch(current) {
     if (document.querySelector('.kw-switch')) return;
     const nav = document.createElement('nav');
     nav.className = 'kw-switch';
     nav.setAttribute('aria-label', labels.switch);
-    const current = variants[param] ? param : 'ticker';
-    for (const name of order) {
+    order.forEach((name, index) => {
       const link = document.createElement('a');
       link.href = `?keywords=${name}`;
-      link.textContent = name;
+      link.textContent = labels.options[index];
       if (name === current) link.setAttribute('aria-current', 'true');
       nav.append(link);
-    }
+    });
     document.body.append(nav);
-    // On a phone the strip scrolls; bring the chosen variant into view.
-    nav.querySelector('[aria-current]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
 </script>
 
 <Rails />
 <Overheard />
-<RailsNext />
-<OverheardNext />

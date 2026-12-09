@@ -220,21 +220,8 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
    the right edge. The instruction sits centred on its own line, right above the objects. */
 .home-intro { container-type: inline-size; overflow-x: clip; }
 .home-lead { margin: 0; font-size: clamp(1.25rem, 4.2vw, 2.5rem); line-height: 1.22; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
-.home-keywords, .home-keyword-rows { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
+.home-keywords { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
 .home-keywords { padding: 0; list-style: none; }
-/* The ticker (Home.astro): rows run edge to edge; each track moves left by one copy of the list, then repeats. */
-.home-keyword-rows { margin-inline: calc(-1 * var(--gutter)); overflow: hidden; }
-.home-keyword-row { white-space: nowrap; }
-.home-keyword-track { display: inline-block; animation: keyword-run linear infinite; will-change: transform; }
-.home-keyword-rows:hover .home-keyword-track, .home-keyword-rows[data-paused] .home-keyword-track { animation-play-state: paused; }
-/* The ticker's pause: a 48px target drawn as a small round chip under the rows' right corner, taking no height. */
-.home-keyword-pause { position: relative; z-index: 2; display: grid; place-items: center; width: 48px; height: 48px; margin: 0 -6px -48px auto; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.home-keyword-pause::before { content: ""; position: absolute; inset: 6px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--paper-light); transition: border-color 140ms ease; }
-.home-keyword-pause:hover::before { border-color: var(--ink); }
-.home-keyword-pause:focus-visible { outline: none; }
-.home-keyword-pause:focus-visible::before { outline: 3px solid var(--lichen); outline-offset: 2px; }
-.home-keyword-pause svg { position: relative; width: 14px; height: 14px; fill: currentColor; }
-@keyframes keyword-run { to { transform: translateX(calc(-1 * var(--loop))); } }
 .home-keywords li { display: inline; }
 .home-keywords li:not(:last-child)::after { content: "\00a0·"; }
 .field-instruction { margin: clamp(1.5rem, 4vw, 3rem) 0 0; color: var(--ink); font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.3; text-align: center; text-wrap: balance; }
@@ -243,7 +230,7 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
    Re-measure if a lead gets longer; a longer one wraps onto a second line. */
 @media (orientation: landscape) and (min-width: 900px) {
   .home-lead { font-size: 2.45cqi; line-height: 1.15; }
-  .home-keywords, .home-keyword-rows { margin-top: 1.1rem; font-size: 2.2cqi; }
+  .home-keywords { margin-top: 1.1rem; font-size: 2.2cqi; }
 }
 
 /* Object field (ObjectField.astro, docs/collage-algorithm.md) */

@@ -212,31 +212,32 @@ test('a browser without AVIF fetches only WebP', async ({ browser, baseURL }) =>
   expect(await formats(true)).toEqual(['webp']);
 });
 
-test('home shows one text with its keywords and the instruction, without a variant switch', async ({ page }) => {
+test('home shows one text with its keywords and the instruction', async ({ page }) => {
   await page.goto(base);
   await expect(page.locator('.home-lead')).toHaveCount(1);
   await expect(page.locator('.home-lead')).toBeVisible();
   await expect(page.locator('.home-keywords li').first()).toBeAttached();
-  await expect(page.locator('.home-keyword-row').first()).toBeVisible();
   await expect(page.locator('.field-instruction')).toBeVisible();
   await expect(page.locator('.variant-switch')).toHaveCount(0);
 });
 
-// TRIAL (components/keywords/): each ?keywords= variant takes the ticker's place, keeps the list for screen readers
-// and stays inside the screen; an unknown name leaves the ticker.
-const keywordVariants = ['rails', 'overheard', 'rails-2', 'rails-3', 'rails-overheard', 'overheard-2', 'overheard-3', 'overheard-rails'];
-const selfMoving = ['rails-overheard', 'overheard-2', 'overheard-3', 'overheard-rails'];
-for (const variant of keywordVariants) {
-  test(`home keywords variant «${variant}» replaces the ticker and keeps the list`, async ({ page }) => {
+// TRIAL (components/keywords/): two options for the keywords, rails first, with a floating switch between them. Each
+// takes the list's place on screen, keeps the list for screen readers and stays inside the screen.
+const keywordOptions = [
+  { name: 'rails', label: 'Вариант 1' },
+  { name: 'overheard-2', label: 'Вариант 2' },
+];
+for (const [index, option] of keywordOptions.entries()) {
+  test(`home keywords option «${option.name}» replaces the list on screen and keeps it for screen readers`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(`${base}?keywords=${variant}`);
-    const stage = page.locator(`.kw-stage.kw-${variant}`);
+    await page.goto(index ? `${base}?keywords=${option.name}` : base);
+    const stage = page.locator(`.kw-stage.kw-${option.name}`);
     await expect(stage).toBeVisible();
     await expect(stage).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('.home-keyword-row')).toHaveCount(0);
     expect(await page.locator('.home-keywords li').count()).toBeGreaterThan(1);
     await expect(stage.locator('.kw-word, .kw-rail').first()).toBeVisible();
+    await expect(page.locator('.kw-switch [aria-current]')).toHaveText(option.label);
     // Nothing below the stage moves once it stands: its height stays the same while the words change.
     const height = (await stage.boundingBox())!.height;
     await page.evaluate(() => window.scrollTo(0, 300));
@@ -247,60 +248,40 @@ for (const variant of keywordVariants) {
   });
 }
 
-test('home keywords: what moves by itself can be paused, and the rails move from the keyboard', async ({ page }) => {
-  for (const variant of selfMoving) {
-    await page.goto(`${base}?keywords=${variant}`);
-    const pause = page.getByRole('button', { name: 'Остановить слова' });
-    await pause.click();
-    await expect(page.locator('.kw-stage')).toHaveAttribute('data-paused', '');
-    await page.getByRole('button', { name: 'Запустить слова' }).click();
-    await expect(page.locator('.kw-stage')).not.toHaveAttribute('data-paused', '');
-  }
-  for (const variant of ['rails-2', 'rails-3', 'rails-overheard']) {
-    await page.goto(`${base}?keywords=${variant}`);
-    const track = page.locator('.kw-track').first();
-    const before = await track.evaluate((node) => getComputedStyle(node).transform);
-    const forward = page.getByRole('button', { name: 'Сдвинуть слова вперёд' });
-    await forward.focus();
-    await expect(forward).toBeVisible();
-    await page.keyboard.press('Enter');
-    await expect.poll(() => track.evaluate((node) => getComputedStyle(node).transform)).not.toBe(before);
-    // No word is ever cut: every word that shows lies wholly inside the screen.
-    await page.waitForTimeout(800);
-    const cut = await page.evaluate(() => [...document.querySelectorAll('.kw-word[data-in]')].flatMap((node) => {
-      const box = node.getBoundingClientRect();
-      const whole = box.left >= 0 && box.right <= window.innerWidth;
-      return whole ? [] : [`${node.textContent}: ${Math.round(box.left)} to ${Math.round(box.right)} of ${window.innerWidth}`];
-    }));
-    expect(cut).toEqual([]);
-  }
+test('home keywords: the floating switch moves between the two options, and an unknown name shows the first', async ({ page }) => {
+  await page.goto(`${base}?keywords=nothing`);
+  await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
+  const option = page.locator('.kw-switch').getByRole('link', { name: 'Вариант 2' });
+  await expect(option).toBeVisible();
+  await expect(option).toBeInViewport();
+  await option.click();
+  await expect(page.locator('.kw-stage.kw-overheard-2')).toBeVisible();
+  await page.locator('.kw-switch').getByRole('link', { name: 'Вариант 1' }).click();
+  await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
 });
 
-test('home keywords: an unknown variant leaves the ticker, and reduced motion leaves still, readable words', async ({ page }) => {
-  await page.goto(`${base}?keywords=nothing`);
-  await expect(page.locator('.home-keyword-row').first()).toBeVisible();
-  await expect(page.locator('.kw-stage')).toHaveCount(0);
+test('home keywords: the overheard words can be paused', async ({ page }) => {
+  await page.goto(`${base}?keywords=overheard-2`);
+  await page.getByRole('button', { name: 'Остановить слова' }).click();
+  await expect(page.locator('.kw-stage')).toHaveAttribute('data-paused', '');
+  await page.getByRole('button', { name: 'Запустить слова' }).click();
+  await expect(page.locator('.kw-stage')).not.toHaveAttribute('data-paused', '');
+});
+
+test('home keywords: reduced motion leaves still, readable words', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const variant of ['rails', 'overheard']) {
-    await page.goto(`${base}?keywords=${variant}`);
-    await expect(page.locator('.home-keywords li').first()).toBeVisible();
-    await expect(page.locator('.kw-stage')).toHaveCount(0);
-  }
-  for (const variant of ['rails-2', 'rails-3', 'rails-overheard']) {
-    await page.goto(`${base}?keywords=${variant}`);
-    await expect(page.locator('.kw-word[data-in]').first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Остановить слова' })).toHaveCount(0);
-  }
-  for (const variant of ['overheard-2', 'overheard-3', 'overheard-rails']) {
-    await page.goto(`${base}?keywords=${variant}`);
-    const first = page.locator('.kw-stage .kw-word').first();
-    await expect(first).toBeVisible();
-    const text = await page.locator('.kw-stage').innerText();
-    await page.waitForTimeout(600);
-    expect(await page.locator('.kw-stage').innerText()).toBe(text);
-    await page.getByRole('button', { name: 'Показать другие слова' }).click();
-    await expect(first).toBeVisible();
-  }
+  await page.goto(base);
+  await expect(page.locator('.home-keywords li').first()).toBeVisible();
+  await expect(page.locator('.kw-stage')).toHaveCount(0);
+  await page.goto(`${base}?keywords=overheard-2`);
+  const first = page.locator('.kw-stage .kw-word').first();
+  await expect(first).toBeVisible();
+  const text = await page.locator('.kw-stage').innerText();
+  await page.waitForTimeout(600);
+  expect(await page.locator('.kw-stage').innerText()).toBe(text);
+  await expect(page.getByRole('button', { name: 'Остановить слова' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Показать другие слова' }).click();
+  await expect(first).toBeVisible();
 });
 
 test('YouTube loads nothing before the visitor presses play', async ({ page }) => {
@@ -349,25 +330,4 @@ test('a studio named on a project page links to FOUND filtered to that studio', 
   const href = new URL((await link.getAttribute('href')) ?? '', page.url());
   expect(href.pathname).toBe(`${base}found/`);
   expect(href.searchParams.get('studio')).toBe('Пример студии');
-});
-
-test('the home ticker has a pause button that stops and restarts the words', async ({ page }) => {
-  await page.goto(base);
-  const pause = page.getByRole('button', { name: 'Остановить слова' });
-  await expect(pause).toBeVisible();
-  const track = page.locator('.home-keyword-track').first();
-  const state = () => track.evaluate((element) => getComputedStyle(element).animationPlayState);
-  await page.mouse.move(1, 1);
-  expect(await state()).toBe('running');
-  await pause.click();
-  await expect(page.getByRole('button', { name: 'Запустить слова' })).toBeVisible();
-  expect(await state()).toBe('paused');
-  await page.getByRole('button', { name: 'Запустить слова' }).click();
-  await page.mouse.move(1, 1);
-  expect(await state()).toBe('running');
-  // With reduced motion the words stand still as a list, so there is nothing to pause.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(base);
-  await expect(page.locator('.home-keywords li').first()).toBeVisible();
-  await expect(page.locator('.home-keyword-pause')).toHaveCount(0);
 });

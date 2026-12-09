@@ -1,70 +1,133 @@
 ---
-// ?keywords=overheard — a few words at a time, like fragments overheard in the village. Each surfaces out of the
-// fog somewhere on an empty stage, stays about five seconds and sinks back; four or five are up at once and the
-// whole list comes round in under a minute. It moves by itself, so it has a pause button, pauses under the mouse and
-// stops off screen. Reduced motion: the list simply wraps.
+// Option 2, overheard (?keywords=overheard-2): words surface out of the fog one by one, ten up at once on a laptop
+// and six on a phone, each new one taking the emptiest spot, and the list comes round in about half a minute. The
+// stage has the old ticker's height, set in ems, so nothing below it ever moves.
+//
+// The words move by themselves, so there is a pause button, a pause under the mouse, and no movement off screen.
+// Reduced motion: one still handful of words, and a button that shows the next handful at once.
 ---
 <style is:global>
-  .kw-overheard { height: 7.25em; overflow: hidden; }
-  @media (max-width: 559px) { .kw-overheard { height: 8.7em; } }
+  .kw-overheard { height: 8.7em; overflow: hidden; }
+  @media (max-width: 559px) { .kw-overheard { height: 11.6em; } }
   .kw-overheard .kw-word {
-    position: absolute; width: max-content; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
-    animation: kw-surface 6.4s ease-in-out both;
+    position: absolute; left: 0; top: 0; width: max-content; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
+    animation: kw-rise var(--kw-life, 6s) ease-in-out var(--kw-wait, 0s) both;
   }
+  /* No transitions on what the script measures: under reduced motion the site gives every change a .01ms one, and a
+     size read right after it was set would be the old one. */
+  .kw-overheard .kw-word { transition-property: none; }
   .kw-overheard[data-paused] .kw-word { animation-play-state: paused; }
   @media (hover: hover) and (pointer: fine) { .kw-overheard:hover .kw-word { animation-play-state: paused; } }
-  @keyframes kw-surface {
+  .kw-overheard[data-still] .kw-word { animation: none; }
+  @keyframes kw-rise {
     0% { opacity: 0; filter: blur(7px); transform: translateY(.25em); }
-    14%, 80% { opacity: 1; filter: blur(0); transform: none; }
+    13%, 82% { opacity: 1; filter: blur(0); transform: none; }
     100% { opacity: 0; filter: blur(7px); transform: translateY(-.15em); }
   }
 </style>
 
 <script is:inline>
-  window.keywordVariants.add('overheard', ({ stage, words, reduced, onWidth, every, element, between }) => {
-    if (reduced) return false;
+  window.keywordVariants.add('overheard-2', ({ stage, words, reduced, onWidth, element, controls, tick, between }) => {
+    const few = 6;
+    const many = 10;
+    stage.classList.add('kw-overheard');
+    if (reduced) stage.toggleAttribute('data-still', true);
     let width = 0;
+    let height = 0;
     let next = 0;
     const up = new Map();
+    const phone = () => width < 560;
+    const capacity = () => (phone() ? few : width < 1000 ? Math.round((few + many) / 2) : many);
+    const life = () => (phone() ? 6400 * 0.85 : 6400);
 
-    const surface = () => {
-      if (!width) return;
+    /** A free place on the stage, the one farthest from the words already up. */
+    const spotFor = (w, h) => {
+      const gap = 12;
+      let best = null;
+      for (let attempt = 0; attempt < 48; attempt += 1) {
+        const x = between(0, Math.max(0, width - w));
+        const y = between(0, Math.max(0, height - h));
+        let room = Infinity;
+        let clear = true;
+        for (const other of up.values()) {
+          if (!(x + w + gap <= other.x || other.x + other.w + gap <= x || y + h + gap <= other.y || other.y + other.h + gap <= y)) {
+            clear = false;
+            break;
+          }
+          room = Math.min(room, Math.hypot((x + w / 2 - other.x - other.w / 2) / width, (y + h / 2 - other.y - other.h / 2) / height));
+        }
+        if (clear && (!best || room > best.room)) best = { x, y, room };
+      }
+      return best;
+    };
+
+    /** Brings the next word up; false when there is no room for it yet. */
+    const raise = (wait, lasting) => {
+      if (!width) return false;
       const node = element('span', 'kw-word', words[next % words.length]);
-      node.style.fontSize = `${(width < 560 ? between(0.85, 1.15) : between(0.95, 1.5)).toFixed(2)}em`;
-      node.style.fontWeight = String(Math.round(between(350, 560)));
       node.style.visibility = 'hidden';
+      const [small, large] = phone() ? [0.85, 1.15] : [0.9, 1.45];
+      node.style.fontSize = `${between(small, large).toFixed(2)}em`;
+      node.style.fontWeight = String(Math.round(between(350, 560)));
       stage.append(node);
       const w = node.offsetWidth;
       const h = node.offsetHeight;
-      const height = stage.clientHeight;
-      const gap = 14;
-      // A free spot clear of the words already up; when there is none this word waits for the next turn.
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        const x = between(0, Math.max(0, width - w));
-        const y = between(0, Math.max(0, height - h));
-        const clear = [...up.values()].every((other) => x + w + gap <= other.x || other.x + other.w + gap <= x || y + h + gap <= other.y || other.y + other.h + gap <= y);
-        if (!clear) continue;
-        node.style.left = `${x.toFixed(0)}px`;
-        node.style.top = `${y.toFixed(0)}px`;
-        node.style.visibility = '';
-        up.set(node, { x, y, w, h });
-        node.addEventListener('animationend', () => {
-          up.delete(node);
-          node.remove();
-        });
-        next += 1;
-        return;
+      const spot = spotFor(w, h);
+      if (!spot) {
+        node.remove();
+        return false;
       }
-      node.remove();
+      node.style.left = `${spot.x.toFixed(0)}px`;
+      node.style.top = `${spot.y.toFixed(0)}px`;
+      node.style.setProperty('--kw-life', `${lasting}ms`);
+      node.style.setProperty('--kw-wait', `${wait}ms`);
+      node.style.visibility = '';
+      up.set(node, { ...spot, w, h });
+      node.addEventListener('animationend', () => {
+        up.delete(node);
+        node.remove();
+      });
+      next += 1;
+      return true;
+    };
+
+    const clear = () => {
+      for (const node of up.keys()) node.remove();
+      up.clear();
+    };
+    /** A handful at once, a moment apart. */
+    const handful = (lasting, shorten) => {
+      for (let index = 0, raised = 0, tries = 0; raised < capacity() && tries < capacity() * 3; tries += 1) {
+        if (raise(index * 150, shorten ? lasting * between(0.5, 1) : lasting)) raised += 1;
+        index += 1;
+      }
     };
 
     onWidth((measured) => {
       width = measured;
-      for (const node of up.keys()) node.remove();
-      up.clear();
-      surface();
+      height = stage.clientHeight;
+      clear();
+      // The stage opens with words already on it; standing still, with the whole handful.
+      handful(life(), !reduced);
     });
-    every(1200, surface);
-    window.setTimeout(surface, 500);
+
+    if (reduced) {
+      controls({
+        onNext() {
+          clear();
+          handful(0, false);
+        },
+      });
+      return;
+    }
+    controls({ pausable: true });
+
+    let due = 0;
+    tick(200, () => {
+      due += 200;
+      if (due < life() / capacity()) return;
+      due = 0;
+      if (up.size < capacity()) raise(0, life());
+    });
   });
 </script>

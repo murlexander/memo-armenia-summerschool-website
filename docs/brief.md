@@ -15,7 +15,7 @@ What the Person in History team asked for, as of 2026-11-10. The team's working 
 
 ## Home text
 
-The title, then the subtitle and a list of keywords (variant 2 of the team's doc; Alex settled on it on 2026-12-05). The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips. On screen they run as a slow ticker, so no word stays cut by the screen edge (the team, 2026-12-06); with reduced motion they wrap as a plain list.
+The title, then the subtitle and a list of keywords (variant 2 of the team's doc; Alex settled on it on 2026-12-05). The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips. On screen they no longer run as a ticker. On 2026-12-09 Alex kept two options for the team to compare, with a floating switch between them on the home page: rows of keywords that slide as the page scrolls and can be dragged, and keywords that surface one by one out of a fog. With reduced motion the keywords wrap as a plain list.
 
 ## Working agreement
 
