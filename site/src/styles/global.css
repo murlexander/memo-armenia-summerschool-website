@@ -524,10 +524,40 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .section-link { opacity: 0; }
   .section-head:hover .section-link, .section-link:is(:hover, :focus-visible, [data-state="copied"]) { opacity: 1; }
 }
-/* Interview quotes: the speaker's name stands in the paragraph above. A quote flows around a side photo like the
-   rest of the text, so it never stands narrow beside the photo with empty paper under it (Alex, 2026-12-08); beside
-   the photo its lines start at the photo's edge and the line on its left shows again below. */
-.longread-body blockquote { margin: 1rem 0 1.75rem; padding-left: 1.25rem; border-left: 2px solid var(--line); font-style: italic; }
+/* Voices: what the people of the place say (voices.ts turns every quotation of the text into this block, with the
+   speaker's line above it as its caption). A voice is a sheet of lighter paper as wide as the text column, with one
+   quotation mark of its own, the speaker's name, and the words set upright and a size larger than the essay around
+   them. It never shares a line with a side photo: it starts below one, since a sheet cannot flow around a photo. */
+.voice {
+  clear: both; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.1rem;
+  margin: 2.25rem 0; padding: 1.5rem 1.9rem 1.6rem 1.4rem; border-radius: .4rem; background: var(--paper-light);
+}
+/* Two voices in a row stand closer than a voice and the essay. */
+.voice + .voice { margin-top: -1.25rem; }
+/* The mark is the language's own: «ёлочки» in Russian and Armenian, “ in English. Its box is as tall as its line,
+   and the glyph, which sits low in a line, is lifted to the middle of it, level with the first line beside it. */
+.voice::before {
+  content: "\AB"; grid-area: 1 / 1 / span 2 / 2; height: .6em; transform: translateY(-.12em);
+  color: var(--clay); font-size: 2.4em; font-weight: 600; line-height: .6;
+}
+.voice:lang(en)::before { content: "\201C"; height: .5em; transform: none; font-size: 3.2em; line-height: 1; }
+.voice-speaker { grid-column: 2; margin-bottom: .5rem; font-size: 1rem; line-height: 1.35; }
+.voice-speaker strong { font-weight: 650; }
+.voice-about { color: var(--muted); }
+.voice blockquote { grid-column: 2; margin: 0; font-size: 1.12em; line-height: 1.6; }
+.voice blockquote p { margin: 0 0 .75em; }
+.voice blockquote > :last-child { margin-bottom: 0; }
+/* On a phone the sheet runs from edge to edge of the screen and its text keeps the essay's left edge; the mark
+   and the name share the first line. */
+@media (max-width: 559px) {
+  .voice { column-gap: .6rem; margin: var(--step-3) calc(-1 * var(--gutter)); padding: var(--step-2) var(--gutter) var(--step-3); border-radius: 0; }
+  .voice + .voice { margin-top: calc(var(--step-1) - var(--step-3)); }
+  .voice::before { grid-area: 1 / 1; }
+  .voice-speaker { grid-area: 1 / 2; margin-bottom: 0; }
+  .voice blockquote { grid-area: 2 / 1 / 3 / -1; margin-top: var(--step-1); }
+}
+/* From 1400px a photo on the right stands in the margin, clear of the sheet, so only a photo on the left is waited for. */
+@media (min-width: 1400px) { .voice { clear: left; } }
 /* Side photos stand inside the text column from tablet width up, their outer edge on the column's edge, so the
    column keeps one clean outline (Alex, 2026-12-08); full width on a phone. */
 @media (min-width: 720px) {

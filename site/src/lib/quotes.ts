@@ -11,10 +11,33 @@ const sentenceEnd = /[.!?…։]$/;
  * after it ends the text with a full stop.
  */
 export function unquoteStatement(text: string): string {
+  const { remove, fullStop } = statementEdits(text);
+  const result = without(text, remove);
+  if (!fullStop) return result;
+  const trimmed = result.trimEnd();
+  return `${trimmed}.${result.slice(trimmed.length)}`;
+}
+
+function without(text: string, positions: number[]): string {
+  let result = '';
+  let from = 0;
+  for (const index of positions) {
+    result += text.slice(from, index);
+    from = index + 1;
+  }
+  return result + text.slice(from);
+}
+
+/**
+ * What unquoteStatement changes, for a text held in pieces (voices.ts): the positions of the marks to drop, in
+ * ascending order, and whether the text then takes a full stop after its last character that is not a space.
+ */
+export function statementEdits(text: string): { remove: number[]; fullStop: boolean } {
+  const none = { remove: [], fullStop: false };
   const start = text.search(/\S/);
   const open = text[start];
   const close = closing[open];
-  if (start < 0 || !close) return text;
+  if (start < 0 || !close) return none;
 
   // Where the opening quote closes, counting quotations of the same kind inside it.
   let depth = 1;
@@ -31,20 +54,11 @@ export function unquoteStatement(text: string): string {
   if (closeAt < 0) remove = [start];
   else if (closeAt === lastClose) remove = [start, closeAt];
   else if (lastClose > closeAt && strayClose(text, open, close, closeAt, lastClose)) remove = [start, closeAt, lastClose];
-  else return text;
+  else return none;
 
-  let result = '';
-  let from = 0;
-  for (const index of remove.sort((a, b) => a - b)) {
-    result += text.slice(from, index);
-    from = index + 1;
-  }
-  result += text.slice(from);
-  if (remove.includes(lastClose) && !end?.[1]) {
-    const trimmed = result.trimEnd();
-    if (!sentenceEnd.test(trimmed)) result = `${trimmed}.${result.slice(trimmed.length)}`;
-  }
-  return result;
+  remove.sort((x, y) => x - y);
+  const fullStop = remove.includes(lastClose) && !end?.[1] && !sentenceEnd.test(without(text, remove).trimEnd());
+  return { remove, fullStop };
 }
 
 /** Whether the closing mark at `at` has no opening mark of its own after `from`. */

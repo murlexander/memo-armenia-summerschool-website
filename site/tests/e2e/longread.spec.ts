@@ -387,3 +387,52 @@ test('on an iPad mini on its side the contents stand beside the text, clear of i
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1063);
   await context.close();
 });
+
+test('a quotation is a voice: a sheet of its own with the speaker’s name, apart from the essay text', async ({ page }) => {
+  await page.goto(longread);
+  const body = page.locator('.longread-body');
+  const voices = body.locator('figure.voice');
+  await expect(voices).toHaveCount(2);
+
+  // The speaker line above the first quotation is its caption now, without the colon, and no longer a paragraph.
+  const named = voices.first();
+  await expect(named.locator('figcaption')).toHaveText('Пример рассказчицы, вымышленная жительница');
+  await expect(body.locator(':scope > p', { hasText: 'Пример рассказчицы' })).toHaveCount(0);
+  // The marks around the whole quotation go (the sheet draws one of its own); the quotation inside keeps its marks.
+  await expect(named.locator('blockquote p')).toHaveText(/^Вымышленная цитата.*«Имя стоит над словами».*рисует сам\.$/);
+  // A quotation the author's paragraph introduces has no caption.
+  await expect(voices.nth(1).locator('figcaption')).toHaveCount(0);
+  await expect(voices.nth(1).locator('blockquote')).toHaveText('Вымышленная цитата без строки с именем');
+
+  const look = await named.evaluate((voice) => {
+    const quote = getComputedStyle(voice.querySelector('blockquote')!);
+    const essay = getComputedStyle(voice.parentElement!.querySelector(':scope > p')!);
+    return {
+      sheet: getComputedStyle(voice).backgroundColor,
+      paper: getComputedStyle(document.body).backgroundColor,
+      mark: getComputedStyle(voice, '::before').content,
+      quoteSize: parseFloat(quote.fontSize),
+      essaySize: parseFloat(essay.fontSize),
+      style: quote.fontStyle,
+    };
+  });
+  expect(look.sheet).not.toBe(look.paper);
+  expect(look.mark).toBe('"«"');
+  expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.05);
+  expect(look.style).toBe('normal');
+
+  // On a phone the sheet runs from edge to edge of the screen; wider, it keeps the text column's two edges.
+  const width = page.viewportSize()!.width;
+  const sheet = (await named.boundingBox())!;
+  const column = (await body.boundingBox())!;
+  if (width < 560) {
+    expect(sheet.x).toBeCloseTo(0, 0);
+    expect(sheet.width).toBeCloseTo(width, 0);
+    // Its words keep the essay's left edge.
+    expect((await named.locator('blockquote').boundingBox())!.x).toBeCloseTo(column.x, 0);
+  } else {
+    expect(sheet.x).toBeCloseTo(column.x, 0);
+    expect(sheet.width).toBeCloseTo(column.width, 0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+});
