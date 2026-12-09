@@ -89,7 +89,7 @@ const studioTiles = data.studio ? (await getProjects())
 const story = storyOf((await getLongreadStructure(lang))?.blocks ?? [], data.id);
 const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { href: href('pokr-ayrum/', lang), label: mapStrings[lang].map } };
 ---
-<Base title={title} section="found" sectionIndex={false} description={`${title}. ${ui.team}: ${team ?? ui.pendingName}`}>
+<Base title={title} section="found" sectionIndex={false} description={`${title}. ${ui.team}: ${team ?? ui.pendingName}`} longText={Boolean(text.history || text.fromAuthor)}>
   <article class="page-shell project">
     <p class="back-row"><a class="back-link" href={href('found/', lang)} data-back={JSON.stringify(backTo)}>{`← ${ui.allProjects}`}</a></p>
 

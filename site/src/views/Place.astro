@@ -33,7 +33,7 @@ const contents = (await getLongreadStructure(lang))?.contents ?? [];
 // A shared link describes the longread with its own description, or else with the site's home text.
 const description = page?.data.description ?? site.home.lead ?? undefined;
 ---
-<Base title={title} description={description} section="place" ogType={page ? 'article' : 'website'}>
+<Base title={title} description={description} section="place" ogType={page ? 'article' : 'website'} longText={Boolean(page)}>
   <article class="page-shell longread">
     <header class="page-head">
       {/* The underlined header word already names the section; the heading stays for screen readers. */}
@@ -42,7 +42,7 @@ const description = page?.data.description ?? site.home.lead ?? undefined;
     </header>
     <div class="longread-layout">
       {contents.length > 1 && <LongreadContents lang={lang} items={contents} title={shareTitle} />}
-      <div class="prose longread-body longread-col">
+      <div class="prose longread-body">
         {Content ? <Content components={{ Figure, PhotoSlot, StoryProjects, YouTube, h2: LongreadH2, h3: LongreadH3, a: LongreadLink }} /> : <p>{ui.longreadPending}</p>}
       </div>
       {Content && <MarginObjects lang={lang} />}

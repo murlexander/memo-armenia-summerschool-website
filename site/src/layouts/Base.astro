@@ -3,6 +3,10 @@ import latin from '@fontsource-variable/noto-sans/files/noto-sans-latin-wght-nor
 import latinExt from '@fontsource-variable/noto-sans/files/noto-sans-latin-ext-wght-normal.woff2?url';
 import cyrillic from '@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wght-normal.woff2?url';
 import armenian from '@fontsource-variable/noto-sans-armenian/files/noto-sans-armenian-armenian-wght-normal.woff2?url';
+import serifLatin from '@fontsource-variable/noto-serif/files/noto-serif-latin-wght-normal.woff2?url';
+import serifLatinExt from '@fontsource-variable/noto-serif/files/noto-serif-latin-ext-wght-normal.woff2?url';
+import serifCyrillic from '@fontsource-variable/noto-serif/files/noto-serif-cyrillic-wght-normal.woff2?url';
+import serifArmenian from '@fontsource-variable/noto-serif-armenian/files/noto-serif-armenian-armenian-wght-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absoluteUrl, getLocalSite, href, pageLocation, preview } from '../lib/content.ts';
@@ -21,9 +25,11 @@ interface Props {
   ogType?: 'website' | 'article';
   /** A picture for the share card, once an approved one exists: its site path or full address, and what it shows. */
   ogImage?: { src: string; alt?: string };
+  /** True when the page sets long reading text in its own language: the reading serif is then fetched early. */
+  longText?: boolean;
 }
 
-const { title, description, section, sectionIndex = true, ogType = 'website', ogImage } = Astro.props;
+const { title, description, section, sectionIndex = true, ogType = 'website', ogImage, longText = false } = Astro.props;
 const { lang, path } = pageLocation(Astro.url);
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
@@ -33,13 +39,26 @@ const metaDescription = description ?? site.phrase ?? site.home.lead ?? site.tit
 const canonical = absoluteUrl(Astro.url.pathname);
 const ogLocale = { ru: 'ru_RU', en: 'en_US', hy: 'hy_AM' }[lang];
 
-// One family ("Site Sans") assembled from Noto Sans and Noto Sans Armenian subsets.
-const fontFaces = [
-  [latin, 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
-  [latinExt, 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'],
-  [cyrillic, 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
-  [armenian, 'U+0530-058F,U+2010,U+2024,U+25CC,U+FB13-FB17'],
-].map(([url, range]) => `@font-face{font-family:"Site Sans";font-style:normal;font-display:swap;font-weight:100 900;src:url("${url}") format("woff2");unicode-range:${range}}`).join('');
+// Two families, each assembled from the subsets of a Noto face and its Armenian companion: "Site Sans" (Noto Sans,
+// Noto Sans Armenian) names and labels, "Site Serif" (Noto Serif, Noto Serif Armenian) sets long reading text
+// (--font-sans and --font-read in global.css). A browser fetches a subset only when the page sets one of its letters
+// in that family, so the serif stays off pages without long text.
+const ranges = {
+  latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+  latinExt: 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',
+  cyrillic: 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116',
+  armenian: 'U+0530-058F,U+2010,U+2024,U+25CC,U+FB13-FB17',
+};
+const families: [string, [string, string][]][] = [
+  ['Site Sans', [[latin, ranges.latin], [latinExt, ranges.latinExt], [cyrillic, ranges.cyrillic], [armenian, ranges.armenian]]],
+  ['Site Serif', [[serifLatin, ranges.latin], [serifLatinExt, ranges.latinExt], [serifCyrillic, ranges.cyrillic], [serifArmenian, ranges.armenian]]],
+];
+const fontFaces = families.flatMap(([family, subsets]) => subsets.map(([url, range]) => (
+  `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:100 900;src:url("${url}") format("woff2");unicode-range:${range}}`
+))).join('');
+// A page with long text fetches the serif subset of its language at once, so the text does not change face while
+// it is being read. Russian quotation marks and dashes are in the Latin subset, which follows on use.
+const readingFont = { ru: serifCyrillic, en: serifLatin, hy: serifArmenian }[lang];
 
 ---
 <!doctype html>
@@ -68,6 +87,7 @@ const fontFaces = [
     <link rel="apple-touch-icon" sizes="180x180" href={href('apple-touch-icon.png')} />
     {langs.map((code) => <link rel="alternate" hreflang={code} href={href(path, code)} />)}
     <link rel="preload" href={cyrillic} as="font" type="font/woff2" crossorigin />
+    {longText && <link rel="preload" href={readingFont} as="font" type="font/woff2" crossorigin />}
     <style is:inline set:html={fontFaces}></style>
     <script is:inline set:html={`document.documentElement.classList.add('js');`}></script>
   </head>
