@@ -34,6 +34,9 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   if (railed(page)) {
     await expect(rail).toBeVisible();
     await expect(details).toBeHidden();
+    // In the margin the list has its name for a screen reader and no title on the page.
+    await expect(rail.getByRole('navigation', { name: 'Содержание' })).toBeVisible();
+    await expect(rail.getByText('Содержание')).toHaveCount(0);
   } else {
     await expect(rail).toBeHidden();
     await expect(details).not.toHaveAttribute('open', '');
@@ -54,6 +57,47 @@ test('the contents list chapters and the topics of the chapter with stories, onc
   await expect(page).toHaveURL(/#.+$/);
   await expect(page.locator('.section-head', { hasText: 'Пример второй истории' })).toBeInViewport();
   if (railed(page)) await expect(rail.locator('a[aria-current="location"]')).toHaveText('Пример второй истории');
+});
+
+test('the mark on the contents’ line ends on the link of the section being read', async ({ page }) => {
+  test.skip(!railed(page), 'the contents stand beside the text from 960px');
+  const rail = page.locator('.longread-rail');
+  const current = rail.locator('a[aria-current="location"]');
+  // The mark is a piece of the list's line: the link's left edge, 2px wide, as tall as the link.
+  const onCurrent = async () => {
+    await expect.poll(() => page.evaluate(() => {
+      const mark = document.querySelector('.longread-rail .rail-marker')!.getBoundingClientRect();
+      const link = document.querySelector('.longread-rail a[aria-current="location"]')?.getBoundingClientRect();
+      if (!link) return 'no current link';
+      const off = [mark.left - link.left, mark.top - link.top, mark.height - link.height, mark.width - 2];
+      return off.every((distance) => Math.abs(distance) < 1) ? 'on the link' : `off by ${off.join(', ')}`;
+    })).toBe('on the link');
+    await expect(rail.locator('.rail-marker')).toHaveCSS('opacity', '1');
+  };
+
+  await page.goto(longread);
+  // Above the first chapter nothing is being read, and the mark is not shown.
+  await expect(current).toHaveCount(0);
+  await expect(rail.locator('.rail-marker')).toHaveCSS('opacity', '0');
+
+  await page.locator('.section-head', { hasText: 'Пример первой истории' }).evaluate((heading) => heading.scrollIntoView());
+  await expect(current).toHaveText('Пример первой истории');
+  await onCurrent();
+  await rail.locator('a', { hasText: 'Пример раздела о команде' }).click();
+  await expect(current).toHaveText('Пример раздела о команде');
+  await onCurrent();
+  await page.mouse.wheel(0, -100000);
+  await expect(current).toHaveCount(0);
+  await expect(rail.locator('.rail-marker')).toHaveCSS('opacity', '0');
+
+  // Opened at a section, the mark is already there. A list that scrolls in its own box carries the mark with it.
+  await page.setViewportSize({ width: 1024, height: 260 });
+  await page.goto(`${longread}#${await rail.locator('a', { hasText: 'Пример раздела о команде' }).evaluate((link) => link.getAttribute('href')!.slice(1))}`);
+  await expect(current).toHaveText('Пример раздела о команде');
+  await onCurrent();
+  await expect(current).toBeInViewport();
+  await rail.locator('nav').evaluate((nav) => { nav.scrollTop = 0; });
+  await onCurrent();
 });
 
 test('a heading’s link control copies the address of its section and says so', async ({ page, context }) => {
