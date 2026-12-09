@@ -38,7 +38,7 @@ const labels = {
 
   /* The strip that switches between the options, floating at the bottom left. */
   .kw-switch {
-    position: fixed; z-index: 100; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom));
+    position: fixed; z-index: 100; left: max(12px, env(safe-area-inset-left));
     display: flex; gap: 2px; max-width: calc(100vw - 24px); padding: 4px; overflow-x: auto; scrollbar-width: none;
     border-radius: 999px; background: var(--float); backdrop-filter: blur(8px); box-shadow: var(--shadow-float);
     font-size: .78rem; font-weight: 700; letter-spacing: .02em;
@@ -48,8 +48,11 @@ const labels = {
   .kw-switch a:hover:not([aria-current]) { color: var(--ink); }
   .kw-switch a:focus-visible { outline-offset: -3px; } /* the strip clips anything outside it */
   .kw-switch a[aria-current] { background: var(--ink); color: var(--paper); }
-  /* On a phone the strip sits above the language switch instead of beside it. */
-  @media (max-width: 899px) { .kw-switch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); } }
+  /* Beside the language switch, level with its middle. On a phone the two share the row, so the strip gets tighter;
+     on a screen too narrow for both it sits above the language switch. */
+  .kw-switch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 4px); }
+  @media (max-width: 559px) { .kw-switch a { padding: 0 .5rem; } }
+  @media (max-width: 359px) { .kw-switch { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 64px); } }
 </style>
 
 <script is:inline define:vars={{ labels }}>
@@ -78,7 +81,6 @@ const labels = {
 
       // Moving by itself is allowed only while the stage is on screen, the tab is open and nobody paused it.
       let paused = false;
-      let hovered = false;
       let onScreen = true;
       if (window.IntersectionObserver) new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; }).observe(stage);
 
@@ -121,7 +123,7 @@ const labels = {
           }, { passive: true });
           tick();
         },
-        running: () => !paused && !hovered && onScreen && !document.hidden,
+        running: () => !paused && onScreen && !document.hidden,
         /** Calls `step` every `interval` ms while running. */
         tick(interval, step) {
           window.setInterval(() => {
@@ -129,8 +131,8 @@ const labels = {
           }, interval);
         },
         /**
-         * The controls. `pausable`: a pause button, and a pause under the mouse (WCAG 2.2.2). `onNext`: one button that
-         * asks for other words (the calm version).
+         * The controls. `pausable`: a pause button (WCAG 2.2.2). `onNext`: one button that asks for other words (the
+         * calm version).
          */
         controls({ pausable, onNext }) {
           const icons = {
@@ -160,10 +162,6 @@ const labels = {
               button.setAttribute('aria-label', paused ? labels.play : labels.pause);
               stage.toggleAttribute('data-paused', paused);
             });
-            if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-              stage.addEventListener('pointerenter', () => { hovered = true; });
-              stage.addEventListener('pointerleave', () => { hovered = false; });
-            }
           }
           if (box.children.length) stage.after(box);
         },

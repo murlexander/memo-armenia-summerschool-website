@@ -33,8 +33,10 @@ const { home } = site;
     </div>
     {/* TRIAL: two ways to show the keywords, with a switch between them (components/keywords/). */}
     {home.keywords && home.keywords.length > 1 && <KeywordVariants lang={lang} />}
+    <p class="field-instruction" id="field-instruction"><span class="field-instruction-arrow" aria-hidden="true">↓</span>{ui.chooseObject}</p>
     {home.keywords && home.keywords.length > 1 && (
       <script is:inline>
+        // After the instruction, so that an option that measures the first screen finds all of it in place.
         // A new order of keywords on every visit. The list stays for screen readers; on screen one of the options in
         // components/keywords/ shows the words. With reduced motion, or if an option fails, the list simply wraps.
         for (const list of document.querySelectorAll('.home-keywords[data-shuffle]')) {
@@ -48,7 +50,6 @@ const { home } = site;
         }
       </script>
     )}
-    <p class="field-instruction" id="field-instruction"><span class="field-instruction-arrow" aria-hidden="true">↓</span>{ui.chooseObject}</p>
   </section>
   <ObjectField objects={objects} label={ui.objects} describedBy="field-instruction" anchorPrefix={objectAnchor('')} projectWord={ui.project} />
   {/* The map of places under the field; the page shell also gives the footer its usual space above. */}
