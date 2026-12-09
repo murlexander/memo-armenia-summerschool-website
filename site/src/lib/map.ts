@@ -153,9 +153,7 @@ export function layoutPlaces(map: Pick<MapData, 'places'> & { base: { frame: Box
 }
 
 type MapStrings = {
-  /** Heading of the map section. */
-  title: string;
-  /** The map by its full name, where «Места» alone would be unclear (the project page's back link, the drawing's label). */
+  /** The map by its full name (the project page's back link, the drawing's label). */
   map: string;
   projects: string;
   notes: string;
@@ -171,7 +169,6 @@ type MapStrings = {
 /** Interface strings for the map, in each language. */
 export const mapStrings: Record<Lang, MapStrings> = {
   ru: {
-    title: 'Места',
     map: 'Карта мест',
     projects: 'Проекты',
     notes: 'Заметки о деревне',
@@ -182,7 +179,6 @@ export const mapStrings: Record<Lang, MapStrings> = {
     noProject: 'Проект не определён',
   },
   en: {
-    title: 'Places',
     map: 'Map of places',
     projects: 'Projects',
     notes: 'Village notes',
@@ -193,7 +189,6 @@ export const mapStrings: Record<Lang, MapStrings> = {
     noProject: 'Project not identified',
   },
   hy: {
-    title: 'Վայրեր',
     map: 'Վայրերի քարտեզ',
     projects: 'Նախագծեր',
     notes: 'Նշումներ գյուղի մասին',

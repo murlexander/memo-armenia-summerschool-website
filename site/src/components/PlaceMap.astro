@@ -8,7 +8,7 @@
 // if it has none.
 import { getEntry } from 'astro:content';
 import Pending from './Pending.astro';
-import { getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
+import { getLocalSite, getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
 import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, tallerFrame, type Box } from '../lib/map.ts';
 import type { MapData } from '../lib/schemas.ts';
 import { defaultLang, uiFor, type Lang } from '../lib/ui.ts';
@@ -23,6 +23,7 @@ interface Props {
 const { lang, mode = 'full', projectId } = Astro.props;
 const ui = uiFor(lang);
 const strings = mapStrings[lang];
+const site = await getLocalSite(lang);
 
 const entry = await getEntry('map', 'map');
 const map: MapData | undefined = entry && (preview || entry.data.published) ? entry.data : undefined;
@@ -100,7 +101,8 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     <div class="place-map-layout">
       {/* Wide screens: the title and the drawing stay in view together while the list scrolls. */}
       <div class="place-map-main">
-      <h2 id="place-map-title">{strings.title}</h2>
+      {/* The map is named as the header names the place (Alex, 2026-12-09). */}
+      <h2 id="place-map-title">{site.menu.place}</h2>
       <figure class="place-map-figure" style={`--map-aspect: ${(full.width / full.height).toFixed(3)}`}>
         {/* Narrow screens: the drawing is wider than the screen and swipes sideways. */}
         <div class="place-map-scroll">
