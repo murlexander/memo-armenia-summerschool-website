@@ -556,7 +556,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .voice-speaker { grid-column: 2; margin-bottom: .5rem; font-size: 1rem; line-height: 1.35; }
 .voice-speaker strong { font-weight: 650; }
 .voice-about { color: var(--muted); }
-.voice blockquote { grid-column: 2; margin: 0; font-size: 1.12em; line-height: 1.6; }
+.voice blockquote { grid-column: 2; margin: 0; font-size: 1.15em; line-height: 1.6; }
 .voice blockquote p { margin: 0 0 .75em; }
 .voice blockquote > :last-child { margin-bottom: 0; }
 /* On a phone the sheet runs from edge to edge of the screen and its text keeps the essay's left edge; the mark
@@ -569,13 +569,13 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .voice blockquote { grid-area: 2 / 1 / 3 / -1; margin-top: var(--step-1); }
 }
 /* From 1400px a voice reaches the outer edge of the right-hand photo column, as a wide photo does (Alex, 2026-12-09),
-   so it starts below any photo; its words grow a step and keep a readable measure. */
+   so it starts below any photo; its words keep a readable measure. */
 @media (min-width: 1400px) {
   .longread .longread-body .voice {
     --side: calc((100cqw - 100%) / 2);
     margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem); padding: 2rem 2.5rem 2.1rem 1.6rem; column-gap: 1.3rem;
   }
-  .longread .longread-body .voice blockquote { max-width: 38em; font-size: 1.2em; line-height: 1.58; }
+  .longread .longread-body .voice blockquote { max-width: 40em; }
 }
 /* Side photos stand inside the text column from tablet width up, their outer edge on the column's edge, so the
    column keeps one clean outline (Alex, 2026-12-08); full width on a phone. */

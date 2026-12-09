@@ -421,11 +421,11 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
   });
   expect(look.sheet).not.toBe(look.paper);
   expect(look.mark).toBe('"«"');
-  expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.05);
+  expect(look.quoteSize / look.essaySize).toBeCloseTo(1.15, 2);
   expect(look.style).toBe('normal');
 
   // On a phone the sheet runs from edge to edge of the screen; wider, it keeps the text column's two edges, and from
-  // 1400px it reaches into the right margin as far as a wide photo does, its words a step larger again.
+  // 1400px it reaches into the right margin as far as a wide photo does.
   const width = page.viewportSize()!.width;
   const sheet = (await named.boundingBox())!;
   const column = (await body.boundingBox())!;
@@ -445,7 +445,6 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
       expect(sheet.x + sheet.width).toBeCloseTo(photo.x + photo.width, 0);
     }
     expect(sheet.x + sheet.width).toBeGreaterThan(column.x + column.width + 100);
-    expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.15);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
