@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4329;
+// PW_PORT lets two checkouts (git worktrees) run their suites at the same time.
+const port = Number(process.env.PW_PORT ?? 4329);
 export const basePath = '/memo-armenia-summerschool-website/';
 
 // Smoke tests run against the built site (npm run build first; preview builds use SITE_OUT_DIR).

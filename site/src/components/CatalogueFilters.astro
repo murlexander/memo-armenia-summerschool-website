@@ -18,7 +18,7 @@ const ui = uiFor(lang);
 const groups = await catalogueFilterGroups(projects, lang);
 ---
 {groups.length > 0 && (
-  <section class="found-filters" aria-label={ui.filters} data-found-filters data-count-text={ui.filterCount} data-none-text={ui.filterNone} data-total-text={ui.filterTotal} hidden>
+  <section class="found-filters" aria-label={ui.filters} data-found-filters data-count-text={ui.filterCount} data-none-text={ui.filterNone} hidden>
     {groups.map((group) => (
       <div class="filter-group" role="group" aria-labelledby={`filter-${group.key}`}>
         <span class="filter-group-label" id={`filter-${group.key}`}>{group.label}</span>
@@ -63,7 +63,6 @@ const groups = await catalogueFilterGroups(projects, lang);
     const reset = root.querySelector<HTMLButtonElement>('[data-filter-reset]')!;
     const countText = root.dataset.countText ?? '{shown} / {total}';
     const noneText = root.dataset.noneText ?? '';
-    const totalText = root.dataset.totalText ?? '{total}';
 
     // On phones a group is a sideways-scrolling row: bring its first chosen chip into view.
     const reveal = (group: HTMLElement) => {
@@ -90,7 +89,8 @@ const groups = await catalogueFilterGroups(projects, lang);
       }
       const filtered = filterKeys.some((key) => state[key].length > 0);
       const total = String(items.length);
-      count.textContent = !filtered ? totalText.replace('{total}', total)
+      // Unfiltered, nothing is counted (Alex, 2026-12-09); a filter says how many of all it shows.
+      count.textContent = !filtered ? ''
         : shown === 0 ? noneText
         : countText.replace('{shown}', String(shown)).replace('{total}', total);
       reset.hidden = !filtered;

@@ -30,7 +30,6 @@ const ru = {
   /** {shown} and {total} are numbers. */
   filterCount: 'Показано {shown} из {total}',
   filterNone: 'Таких проектов нет.',
-  filterTotal: 'Всего проектов: {total}',
   team: 'Команда',
   studio: 'Студия',
   moreFromStudio: 'Другие проекты студии',
@@ -121,7 +120,6 @@ const en: UiStrings = {
   filterReset: 'Show all',
   filterCount: 'Showing {shown} of {total}',
   filterNone: 'No projects match.',
-  filterTotal: 'Projects: {total}',
   team: 'Team',
   studio: 'Studio',
   moreFromStudio: 'More from this studio',
@@ -202,7 +200,6 @@ const hy: UiStrings = {
   filterReset: 'Ցույց տալ բոլորը',
   filterCount: 'Ցուցադրված է {total}-ից {shown}-ը',
   filterNone: 'Այդպիսի նախագծեր չկան։',
-  filterTotal: 'Նախագծեր՝ {total}',
   team: 'Թիմ',
   studio: 'Ստուդիա',
   moreFromStudio: 'Ստուդիայի այլ նախագծերը',
