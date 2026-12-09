@@ -730,3 +730,23 @@ test('every project cover on FOUND fills its square', async ({ page }) => {
   }));
   expect(misfits).toEqual([]);
 });
+
+test('the full-screen photo steps through a project’s photos by button and arrow key, wrapping at the ends', async ({ page }) => {
+  await page.goto(`${base}found/primer-proekta-1/`);
+  const hrefs = [...new Set(await page.locator('a.zoomable').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href)))];
+  expect(hrefs.length, 'the fixture project has several photos').toBeGreaterThan(1);
+  const first = page.locator('a.zoomable').first();
+  await first.scrollIntoViewIfNeeded();
+  await first.click();
+  const dialog = page.locator('dialog.lightbox[open]');
+  const image = dialog.locator('.lightbox-image');
+  await expect(dialog.locator('.lightbox-count')).toHaveText(`1 / ${hrefs.length}`);
+  await dialog.locator('.lightbox-next').click();
+  await expect(image).toHaveAttribute('src', hrefs[1]);
+  await expect(dialog, 'a step does not close the viewer').toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(image).toHaveAttribute('src', hrefs[0]);
+  await page.keyboard.press('ArrowLeft');
+  await expect(image).toHaveAttribute('src', hrefs[hrefs.length - 1]);
+  await expect(dialog.locator('.lightbox-count')).toHaveText(`${hrefs.length} / ${hrefs.length}`);
+});

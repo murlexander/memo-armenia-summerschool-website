@@ -526,6 +526,21 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   min-width: 48px; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px;
   background: var(--veil-button); color: var(--photo-ink); font: inherit; font-weight: var(--weight-strong); cursor: pointer;
 }
+/* Stepping through the page's photos (Alex, 2026-12-09): a round button at each side, the place in the set below.
+   A sideways swipe is the viewer's, not the browser's. */
+.lightbox[open] { touch-action: pan-y pinch-zoom; }
+.lightbox-step {
+  position: fixed; top: 50%; translate: 0 -50%;
+  display: grid; place-items: center; width: 48px; height: 48px; padding: 0 0 .15em; border: 0; border-radius: 50%;
+  background: var(--veil-button); color: var(--photo-ink); font: inherit; font-size: var(--text-xl); line-height: var(--leading-none); cursor: pointer;
+}
+.lightbox-prev { left: max(12px, env(safe-area-inset-left)); }
+.lightbox-next { right: max(12px, env(safe-area-inset-right)); }
+.lightbox-step[hidden], .lightbox-count[hidden] { display: none; }
+.lightbox-count {
+  position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; margin: 0;
+  color: var(--veil-button); font-size: var(--text-sm); font-variant-numeric: tabular-nums;
+}
 
 .prose { overflow-wrap: break-word; }
 .prose p, .prose ul, .prose ol { margin: 0 0 1rem; }

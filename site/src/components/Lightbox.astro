@@ -1,6 +1,7 @@
 ---
 // Full-screen photo viewer for links marked .zoomable (href: the large image). Without JavaScript the
-// link simply opens the image.
+// link simply opens the image. When the page has more than one photo, the viewer steps through all of them
+// in page order: the side buttons, the arrow keys or a swipe; it wraps around at the ends.
 import { pageLocation } from '../lib/content.ts';
 import { uiFor } from '../lib/ui.ts';
 
@@ -8,24 +9,79 @@ const ui = uiFor(pageLocation(Astro.url).lang);
 ---
 <dialog class="lightbox" aria-label={ui.openPhoto}>
   <button class="lightbox-close" type="button" autofocus>{ui.close}</button>
-  <img class="lightbox-image" alt="" />
+  <img class="lightbox-image" alt="" draggable="false" />
+  <button class="lightbox-step lightbox-prev" type="button" aria-label={ui.previousPhoto} hidden><span aria-hidden="true">‹</span></button>
+  <button class="lightbox-step lightbox-next" type="button" aria-label={ui.nextPhoto} hidden><span aria-hidden="true">›</span></button>
+  <p class="lightbox-count" aria-live="polite" hidden></p>
 </dialog>
 
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('dialog.lightbox');
   const image = dialog?.querySelector<HTMLImageElement>('.lightbox-image');
-  if (dialog && image) {
+  const prev = dialog?.querySelector<HTMLButtonElement>('.lightbox-prev');
+  const next = dialog?.querySelector<HTMLButtonElement>('.lightbox-next');
+  const count = dialog?.querySelector<HTMLParagraphElement>('.lightbox-count');
+  if (dialog && image && prev && next && count) {
+    let photos: { href: string; alt: string }[] = [];
+    let index = 0;
+
+    // The photos a visitor can see, in page order: of a day/night pair only the frame on show, each image once.
+    const visiblePhotos = () => {
+      const seen = new Set<string>();
+      return [...document.querySelectorAll<HTMLAnchorElement>('a.zoomable')]
+        .filter((link) => link.checkVisibility?.({ visibilityProperty: true }) ?? getComputedStyle(link).visibility !== 'hidden')
+        .filter((link) => !seen.has(link.href) && Boolean(seen.add(link.href)))
+        .map((link) => ({ href: link.href, alt: link.querySelector('img')?.alt ?? '' }));
+    };
+
+    const show = (to: number) => {
+      index = (to + photos.length) % photos.length;
+      image.src = photos[index].href;
+      image.alt = photos[index].alt;
+      const many = photos.length > 1;
+      prev.hidden = next.hidden = count.hidden = !many;
+      count.textContent = many ? `${index + 1} / ${photos.length}` : '';
+      // Load the neighbours ahead, so a step shows the next photo at once.
+      if (many) for (const n of [index + 1, index - 1]) new Image().src = photos[(n + photos.length) % photos.length].href;
+    };
+
     document.addEventListener('click', (event) => {
       if (!(event.target instanceof Element)) return;
       const link = event.target.closest<HTMLAnchorElement>('a.zoomable');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      image.src = link.href;
-      image.alt = link.querySelector('img')?.alt ?? '';
+      photos = visiblePhotos();
+      const at = photos.findIndex((photo) => photo.href === link.href);
+      if (at < 0) photos.unshift({ href: link.href, alt: link.querySelector('img')?.alt ?? '' });
+      show(Math.max(at, 0));
       dialog.showModal();
     });
-    // Any click closes it: on the photo, the backdrop or the button.
-    dialog.addEventListener('click', () => dialog.close());
+
+    prev.addEventListener('click', (event) => { event.stopPropagation(); show(index - 1); });
+    next.addEventListener('click', (event) => { event.stopPropagation(); show(index + 1); });
+    dialog.addEventListener('keydown', (event) => {
+      if (photos.length < 2) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); show(index - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); show(index + 1); }
+    });
+
+    // A sideways swipe steps; it is not also taken as the click that closes the viewer.
+    let start: { x: number; y: number } | null = null;
+    let swiped = false;
+    dialog.addEventListener('pointerdown', (event) => { swiped = false; start = event.isPrimary ? { x: event.clientX, y: event.clientY } : null; });
+    dialog.addEventListener('pointerup', (event) => {
+      if (!start || photos.length < 2) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      start = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) { swiped = true; show(dx < 0 ? index + 1 : index - 1); }
+    });
+
+    // Any other click closes it: on the photo, the backdrop or the close button.
+    dialog.addEventListener('click', () => {
+      if (swiped) { swiped = false; return; }
+      dialog.close();
+    });
     dialog.addEventListener('close', () => image.removeAttribute('src'));
   }
 </script>
