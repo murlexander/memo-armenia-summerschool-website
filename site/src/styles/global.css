@@ -217,14 +217,16 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
 .home-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) 0; }
 /* The lead runs the title's width and scales with it; on wide screens it is one line. The keywords are shuffled on each
    visit; with JavaScript one of the two options in components/keywords/ shows them (rails or overheard, picked with the
-   trial switch), without it the list wraps and runs off the right edge. The instruction sits centred on its own line, right above the objects. */
+   trial switch); without it, or with reduced motion in the rails option, the list wraps, centred like the lead. The
+   instruction sits centred on its own line, right above the objects; its weight sets it apart from the keywords, as
+   the page's one instruction. */
 .home-intro { container-type: inline-size; overflow-x: clip; }
 .home-lead { margin: 0; font-size: clamp(1.25rem, 4.2vw, 2.5rem); line-height: 1.22; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
-.home-keywords { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
+.home-keywords { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; text-align: center; text-wrap: balance; }
 .home-keywords { padding: 0; list-style: none; }
 .home-keywords li { display: inline; }
 .home-keywords li:not(:last-child)::after { content: "\00a0·"; }
-.field-instruction { margin: clamp(1.5rem, 4vw, 3rem) 0 0; color: var(--ink); font-size: clamp(1.15rem, 1.6vw, 1.35rem); line-height: 1.3; text-align: center; text-wrap: balance; }
+.field-instruction { margin: clamp(1.5rem, 4vw, 3rem) 0 0; color: var(--ink); font-size: clamp(1.15rem, 2.7vw, 1.35rem); font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; }
 .field-instruction-arrow { margin-right: .5em; }
 /* 2.45cqi fits the longest lead (≈ 39.8em in Site Sans at -.01em) on one line, with a little to spare.
    Re-measure if a lead gets longer; a longer one wraps onto a second line. */

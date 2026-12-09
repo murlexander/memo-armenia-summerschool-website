@@ -15,7 +15,12 @@ What the Person in History team asked for, as of 2026-11-10. The team's working 
 
 ## Home text
 
-The title, then the subtitle and a list of keywords (variant 2 of the team's doc; Alex settled on it on 2026-12-05). The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips. On screen they no longer run as a ticker. On 2026-12-09 Alex kept two options for the team to compare, with a floating switch between them on the home page: rows of keywords that all slide one way as the page scrolls and can be dragged, and keywords that surface one by one out of a fog and, with the title and the lead, fill the first screen. With reduced motion the keywords wrap as a plain list.
+The title, then the subtitle and a list of keywords (variant 2 of the team's doc; Alex settled on it on 2026-12-05). The keywords may become tags: a third way into the projects, besides objects and the catalogue. Until that is decided they are plain text, not clickable chips. On screen they no longer run as a ticker. On 2026-12-09 Alex kept two options for the team to compare, with a floating switch between them on the home page.
+
+- **Option 1, rails:** a few large rows of keywords (three, four on a phone, two on a short screen), cut by the screen edges. They all slide one way as the page scrolls and can be dragged; a small handle shows this once per browser, when the mouse first rests over the rows or, on a touch screen, after the rows have stood on screen for two seconds. With reduced motion the keywords wrap as a plain centred list.
+- **Option 2, overheard:** keywords, all one size and weight, that surface one by one out of a fog and, with the title and the lead, fill the first screen: about eight at once on a phone, sixteen on a laptop. The screen opens with half of them up and the rest arrive within two seconds. A pause button stands in the top right corner of the words' area. With reduced motion a still handful shows, with a button for other words.
+
+Under both, the instruction to choose an object is set in semibold, so it reads as the page's instruction and not as one more keyword.
 
 ## Working agreement
 

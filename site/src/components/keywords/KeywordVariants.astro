@@ -23,12 +23,18 @@ const labels = {
 ---
 <style is:global>
   /* The stage takes the place of the list and follows its type (.home-keywords in global.css). */
-  .kw-stage { position: relative; margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
-  @media (orientation: landscape) and (min-width: 900px) { .kw-stage { margin-top: 1.1rem; font-size: 2.2cqi; } }
+  .home-text { --kw-gap: .9rem; }
+  .kw-stage { position: relative; margin-top: var(--kw-gap); color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
+  @media (orientation: landscape) and (min-width: 900px) {
+    .home-text { --kw-gap: 1.1rem; }
+    .kw-stage { font-size: 2.2cqi; }
+  }
 
-  /* The controls, under the stage's right corner and taking no height of their own. Each is a 48px target drawn as a
-     small chip, like the FOUND filters: a pause wherever words move by themselves, or "other words" where they stand. */
-  .kw-controls { position: relative; z-index: 2; display: flex; width: max-content; margin: 0 -6px -48px auto; }
+  /* The controls, in the stage's top right corner, under the end of the lead: nothing floats there, while the bottom
+     corners belong to the two switches. They come before the stage and take no height of their own; the chip's edge
+     is level with the stage's top and right. Each is a 48px target drawn as a small chip, like the FOUND filters: a
+     pause wherever words move by themselves, or "other words" where they stand. */
+  .kw-controls { position: relative; top: calc(var(--kw-gap) - 6px); z-index: 2; display: flex; flex: none; width: max-content; margin: 0 -6px -48px auto; }
   .kw-control { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .kw-control::before { content: ""; position: absolute; inset: 6px; border: 1.5px solid var(--line); border-radius: 50%; background: var(--paper-light); transition: border-color 140ms ease; }
   .kw-control:hover::before { border-color: var(--ink); }
@@ -132,7 +138,8 @@ const labels = {
         },
         /**
          * The controls. `pausable`: a pause button (WCAG 2.2.2). `onNext`: one button that asks for other words (the
-         * calm version).
+         * calm version). Returns their box, which stands over the stage's corner, so an option can keep words from
+         * under it.
          */
         controls({ pausable, onNext }) {
           const icons = {
@@ -163,7 +170,9 @@ const labels = {
               stage.toggleAttribute('data-paused', paused);
             });
           }
-          if (box.children.length) stage.after(box);
+          if (!box.children.length) return null;
+          stage.before(box);
+          return box;
         },
       };
 

@@ -1,30 +1,37 @@
 ---
-// Option 1, rails (?keywords=rails): rows of keywords that the visitor moves. Scrolling the page down slides every row
-// to the left, each third row a little faster than the one before it, and the whole block can be dragged sideways
-// with a finger or the mouse, or swiped sideways on a trackpad.
-// Standing still, nothing moves, with one exception: the first time the rows are on screen a round handle drags them
-// a short way, to show that they can be dragged. It comes back on later visits until the visitor has moved the rows.
+// Option 1, rails (?keywords=rails): a few large rows of keywords that the visitor moves: three, four on a phone, two
+// on a screen too short for more. Each row starts at a different place in the list, so the rows show different words
+// and moving them brings up the rest. Scrolling the page down slides every row to the left, each a little faster than
+// the one above it, and the whole block can be dragged sideways with a finger or the mouse, or swiped sideways on a
+// trackpad.
+// Standing still, nothing moves, with one exception: a small round handle drags the rows a short way, to show that
+// they can be dragged. It plays once per browser: with a mouse, the first time the pointer comes to rest over the
+// rows; on a touch screen, once the rows have stood on screen for about two seconds with nobody touching the page.
+// A visitor who has already moved the rows never sees it.
 // The rows fade out at both screen edges instead of being cut.
 // Reduced motion: the list simply wraps.
 ---
 <style is:global>
-  .kw-rails {
+  /* One step larger than the list's type (.kw-stage): few rows, each one read as a line of its own. */
+  .kw-stage.kw-rails {
     margin-inline: calc(-1 * var(--gutter)); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+    font-size: clamp(1.5rem, 4.4vw, 2.5rem); line-height: 1.32;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   }
+  @media (orientation: landscape) and (min-width: 900px) { .kw-stage.kw-rails { font-size: 2.75cqi; } }
   .kw-rails[data-dragging] { cursor: grabbing; }
   .kw-rail { white-space: nowrap; }
   .kw-rail-track { display: inline-block; will-change: transform; }
-  /* The handle of the first-view demonstration, drawn like the controls: a round chip with a chevron on each side.
-     The script moves and fades it. */
+  /* The handle of the demonstration: a small round chip with a chevron on each side, drawn like the controls but
+     smaller, since nobody presses it. The script places, moves and fades it. */
   .kw-rails-hint {
-    --size: clamp(44px, 1.9em, 58px);
-    position: absolute; left: 62%; top: 50%; display: grid; place-items: center; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
-    border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper-light); box-shadow: var(--shadow-float); color: var(--ink);
+    --size: clamp(32px, .95em, 40px);
+    position: absolute; left: 0; top: 0; display: grid; place-items: center; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    border: 1.5px solid var(--muted); border-radius: 50%; background: var(--paper-light); color: var(--ink);
     opacity: 0; pointer-events: none; will-change: transform, opacity;
   }
-  .kw-rails-hint svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .kw-rails-hint svg { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 
 <script is:inline>
@@ -47,19 +54,28 @@
       });
     };
 
-    // The demonstration: the handle appears, drags the rows to the left, lets go and fades.
-    const key = 'kw-rails-moved';
+    // The demonstration: the handle appears on a row, drags the rows to the left, lets go and fades.
+    const key = 'kw-rails-hinted';
     const hint = element('span', 'kw-rails-hint');
     hint.innerHTML = '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M8 6.5 3.5 11 8 15.5M14 6.5l4.5 4.5-4.5 4.5"/></svg>';
-    let learnt = false;
+    let hinted = false;
     try {
-      learnt = window.localStorage.getItem(key) === '1';
+      hinted = window.localStorage.getItem(key) === '1';
     } catch {
-      // No storage: the demonstration plays on every visit.
+      // No storage: the demonstration plays once on every visit.
     }
+    /** Shown once, or not needed: no demonstration now or on later visits. */
+    const remember = () => {
+      if (hinted) return;
+      hinted = true;
+      try {
+        window.localStorage.setItem(key, '1');
+      } catch {
+        // Nothing to remember it in.
+      }
+    };
     let frame = 0;
     let waiting = 0;
-    let played = false;
     const stopDemo = () => {
       window.clearTimeout(waiting);
       if (!frame) return;
@@ -69,24 +85,24 @@
       shown = 0;
       hint.style.opacity = '0';
     };
-    /** The visitor moved the rows: no demonstration now or on later visits. */
+    /** The visitor moved the rows. */
     const moved = () => {
       stopDemo();
-      played = true;
-      if (learnt) return;
-      learnt = true;
-      try {
-        window.localStorage.setItem(key, '1');
-      } catch {
-        // Nothing to remember it in.
-      }
+      remember();
     };
     const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-    const playDemo = () => {
-      if (played || learnt || !tracks.length) return;
-      played = true;
-      const far = -Math.min(140, Math.max(64, stage.clientWidth * 0.2));
-      const [press, drag, letGo] = [320, 900, 420];
+    /** Plays from a point on the screen (the resting pointer), or from the right of the middle of the rows. */
+    const playDemo = (pointerX, pointerY) => {
+      if (hinted || frame || !tracks.length || from !== null) return; // never under a finger that is holding the rows
+      remember();
+      const box = stage.getBoundingClientRect();
+      const far = -Math.min(96, Math.max(48, box.width * 0.12));
+      // On the row under the pointer and just to the left of it, so the pointer does not cover the handle.
+      const row = pointerY === undefined ? Math.floor(tracks.length / 2) : Math.max(0, Math.min(tracks.length - 1, Math.floor(((pointerY - box.top) / box.height) * tracks.length)));
+      const x = pointerX === undefined ? box.width * 0.62 : Math.max(box.width * 0.2, Math.min(box.width * 0.9, pointerX - box.left - 30));
+      hint.style.left = `${x.toFixed(0)}px`;
+      hint.style.top = `${(((row + 0.5) / tracks.length) * 100).toFixed(1)}%`;
+      const [press, drag, letGo] = [260, 800, 360];
       const began = performance.now();
       const step = (now) => {
         const t = now - began;
@@ -96,7 +112,7 @@
         // After the handle lets go the rows run on a little, as a thrown thing does.
         shown = far * dragging + far * 0.14 * (1 - (1 - leaving) ** 3);
         hint.style.opacity = String(pressing * (1 - leaving));
-        hint.style.transform = `translate3d(${far * dragging}px,0,0) scale(${1.25 - 0.25 * pressing + 0.12 * leaving})`;
+        hint.style.transform = `translate3d(${far * dragging}px,0,0) scale(${1.15 - 0.15 * pressing})`;
         place();
         if (leaving < 1) {
           frame = window.requestAnimationFrame(step);
@@ -108,24 +124,48 @@
       };
       frame = window.requestAnimationFrame(step);
     };
-    if (!learnt && window.IntersectionObserver) {
-      const watcher = new IntersectionObserver(([entry]) => {
+    if (!hinted && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      // A mouse or a trackpad: the first time the pointer comes to rest over the rows.
+      const rest = (event) => {
+        if (hinted) return;
         window.clearTimeout(waiting);
-        if (played) watcher.disconnect();
-        else if (entry.isIntersecting) waiting = window.setTimeout(playDemo, 900);
-      }, { threshold: 0.75 });
-      watcher.observe(stage);
+        if (event.pointerType !== 'mouse' || event.buttons) return;
+        const [x, y] = [event.clientX, event.clientY];
+        waiting = window.setTimeout(() => playDemo(x, y), 320);
+      };
+      stage.addEventListener('pointerenter', rest);
+      stage.addEventListener('pointermove', rest);
+      stage.addEventListener('pointerleave', () => window.clearTimeout(waiting));
+    } else if (!hinted && window.IntersectionObserver) {
+      // A touch screen: once the rows have stood on screen for about two seconds with nobody touching the page.
+      let onScreen = false;
+      const wait = () => {
+        if (hinted) return;
+        window.clearTimeout(waiting);
+        if (onScreen) waiting = window.setTimeout(() => playDemo(), 2000);
+      };
+      new IntersectionObserver(([entry]) => {
+        onScreen = entry.isIntersecting;
+        wait();
+      }, { threshold: 0.75 }).observe(stage);
+      for (const type of ['scroll', 'touchstart', 'touchend']) window.addEventListener(type, wait, { passive: true });
     }
 
-    onWidth((width) => {
+    // Few rows, so that each is read: three, four on a phone, and two on a screen too short for more (a phone held
+    // sideways, a laptop zoomed in), where more would push the instruction under the floating switches.
+    const short = window.matchMedia('(max-height: 559px)');
+    let stageWidth = 0;
+    const build = (width) => {
+      stageWidth = width;
       const probe = element('span', 'kw-rail', sequence);
       probe.style.cssText = 'position:absolute;visibility:hidden';
       stage.append(probe);
       loop = probe.getBoundingClientRect().width;
       probe.remove();
       if (!loop) return;
-      // The ticker's count: as many rows as the list fills screen widths, at most eight.
-      const count = Math.max(1, Math.min(8, Math.floor(loop / width)));
+      // Never more rows than the list fills screen widths, or a row would show the same words as its neighbour.
+      const most = short.matches ? 2 : width < 560 ? 4 : 3;
+      const count = Math.max(1, Math.min(most, Math.floor(loop / width)));
       const copies = Math.ceil(width / loop) + 1;
       tracks = [];
       const rows = [];
@@ -138,6 +178,12 @@
       }
       stage.replaceChildren(...rows, hint);
       place();
+    };
+    onWidth(build);
+    short.addEventListener('change', () => {
+      if (!stageWidth) return;
+      stopDemo();
+      build(stageWidth);
     });
 
     onScroll((y) => {
