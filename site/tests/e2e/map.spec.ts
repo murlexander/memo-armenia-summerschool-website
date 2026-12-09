@@ -57,6 +57,31 @@ for (const lang of ['', 'en/']) {
   });
 }
 
+test('a marker of one project opens its page: a mouse at once, a finger on its second tap', async ({ page }, testInfo) => {
+  await page.goto(`${base}pokr-ayrum/`);
+  const map = page.locator('#map');
+  const marker = map.locator('.pm-marker[data-direct]').first();
+  const href = await marker.getAttribute('href');
+  expect(href).toMatch(new RegExp(`^${base}found/`));
+  // Places of several projects, and notes, still lead to their row.
+  for (const other of await map.locator('.pm-marker:not([data-direct])').all()) expect(await other.getAttribute('href')).toMatch(/^#place-/);
+  const id = await marker.getAttribute('data-place');
+  await marker.scrollIntoViewIfNeeded();
+  if (testInfo.project.name === 'mobile-360') {
+    const tap = () => marker.locator('.pm-dot').evaluate((dot) => {
+      const box = dot.getBoundingClientRect();
+      dot.dispatchEvent(new PointerEvent('click', { bubbles: true, cancelable: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, detail: 1, pointerType: 'touch' }));
+    });
+    await tap();
+    await expect(map.locator(`#place-${id}`)).toHaveAttribute('data-active', '');
+    expect(new URL(page.url()).pathname).toBe(`${base}pokr-ayrum/`);
+    await tap();
+  } else {
+    await marker.click();
+  }
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+});
+
 test('a finger tap near a dot selects it; a mouse picks the marker under the pointer', async ({ page }, testInfo) => {
   await page.goto(`${base}pokr-ayrum/`);
   const map = page.locator('#map');
@@ -93,8 +118,10 @@ test('on a phone the map stays at the top of the screen while the list scrolls, 
   const map = page.locator('#map');
   const figure = map.locator('.place-map-figure');
   const frame = map.locator('.place-map-scroll');
-  const row = map.locator('.place-map-list > li').first();
-  const id = await row.getAttribute('data-place');
+  // A place that leads to its row (a marker of one project opens the project instead, tested above).
+  const id = await map.locator('.pm-marker:not([data-direct])').evaluateAll((markers) =>
+    markers.map((marker) => (marker as SVGElement).dataset.place!).find((place) => document.querySelector(`.place-map-list > li[data-place="${place}"]`)));
+  const row = map.locator(`.place-map-list > li[data-place="${id}"]`);
   const marker = map.locator(`.pm-marker[data-place="${id}"]`);
   const dot = () => marker.locator('.pm-dot').evaluate((element) => {
     const box = element.getBoundingClientRect();
@@ -130,7 +157,7 @@ test('on a phone the map stays at the top of the screen while the list scrolls, 
   });
   test.skip(!scrolled, 'the page is too short to scroll past the map');
   await expect.poll(async () => (await figure.boundingBox())!.y).toBe(0);
-  expect((await row.boundingBox())!.y).toBeLessThan(strip.height);
+  expect((await map.locator('.place-map-list > li').first().boundingBox())!.y).toBeLessThan(strip.height);
 
   // A tap on the marker brings its row back, right under the drawing. (Chromium snaps a real tap to a nearby
   // target, so send the touch click directly, as above.)

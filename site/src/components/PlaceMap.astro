@@ -132,7 +132,10 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                 </>
               );
               const label = `${place.number !== null ? `${place.number}. ` : ''}${nameOf(place) ?? strings.placePending}`;
-              return <a class={`pm-marker pm-${place.kind}`} href={`#${rowId(place.id)}`} aria-label={label} data-place={place.id}>{body}</a>;
+              // A place of one project: its hover or focus already names the project, so the marker opens its page.
+              // Other places lead to their row in the list.
+              const direct = place.kind === 'project' && place.links.length === 1;
+              return <a class={`pm-marker pm-${place.kind}`} href={direct ? place.links[0].href : `#${rowId(place.id)}`} aria-label={label} data-place={place.id} data-direct={direct ? '' : undefined}>{body}</a>;
             })}
           </g>
         </svg>
@@ -402,6 +405,15 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       const id = marker?.dataset.place;
       const item = id ? rowOf(id) : null;
       if (!id || !item) return;
+      // A marker that opens its project page: a mouse or the keyboard follows it at once (hover or focus has already
+      // shown the name). A finger has no hover, so its first tap shows the name and the row, and a second tap opens.
+      if (marker.hasAttribute('data-direct') && (!finger || event.detail === 0 || selected === id)) {
+        if (marker !== target) {
+          event.preventDefault();
+          location.assign(marker.getAttribute('href')!);
+        }
+        return;
+      }
       event.preventDefault();
       selected = id;
       hovered = null;
