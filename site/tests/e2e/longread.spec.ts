@@ -449,6 +449,39 @@ test('on a 1280px laptop a voice reaches into the right margin, short of the pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
 });
 
+test('at the end of the text the share links in the margin dissolve and the contents ride down into their room', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the margin column shows from 960px');
+  await page.goto(longread);
+  const share = page.locator('.longread-rail .share-row');
+  await expect(share).toBeVisible();
+  const at = async (fromTop: number) => {
+    await page.evaluate((y) => {
+      const layout = document.querySelector('.longread-layout')!;
+      window.scrollTo(0, layout.getBoundingClientRect().bottom + window.scrollY - y);
+    }, fromTop);
+    // The script follows the scroll on the next frame.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    return page.evaluate(() => {
+      const links = [...document.querySelectorAll('.longread-rail .toc-list a')];
+      const rail = document.querySelector('.longread-rail')!.getBoundingClientRect();
+      return { first: links[0].getBoundingClientRect().top, last: links.at(-1)!.getBoundingClientRect().bottom, railBottom: rail.bottom };
+    });
+  };
+  // The end of the text stands in the middle of the screen: the column has run out, the share links dissolve,
+  // and the list holds its place at the top.
+  const middle = await at(page.viewportSize()!.height / 2);
+  await expect(share).toBeHidden();
+  expect(middle.first).toBeGreaterThanOrEqual(0);
+  expect(middle.first).toBeLessThan(60);
+  // Further on, the list rests on the column's end, where the share links ended.
+  const high = await at(150);
+  expect(high.last).toBeLessThanOrEqual(high.railBottom + 1);
+  expect(high.last).toBeGreaterThan(high.railBottom - 40);
+  // Back up, the share links come back.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(share).toBeVisible();
+});
+
 test('a longread photo opens full screen on click and closes on another', async ({ page }) => {
   await page.goto(longread);
   const link = page.locator('.longread-body .media-figure a.zoomable').first();

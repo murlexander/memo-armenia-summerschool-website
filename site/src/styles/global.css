@@ -772,6 +772,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
      the links' own line. Shown only once the script has placed it; `data-still` puts it in place at once. */
   .rail-marker { position: absolute; top: 0; left: 0; width: 2px; height: 1px; background: var(--clay); opacity: 0; transform-origin: 0 0; pointer-events: none; transition: transform .34s cubic-bezier(.3, 0, .15, 1), opacity .2s ease; }
   .rail-marker[data-on] { opacity: 1; }
+  /* The share links dissolve once the end of the text pushes the column up (the script sets data-ending). */
+  .longread-rail-inner > .share-row { transition: opacity .3s ease, filter .3s ease, visibility 0s; }
+  .longread-rail-inner[data-ending] > .share-row { opacity: 0; filter: blur(6px); visibility: hidden; transition: opacity .3s ease, filter .3s ease, visibility 0s .3s; }
   .rail-marker[data-still] { transition: none; }
 }
 

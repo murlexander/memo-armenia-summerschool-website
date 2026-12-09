@@ -115,4 +115,46 @@ const ui = uiFor(lang);
     if (document.readyState === 'complete') settle();
     else window.addEventListener('load', settle, { once: true });
   }
+
+  // At the end of the text the margin column runs out and pushes the contents and share links up with the page. The
+  // share links there dissolve (the row after the text has its own), and the contents stay put and ride down into
+  // their room, until the list's last line reaches where the share links ended (Alex, 2026-12-09). Without the
+  // script the column scrolls away whole, as before.
+  const rail = document.querySelector<HTMLElement>('.longread-rail');
+  const inner = rail?.querySelector<HTMLElement>('.longread-rail-inner');
+  const box = inner?.querySelector<HTMLElement>(':scope > nav');
+  const list = box?.querySelector<HTMLElement>('[data-toc]');
+  if (rail && inner && box && list) {
+    let queued = false;
+    const follow = () => {
+      queued = false;
+      if (getComputedStyle(rail).display === 'none') return;
+      // How far the column's end has pushed the box above its sticky place at the top of the screen.
+      const frame = inner.getBoundingClientRect();
+      const pushed = parseFloat(getComputedStyle(inner).top) - frame.top;
+      if (pushed <= 0.5) {
+        box.style.transform = '';
+        delete inner.dataset.ending;
+        return;
+      }
+      inner.dataset.ending = '';
+      // The list goes no lower than the column's end (or the box's, for a text shorter than the screen); a list
+      // that scrolls in its own box brings that box down into the share links' room. The box's offsetTop ignores
+      // the transform, so this is measured from where it stands untouched.
+      const end = Math.min(frame.bottom, rail.getBoundingClientRect().bottom);
+      // The list's own bottom, measured inside its box (the nav is its offset parent), or the box's when it scrolls.
+      const listBottom = Math.min(list.offsetTop + list.offsetHeight, box.clientHeight);
+      const room = end - (frame.top + box.offsetTop + listBottom);
+      box.style.transform = `translateY(${Math.min(pushed, Math.max(0, room))}px)`;
+    };
+    const queue = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(follow);
+      }
+    };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    follow();
+  }
 </script>
