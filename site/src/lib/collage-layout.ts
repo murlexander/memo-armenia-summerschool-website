@@ -28,10 +28,12 @@ export type FieldObject = {
   /** Normalized bounding box of the visible (non-transparent) pixels. */
   visibleAlphaBounds: VisibleBounds;
   visualWeight?: number;
+  /** A hand correction of the size the rules give the object (1 = none). */
+  scale?: number;
 };
 
 /** What the solver and the browser need to lay the field out; the rest of an object is already in the markup. */
-export type FieldGeometry = Pick<FieldObject, 'id' | 'visualWeight' | 'intrinsicSize' | 'visibleAlphaBounds'>;
+export type FieldGeometry = Pick<FieldObject, 'id' | 'visualWeight' | 'scale' | 'intrinsicSize' | 'visibleAlphaBounds'>;
 export type CollageItem = FieldGeometry;
 
 export type CollagePlacement = {
@@ -266,7 +268,7 @@ function singleStream(ordered: FieldGeometry[], { gutter, usableWidth, nominalWi
     const height = Math.max(MIN_TARGET, 260 + randomUnit(seed, `${object.id}:mobile-height`) * 30 + (weight - 1) * 12);
     const scale = 1 + randomUnit(seed, `${object.id}:scale`) * .08;
     const visible = visibleSize(object);
-    const fit = Math.min(width * .72 / visible.width, height * .8 / visible.height) * scale;
+    const fit = Math.min(width * .72 / visible.width, height * .8 / visible.height) * scale * (object.scale ?? 1);
     const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * 4.5;
     const shape = { ...shapeOf(object, { width: visible.width * fit, height: visible.height * fit }, rotation), layer: 1 + Math.floor(randomUnit(seed, `${object.id}:layer`) * LAYERS) };
     const y = Math.max(index * 288 + 8, nextY);
@@ -293,7 +295,8 @@ function scatterShape(object: FieldGeometry, { safeWidth, densityColumns, nomina
   const maxWidth = densityColumns <= 2 ? safeWidth * (long ? .54 : .45) : nominalWidth * artSide * (long ? 2.1 : 1.7);
   const maxHeight = nominalWidth * artSide * 1.7;
   const fit = Math.min(1, maxWidth / (side * Math.sqrt(aspect)), maxHeight / (side / Math.sqrt(aspect)));
-  const art = { width: side * Math.sqrt(aspect) * fit, height: side / Math.sqrt(aspect) * fit };
+  const scale = object.scale ?? 1;
+  const art = { width: side * Math.sqrt(aspect) * fit * scale, height: side / Math.sqrt(aspect) * fit * scale };
   const rotation = (randomUnit(seed, `${object.id}:rotation`) * 2 - 1) * (densityColumns <= 2 ? 7 : 8);
   const shape = shapeOf(object, art, rotation);
   // Small and thin things lie on top of big ones, so where two overlap the big one loses little and the small one nothing.

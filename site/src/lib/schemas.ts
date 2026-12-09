@@ -136,6 +136,9 @@ export function objectSchema<I extends z.ZodType>(image: () => I) {
         width: z.number().int().positive(),
         height: z.number().int().positive(),
         bounds: z.object({ x: unit, y: unit, width: unit.positive(), height: unit.positive() }),
+        /** A hand correction of the object's size on the home field, where the equal-area rule makes it look too big or
+            too small (1 = as the rule sets it). */
+        scale: z.number().min(.5).max(1.5).optional(),
         autoCutout: z.boolean().default(false),
         image: image(),
       })

@@ -219,6 +219,16 @@ test('sizes the image so that its visible pixels, not the transparent padding, t
   assert.equal(offCentre.imageStyle, 'width:400.0px;height:400.0px;transform:translate(calc(-50% + 100.0px), calc(-50% + 100.0px))');
 });
 
+test("an object's scale multiplies the size the rules give it, at every width", () => {
+  for (const width of [300, 390, 1440]) {
+    const plain = createCollageLayout(objects, width, 77).placements.find(({ id }) => id === 'o0007')!;
+    const smaller = createCollageLayout(objects.map((object) => (object.id === 'o0007' ? { ...object, scale: .8 } : object)), width, 77)
+      .placements.find(({ id }) => id === 'o0007')!;
+    assert.ok(Math.abs(smaller.artWidth / plain.artWidth - .8) < .01, `${width}: ${smaller.artWidth} vs ${plain.artWidth}`);
+    assert.ok(Math.abs(smaller.artHeight / plain.artHeight - .8) < .01, `${width}: ${smaller.artHeight} vs ${plain.artHeight}`);
+  }
+});
+
 test('keeps the hover story card inside the field', () => {
   assert.equal(storyAlignment({ x: 600, width: 120 }, 1400), 'center');
   // A centred 272px card under a narrow object at the left edge would start left of the field.

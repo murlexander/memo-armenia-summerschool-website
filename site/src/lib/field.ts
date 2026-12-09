@@ -63,5 +63,6 @@ async function fieldObject({ object, project }: ObjectEntry, lang: Lang): Promis
     },
     intrinsicSize: { width: data.width, height: data.height },
     visibleAlphaBounds: data.bounds,
+    scale: data.scale,
   };
 }
