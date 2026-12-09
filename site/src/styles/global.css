@@ -631,12 +631,17 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-rail-inner { position: sticky; top: 1rem; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.25rem; height: calc(100vh - 2rem); height: calc(100dvh - 2rem); padding: 4px; }
   /* The list scrolls inside its own box; 6px of padding inside it keeps the links' focus rings whole. */
   .longread-rail-inner > nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: -6px; padding: 6px; position: relative; }
-  .rail-label { margin: 0 0 .35rem; color: var(--muted); }
   .longread-rail .toc-list a { min-height: 40px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
   .longread-rail .toc-list > li > a { color: var(--ink); }
   .longread-rail .toc-list ol a { padding-left: 1.5rem; font-weight: 400; }
   .longread-rail .toc-list a:hover { color: var(--ink); }
-  .longread-rail .toc-list a[aria-current] { border-left-color: var(--clay); color: var(--ink); }
+  .longread-rail .toc-list a[aria-current] { color: var(--ink); }
+  /* The mark of the section being read: one clay piece of the list's line, 1px tall and stretched by the script
+     to the height of the current link, which glides from link to link. It lies in the list's scrolling box, over
+     the links' own line. Shown only once the script has placed it; `data-still` puts it in place at once. */
+  .rail-marker { position: absolute; top: 0; left: 0; width: 2px; height: 1px; background: var(--clay); opacity: 0; transform-origin: 0 0; pointer-events: none; transition: transform .34s cubic-bezier(.3, 0, .15, 1), opacity .2s ease; }
+  .rail-marker[data-on] { opacity: 1; }
+  .rail-marker[data-still] { transition: none; }
 }
 
 /* Found objects in the margins (MarginObjects.astro): from 1180px a few cut-outs stand beside the text, each a

@@ -3,7 +3,8 @@
 // closed <details> at the top of the text. From 960px the same list stands in the left margin and stays in view
 // while the text scrolls, with the section being read marked and the share links under it; the <details> is then
 // hidden, so each link exists once at any width (global.css). The width, not the device, decides: a zoomed-in
-// desktop falls back to the <details>.
+// desktop falls back to the <details>. The list in the margin has no visible title, only its name for a screen
+// reader; the mark on its line is one element that the script moves from link to link.
 import ContentsList from './ContentsList.astro';
 import ShareRow from './ShareRow.astro';
 import type { ContentsItem } from '../lib/longread.ts';
@@ -27,8 +28,8 @@ const ui = uiFor(lang);
 </nav>
 <div class="longread-rail">
   <div class="longread-rail-inner">
-    <nav aria-labelledby="rail-contents">
-      <p class="rail-label" id="rail-contents">{ui.contents}</p>
+    <nav aria-label={ui.contents}>
+      <span class="rail-marker" aria-hidden="true"></span>
       <ContentsList items={items} />
     </nav>
     <ShareRow lang={lang} id="rail-share" title={title} compact />
@@ -36,11 +37,40 @@ const ui = uiFor(lang);
 </div>
 
 <script>
-  // Marks the section being read: the last listed heading that has passed the upper third of the screen.
-  // A plain change of state, nothing moves.
+  // Marks the section being read: the last listed heading that has passed the upper third of the screen. The
+  // link gets aria-current, and the clay mark on the list's line glides to it (its transition is in global.css).
   for (const list of document.querySelectorAll<HTMLElement>('.longread-rail [data-toc]')) {
     const links = [...list.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')];
     const targets = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+    const box = list.closest('nav');
+    const marker = box?.querySelector<HTMLElement>('.rail-marker');
+    let marked = -1;
+    // The mark glides only once the page has settled. Until then the browser may still be going to the address's
+    // section or back to where the reader was, and the mark should already stand there, not travel from the top.
+    let settled = false;
+
+    // Puts the mark on a link. It lies inside the list's scrolling box, so it scrolls with the links and needs
+    // a new place only when the section or the layout changes. With `glide` off it is there at once.
+    const place = (index: number, glide: boolean) => {
+      if (!marker) return;
+      const link = links[index];
+      if (link) {
+        // Nothing to glide from when no section was marked: the mark appears in place.
+        const still = !glide || !settled || marked < 0;
+        if (still) marker.dataset.still = '';
+        // The nav is the links' positioned ancestor, and the mark's.
+        marker.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px) scaleY(${link.offsetHeight})`;
+        if (still) {
+          void marker.offsetHeight; // the new place takes effect before the transition comes back
+          delete marker.dataset.still;
+        }
+        marker.dataset.on = '';
+      } else {
+        delete marker.dataset.on;
+      }
+      marked = index;
+    };
+
     const update = () => {
       const line = window.innerHeight * 0.3;
       let current = -1;
@@ -51,11 +81,11 @@ const ui = uiFor(lang);
         if (index === current) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
+      if (current !== marked) place(current, true);
       // On a short screen the list scrolls inside its box: keep the marked line in view there, never moving the page.
-      const box = list.closest('nav');
       const mark = links[current];
       if (box && mark && box.scrollHeight > box.clientHeight) {
-        const top = mark.offsetTop; // the nav is the links' positioned ancestor
+        const top = mark.offsetTop;
         if (top < box.scrollTop || top + mark.offsetHeight > box.scrollTop + box.clientHeight) {
           box.scrollTop = Math.max(0, top - (box.clientHeight - mark.offsetHeight) / 2);
         }
@@ -65,6 +95,24 @@ const ui = uiFor(lang);
       const observer = new IntersectionObserver(update, { rootMargin: '0px 0px -70% 0px', threshold: [0, 1] });
       for (const target of targets) if (target) observer.observe(target);
     }
+    // The links move when the web font arrives, the window changes or the margin opens at 960px: the mark follows
+    // at once, and the marked line is brought back into view.
+    const reflow = () => {
+      place(marked, false);
+      update();
+    };
+    if ('ResizeObserver' in window && box) {
+      const sizes = new ResizeObserver(reflow);
+      sizes.observe(list);
+      sizes.observe(box);
+    }
+    document.fonts?.ready.then(reflow);
     update();
+    const settle = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      reflow();
+      settled = true;
+    }));
+    if (document.readyState === 'complete') settle();
+    else window.addEventListener('load', settle, { once: true });
   }
 </script>
