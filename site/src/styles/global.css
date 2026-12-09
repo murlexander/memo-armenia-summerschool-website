@@ -575,7 +575,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
     --side: calc((100cqw - 100%) / 2);
     margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem); padding: 2rem 2.5rem 2.1rem 1.6rem; column-gap: 1.3rem;
   }
-  .longread .longread-body .voice blockquote { max-width: 36em; font-size: 1.3em; line-height: 1.55; }
+  .longread .longread-body .voice blockquote { max-width: 38em; font-size: 1.2em; line-height: 1.58; }
 }
 /* Side photos stand inside the text column from tablet width up, their outer edge on the column's edge, so the
    column keeps one clean outline (Alex, 2026-12-08); full width on a phone. */

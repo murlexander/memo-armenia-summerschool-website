@@ -445,7 +445,7 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
       expect(sheet.x + sheet.width).toBeCloseTo(photo.x + photo.width, 0);
     }
     expect(sheet.x + sheet.width).toBeGreaterThan(column.x + column.width + 100);
-    expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.2);
+    expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.15);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
