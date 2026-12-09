@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { contentsOf, counted, pickAcrossStories, storyBlocks, storyOf, type Heading } from './longread.ts';
+import { contentsOf, pickAcrossStories, storyBlocks, storyOf, type Heading } from './longread.ts';
 
 const body = `
 ## Как мы работали
@@ -92,17 +92,4 @@ test('the pick across stories takes one project from each before a second from a
   assert.deepEqual(pickAcrossStories(blocks, 2, () => true), ['p001', 'p003']);
   assert.deepEqual(pickAcrossStories(blocks, 5, (id) => id !== 'p001'), ['p003', 'p004', 'p002']);
   assert.deepEqual(pickAcrossStories([], 5, () => true), []);
-});
-
-test('counted phrases take the plural form of their language', () => {
-  const ru = 'Ещё {n} проект|Ещё {n} проекта|Ещё {n} проектов';
-  assert.equal(counted('ru', ru, 1), 'Ещё 1 проект');
-  assert.equal(counted('ru', ru, 2), 'Ещё 2 проекта');
-  assert.equal(counted('ru', ru, 5), 'Ещё 5 проектов');
-  assert.equal(counted('ru', ru, 11), 'Ещё 11 проектов');
-  assert.equal(counted('ru', ru, 21), 'Ещё 21 проект');
-  assert.equal(counted('ru', ru, 38), 'Ещё 38 проектов');
-  assert.equal(counted('en', '{n} more project|{n} more projects', 1), '1 more project');
-  assert.equal(counted('en', '{n} more projects', 3), '3 more projects');
-  assert.equal(counted('hy', 'Եվս {n} նախագիծ', 4), 'Եվս 4 նախագիծ');
 });

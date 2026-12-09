@@ -709,22 +709,26 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .margin-object:is(:hover, :focus-visible) .cutout { transform: rotate(var(--tilt, 0deg)); } }
 @media (max-width: 1179px) { .margin-objects { display: none; } }
 
-/* After the text (LongreadEnd.astro): three ways on, as rows on a phone and columns from tablet width, each under
-   its own line; the objects' column carries a handful of cut-outs and the link to a random one. */
+/* After the text (LongreadEnd.astro): two ways on, as rows on a phone and columns from tablet width, each under its
+   own line. Each is its name over a row of pictures: the objects' cut-outs, with the link to a random one below, and
+   the projects' covers cropped square. */
 .longread-end { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 2.5rem); margin-top: clamp(2.5rem, 6vw, 4rem); }
 .doors { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-size: 1rem; line-height: 1.35; }
 .door { border-top: 1px solid var(--line); }
 .door-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; min-height: 48px; padding: .9rem 0 .8rem; text-decoration: none; }
-.door-label { color: var(--muted); font-size: .9rem; }
-.door-title { font-size: 1.2rem; font-weight: 650; line-height: 1.2; overflow-wrap: break-word; }
-.door-link:is(:hover, :focus-visible) .door-title { text-decoration: underline; }
-.door-cutouts { display: flex; gap: .4rem; margin: .7rem 0 0 -.3rem; }
+.door-label { font-weight: 600; }
+.door-link:is(:hover, :focus-visible) .door-label { text-decoration: underline; }
+.door-pictures { display: flex; gap: .4rem; margin-top: .7rem; }
+.door-cutouts { margin-left: -.3rem; }
 .door-cutouts .cutout { flex: 0 1 3.5rem; }
 .door-link:is(:hover, :focus-visible) .cutout:nth-child(odd) img { transform: rotate(-4deg); }
 .door-link:is(:hover, :focus-visible) .cutout:nth-child(even) img { transform: rotate(3deg); }
+.door-cover { flex: 0 1 3.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .45rem; background: var(--paper-light); }
+.door-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.door-link:is(:hover, :focus-visible) .door-cover img { transform: scale(1.06); }
 .door-random { display: inline-block; margin-top: -.35rem; padding: .75rem 0 .9rem; font-size: .95rem; }
 @media (min-width: 720px) {
-  .doors { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
+  .doors { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
 }
 
 /* «Поделиться» (ShareRow.astro): the networks as round buttons with their marks in the page's ink, and text

@@ -236,16 +236,19 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
   expect(await seed()).not.toBe(first);
 });
 
-test('the ways on lead to the objects, the projects and the map; the random object is a project', async ({ page }) => {
+test('the ways on lead to the objects and the projects, each over its pictures; the random object is a project', async ({ page }) => {
   await page.goto(longread);
   const doors = page.locator('.doors .door-link');
-  await expect(doors).toHaveCount(3);
+  await expect(doors).toHaveCount(2);
   await expect(doors.nth(0)).toHaveAttribute('href', base);
   // The fixture has one project whose single object is settled; the other two own two objects each.
   await expect(doors.nth(0).locator('.cutout img')).toHaveCount(1);
   await expect(doors.nth(1)).toHaveAttribute('href', `${base}found/`);
-  await expect(doors.nth(1)).toContainText('Все 3 проекта');
-  await expect(doors.nth(2)).toHaveAttribute('href', '#map');
+  await expect(doors.nth(1)).toHaveText('Проекты');
+  // The settled project's object stands in the row above, so its cover doesn't repeat here.
+  const covers = doors.nth(1).locator('.door-cover img');
+  expect(await covers.count()).toBeGreaterThan(0);
+  await expect(page.locator('.doors a[href="#map"]')).toHaveCount(0);
   await expect(page.locator('#map')).toHaveCount(1);
   await expect(page.locator('a.door-random')).toHaveAttribute('href', new RegExp(`^${base}found/[^/]+/$`));
 });

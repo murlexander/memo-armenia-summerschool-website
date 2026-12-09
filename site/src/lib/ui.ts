@@ -44,7 +44,6 @@ const ru = {
   allProjects: 'Все проекты',
   allObjects: 'Все предметы',
   // Longread: the projects a story led to, the contents, section links, the ways on and sharing.
-  // Counted phrases hold their plural forms as one | few | many (see counted() in longread.ts).
   storyProjects: 'Из этой истории выросли',
   /** The found objects that stand in the longread's margins on a wide screen. */
   marginObjects: 'Найденные предметы на полях',
@@ -55,9 +54,6 @@ const ru = {
   sectionLinkCopied: 'Ссылка на раздел скопирована',
   readNext: 'Дальше',
   projects: 'Проекты',
-  places: 'Места',
-  allProjectsCount: 'Все {n} проект|Все {n} проекта|Все {n} проектов',
-  mapBelow: 'Карта ниже',
   randomObject: 'Случайный предмет',
   share: 'Поделиться',
   shareNative: 'Отправить…',
@@ -140,9 +136,6 @@ const en: UiStrings = {
   sectionLinkCopied: 'Section link copied',
   readNext: 'Next',
   projects: 'Projects',
-  places: 'Places',
-  allProjectsCount: 'The {n} project|All {n} projects',
-  mapBelow: 'Map below',
   randomObject: 'A random object',
   share: 'Share',
   shareNative: 'Send…',
@@ -219,9 +212,6 @@ const hy: UiStrings = {
   sectionLinkCopied: 'Բաժնի հղումը պատճենված է',
   readNext: 'Այնուհետև',
   projects: 'Նախագծեր',
-  places: 'Վայրեր',
-  allProjectsCount: 'Բոլոր {n} նախագծերը',
-  mapBelow: 'Քարտեզը՝ ներքևում',
   randomObject: 'Պատահական առարկա',
   share: 'Կիսվել',
   shareNative: 'Ուղարկել…',

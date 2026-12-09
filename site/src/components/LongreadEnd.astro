@@ -1,13 +1,13 @@
 ---
-// After the longread: three ways on, then the share row. The objects (with a handful of cut-outs from the stories
-// just read) lead to the field on LOST, the projects to FOUND, the places to the map right below. «Случайный
-// предмет» leads to LOST without the script; with it, to a project picked afresh on every visit among those whose
-// object is settled.
-import { getEntry } from 'astro:content';
+// After the longread: two ways on, then the share row. «Предметы», over a handful of cut-outs from the stories just
+// read, leads to the field on LOST; «Проекты», over a handful of covers, to FOUND. The map follows right below, so it
+// needs no link here. «Случайный предмет» leads to LOST without the script; with it, to a project picked afresh on
+// every visit among those whose object is settled.
 import Cutout from './Cutout.astro';
+import Photo from './Photo.astro';
 import ShareRow from './ShareRow.astro';
-import { getLongreadStructure, getProjects, getSettledObjects, href, preview, projectHref } from '../lib/content.ts';
-import { counted, pickAcrossStories } from '../lib/longread.ts';
+import { getLongreadStructure, getProjects, getSettledObjects, href, projectHref } from '../lib/content.ts';
+import { pickAcrossStories } from '../lib/longread.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -26,9 +26,18 @@ const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
 const picked = pickAcrossStories(blocks, 5, (id) => settled.has(id));
 for (const id of settled.keys()) if (picked.length < 5 && !picked.includes(id)) picked.push(id);
 const cutouts = picked.map((id) => settled.get(id)!.object);
-// The map follows this block only when the build shows one.
-const map = await getEntry('map', 'map');
-const hasMap = Boolean(map && (preview || map.data.published));
+// Five covers, picked the same way among projects with a picture (a film's poster, or anyone's first photo), other
+// than those whose objects stand in the row above.
+const coverOf = new Map(projects.flatMap((project) => {
+  const { media, studio } = project.data;
+  const video = media.find((item) => item.type === 'youtube');
+  const image = media.find((item) => item.type === 'image');
+  const photo = studio === 'Кино' && video ? video.poster : image?.src ?? video?.poster;
+  return photo ? [[project.data.id, photo] as const] : [];
+}));
+const coverIds = pickAcrossStories(blocks, 5, (id) => coverOf.has(id) && !picked.includes(id));
+for (const id of coverOf.keys()) if (coverIds.length < 5 && !coverIds.includes(id) && !picked.includes(id)) coverIds.push(id);
+const covers = coverIds.map((id) => coverOf.get(id)!);
 const random = [...settled.values()].map(({ project }) => projectHref(project.data.slug, lang));
 ---
 <div class="longread-end longread-col">
@@ -37,9 +46,8 @@ const random = [...settled.values()].map(({ project }) => projectHref(project.da
       <li class="door door-objects">
         <a class="door-link" href={href('', lang)}>
           <span class="door-label">{ui.objects}</span>
-          <span class="door-title">{ui.allObjects}</span>
           {cutouts.length > 0 && (
-            <span class="door-cutouts">
+            <span class="door-pictures door-cutouts">
               {cutouts.map((object) => <Cutout object={object} size={56} />)}
             </span>
           )}
@@ -49,17 +57,15 @@ const random = [...settled.values()].map(({ project }) => projectHref(project.da
       <li class="door">
         <a class="door-link" href={href('found/', lang)}>
           <span class="door-label">{ui.projects}</span>
-          <span class="door-title">{counted(lang, ui.allProjectsCount, projects.length)}</span>
+          {covers.length > 0 && (
+            <span class="door-pictures door-covers">
+              {covers.map((src) => (
+                <span class="door-cover"><Photo src={src} alt="" width={56} height={56} fit="cover" widths={[56, 112, 168]} sizes="56px" loading="lazy" /></span>
+              ))}
+            </span>
+          )}
         </a>
       </li>
-      {hasMap && (
-        <li class="door">
-          <a class="door-link" href="#map">
-            <span class="door-label">{ui.places}</span>
-            <span class="door-title">{ui.mapBelow}<span aria-hidden="true">{'\u00a0'}↓</span></span>
-          </a>
-        </li>
-      )}
     </ul>
   </nav>
   <ShareRow lang={lang} id="end-share" title={title} />

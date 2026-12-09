@@ -106,16 +106,3 @@ export function pickAcrossStories(blocks: StoryBlock[], count: number, usable: (
   }
   return picked;
 }
-
-/**
- * A counted phrase in the language's plural form. `forms` are separated by "|" in the order one | few | many
- * (Russian) or one | other (English, Armenian); {n} is the number: «Ещё {n} проект|Ещё {n} проекта|Ещё {n} проектов».
- */
-export function counted(lang: string, forms: string, n: number): string {
-  const options = forms.split('|');
-  const category = new Intl.PluralRules(lang).select(n);
-  const index = options.length >= 3
-    ? (category === 'one' ? 0 : category === 'few' ? 1 : 2)
-    : (category === 'one' ? 0 : options.length - 1);
-  return options[index].replaceAll('{n}', String(n));
-}
