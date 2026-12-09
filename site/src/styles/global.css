@@ -119,16 +119,16 @@
   --text-xs: .8rem;    /* labels in capitals, credits, the language switch, map keys */
   --text-sm: .9rem;    /* captions, second lines, chips, pills, the footer */
   --text-base: 1rem;   /* facts, lists, controls */
-  --text-read: clamp(1rem, .9rem + .4vw, 1.2rem); /* long text: 16px on a phone, where the serif runs wide */
+  --text-read: clamp(1rem, .936rem + .265vw, 1.0625rem); /* long text: 16px on a phone, 17px from 768, one step above the labels */
   --text-voice: 1.15em; /* a voice's words: 1.15 of the essay around them at every width (Alex, 2026-12-09) */
   --text-md: 1.15rem;  /* names on cards, a page's sub-line */
-  --text-lg: clamp(1.15rem, 1rem + .7vw, 1.75rem); /* the essay's ### headings */
-  /* The home instruction: the range of --text-lg on a slope of its own, which keeps it smaller than the lead at
-     every width. */
+  --text-lg: clamp(1.15rem, 1.05rem + .4vw, 1.375rem); /* the essay's ### headings, up to 22px */
+  /* The home instruction: 1.15rem up to the brief's 1.75rem, on a slope that keeps it smaller than the lead at every
+     width. */
   --text-instruction: clamp(1.15rem, 2.7vw, 1.75rem);
-  --text-xl: clamp(1.5rem, 1.25rem + 1.1vw, 2.2rem); /* section headings */
+  --text-xl: clamp(1.5rem, 1.336rem + .674vw, 1.875rem); /* section headings, up to 30px */
   --text-lead: clamp(1.25rem, 4.2vw, 2.5rem); /* the home lead and its keywords */
-  --text-2xl: clamp(2.4rem, 1.5rem + 4.2vw, 5.25rem); /* page titles */
+  --text-2xl: clamp(2.4rem, 1.6rem + 3.3vw, 4.5rem); /* page titles, up to 72px, a step below the menu */
   /* The menu, which composes the title: two lines (LOST & FOUND / ПОКР АЙРУМ) with the first, longer line spanning
      the width, or the whole title on one line. Both come from the words' measured widths in Site Sans 700 at
      -.045em: the full line with its gaps ≈ 13.6em, «LOST & FOUND» ≈ 6.94em, «ПОКР АЙРУМ» ≈ 6.4em. Re-measure if the
