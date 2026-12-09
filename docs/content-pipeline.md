@@ -11,10 +11,15 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 | «индекс: проекты, предметы» (sheet, formerly «Таблица текстов и фото») | Tab «сайт»: the source of everything visitors read. Project rows by studio with ID, team, title, «из чего сделано», history, «от автора», cover and photos as Drive file chips, YouTube links, and the object's label and story; an «ОБЩЕЕ» section with the header phrase, home text, footer and the ПОКР АЙРУМ longread doc; a «КАРТА» section with map place names and notes. Tab «проекты»: the team's working tab for status and notes, with links, object conflicts and the team's answers in «Синтез»; it decides which object belongs to which project. Tab «предметы»: an old list of objects, not evidence |
 | «Главная, шапка, подвал и меню» (doc) | The first source of the header, home, menu and footer copy, now kept in the «сайт» tab |
 | «Формат текстов второй страницы» (doc) | Project page template |
-| `Работа на посте/все фото/предметы/` | Object photos named by object ID (`o043.jpg`, `o009_1.jpg`…), not yet cut out |
-| `Работа на посте/Студия …/проекты/<project>/` | Per-project photos and text docs (some texts are `.docx`) |
-| `Работа на посте/все фото/лагерь и проекты/` | Selected camp and project photos |
-| `1 смена фотографии/`, `2 смена фотографии/` | Raw per-participant photos and video from both shifts, about 25 GB. Longread source only; never bulk-copy |
+| `Проекты/Студия …/<project>/` | One folder per project, inside its studio: the project's photos, video and text docs (some texts are `.docx`). Some studios keep an extra level (`проекты/`, `1 смена/`, `зины/`) |
+| `Проекты/Не разобрано/` | Project photos from the photo station not yet moved into their project's folder; many are originals of copies already filed there |
+| `Предметы/` | Object photos named by object ID (`o043.jpg`, `o009_1.jpg`…), not yet cut out |
+| `Медиа для сайта/` | Alex's edits: `сырые копии/` and `обработанные/`. An edited picture reaches the site once its chip replaces the original's in the index |
+| `Тексты/` | The team's working docs: the longread drafts («Третья страница_final»), transcripts, translations, checklists |
+| `Документация/1 смена/`, `Документация/2 смена/` | Raw per-participant photos and video from both shifts, about 25 GB: what happened around the school, unsorted. Longread source only; never bulk-copy |
+| `Архив/` | Retired sheets and empty folders |
+
+The structure dates from 2026-12-09. Moving a file keeps its Drive ID, so the index chips and `tools/sync-site.py` (which match by ID) don't notice moves; a copy or re-upload is a new file the index doesn't know.
 
 Docs and Sheets are only pointer files in the Drive mount; read them through the Executor Google Drive connector (export docs as Markdown and the sheet as CSV; download `.docx` files and convert them).
 
