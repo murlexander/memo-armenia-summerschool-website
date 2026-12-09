@@ -16,6 +16,7 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 | `Галерея/1 смена/`, `Галерея/2 смена/` | Phone and camera photos and video from both shifts, by participant, about 25 GB. Never edited, renamed or deleted; never bulk-copied |
 | `Проекты/Студия …/pNNN <название>/` | One folder per project page, inside its studio. It holds copies of the photos chosen for the page, the project's paired object photo (`oNNN.jpg`) and its text docs. Alex's edits sit next to them, numbered `01_<source name>.jpg`, `02_…`: `01` is the cover, the rest follow in number order. Only Alex numbers files |
 | `Лонгрид/` | The ПОКР АЙРУМ page, the same way: the longread drafts («Третья страница_final») and, later, copies and numbered edits of its photos |
+| `Вырезанные предметы/` | A backup of every object cut-out on the site, `oNNN.png`, copied from the private alpha-content. Upload the new file here whenever a cut-out changes |
 | `Тексты/` | The team's other working docs: transcripts, translations, checklists |
 | `Архив/` | Retired sheets, duplicates and empty folders |
 
