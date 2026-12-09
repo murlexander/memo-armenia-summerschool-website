@@ -1,12 +1,11 @@
 ---
 // After the longread: two ways on, then the share row. «Предметы», over a handful of cut-outs from the stories just
 // read, leads to the field on LOST; «Проекты», over a handful of covers, to FOUND. The map follows right below, so it
-// needs no link here. «Случайный предмет» leads to LOST without the script; with it, to a project picked afresh on
-// every visit among those whose object is settled.
+// needs no link here.
 import Cutout from './Cutout.astro';
 import Photo from './Photo.astro';
 import ShareRow from './ShareRow.astro';
-import { getLongreadStructure, getProjects, getSettledObjects, href, projectHref } from '../lib/content.ts';
+import { getLongreadStructure, getProjects, getSettledObjects, href } from '../lib/content.ts';
 import { pickAcrossStories } from '../lib/longread.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -38,7 +37,6 @@ const coverOf = new Map(projects.flatMap((project) => {
 const coverIds = pickAcrossStories(blocks, 5, (id) => coverOf.has(id) && !picked.includes(id));
 for (const id of coverOf.keys()) if (coverIds.length < 5 && !coverIds.includes(id) && !picked.includes(id)) coverIds.push(id);
 const covers = coverIds.map((id) => coverOf.get(id)!);
-const random = [...settled.values()].map(({ project }) => projectHref(project.data.slug, lang));
 ---
 <div class="longread-end longread-col">
   <nav class="ways-on" aria-label={ui.readNext}>
@@ -52,7 +50,6 @@ const random = [...settled.values()].map(({ project }) => projectHref(project.da
             </span>
           )}
         </a>
-        <a class="door-random" href={href('', lang)} data-random={random.length > 0 ? JSON.stringify(random) : undefined}>{ui.randomObject}</a>
       </li>
       <li class="door">
         <a class="door-link" href={href('found/', lang)}>
@@ -71,17 +68,3 @@ const random = [...settled.values()].map(({ project }) => projectHref(project.da
   <ShareRow lang={lang} id="end-share" title={title} />
 </div>
 
-<script>
-  // A different object's project on every visit, and again when the visitor comes back to this page.
-  const link = document.querySelector<HTMLAnchorElement>('a[data-random]');
-  if (link) {
-    const pages: string[] = JSON.parse(link.dataset.random ?? '[]');
-    const pick = () => {
-      if (pages.length > 0) link.href = pages[Math.floor(Math.random() * pages.length)];
-    };
-    pick();
-    window.addEventListener('pageshow', (event) => {
-      if (event.persisted) pick();
-    });
-  }
-</script>

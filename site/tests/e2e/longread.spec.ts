@@ -227,7 +227,7 @@ test('found objects stand in the margins of a wide screen, clear of the text, an
   expect(await seed()).not.toBe(first);
 });
 
-test('the ways on lead to the objects and the projects, each over its pictures; the random object is a project', async ({ page }) => {
+test('the ways on lead to the objects and the projects, each over its pictures; no random-object link', async ({ page }) => {
   await page.goto(longread);
   const doors = page.locator('.doors .door-link');
   await expect(doors).toHaveCount(2);
@@ -239,9 +239,9 @@ test('the ways on lead to the objects and the projects, each over its pictures; 
   // The settled project's object stands in the row above, so its cover doesn't repeat here.
   const covers = doors.nth(1).locator('.door-cover img');
   expect(await covers.count()).toBeGreaterThan(0);
+  await expect(page.locator('.doors a')).toHaveCount(2);
   await expect(page.locator('.doors a[href="#map"]')).toHaveCount(0);
   await expect(page.locator('#map')).toHaveCount(1);
-  await expect(page.locator('a.door-random')).toHaveAttribute('href', new RegExp(`^${base}found/[^/]+/$`));
 });
 
 test('the share row links to each network with this page’s address and copies the link', async ({ page, context }) => {
@@ -346,7 +346,6 @@ test('without JavaScript the contents, the share links and the ways on still wor
     const telegram = await row.locator('a[data-share-network="telegram"]').getAttribute('href');
     expect(decodeURIComponent(telegram ?? '')).toMatch(/https:\/\/[^/]+\/memo-armenia-summerschool-website\/pokr-ayrum\//);
     await expect(row.locator('a[data-share-instagram]')).toBeHidden();
-    await expect(page.locator('a.door-random')).toHaveAttribute('href', base);
     // The margin objects need the script to find their places; without it there are none.
     await expect(page.locator('aside.margin-objects')).toBeHidden();
   } finally {
@@ -414,7 +413,7 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
   expect(look.style).toBe('normal');
 
   // On a phone the sheet runs from edge to edge of the screen; wider, it keeps the text column's two edges, and from
-  // 1400px it reaches into the right margin as far as a wide photo does.
+  // 1180px it reaches into the right margin as far as a wide photo does.
   const width = page.viewportSize()!.width;
   const sheet = (await named.boundingBox())!;
   const column = (await body.boundingBox())!;
@@ -423,7 +422,7 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
     expect(sheet.width).toBeCloseTo(width, 0);
     // Its words keep the essay's left edge.
     expect((await named.locator('blockquote').boundingBox())!.x).toBeCloseTo(column.x, 0);
-  } else if (width < 1400) {
+  } else if (width < 1180) {
     expect(sheet.x).toBeCloseTo(column.x, 0);
     expect(sheet.width).toBeCloseTo(column.width, 0);
   } else {
@@ -436,6 +435,18 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
     expect(sheet.x + sheet.width).toBeGreaterThan(column.x + column.width + 100);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+});
+
+test('on a 1280px laptop a voice reaches into the right margin, short of the page edge', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a laptop width');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(longread);
+  const column = (await page.locator('.longread-body').boundingBox())!;
+  const sheet = (await page.locator('.longread-body figure.voice').first().boundingBox())!;
+  expect(sheet.x).toBeCloseTo(column.x, 0);
+  expect(sheet.x + sheet.width).toBeGreaterThan(column.x + column.width + 100);
+  expect(sheet.x + sheet.width).toBeLessThan(1280 - 16);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1280);
 });
 
 test('a longread photo opens full screen on click and closes on another', async ({ page }) => {

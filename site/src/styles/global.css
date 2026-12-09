@@ -623,9 +623,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .voice-speaker { grid-area: 1 / 2; margin-bottom: 0; }
   .voice blockquote { grid-area: 2 / 1 / 3 / -1; margin-top: var(--step-1); }
 }
-/* From 1400px a voice reaches the outer edge of the right-hand photo column, as a wide photo does (Alex, 2026-12-09),
-   so it starts below any photo; its words keep a readable measure. */
-@media (min-width: 1400px) {
+/* From 1180px a voice reaches into the right margin as far as a wide photo does: the outer edge of the right-hand
+   photo column from 1400px, the page's edge before that (Alex, 2026-12-09). It starts below any photo; its words
+   keep a readable measure. */
+@media (min-width: 1180px) {
   .longread .longread-body .voice {
     --side: calc((100cqw - 100%) / 2);
     margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem); padding: 2rem 2.5rem 2.1rem 1.6rem; column-gap: 1.3rem;
@@ -651,7 +652,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   float: none; clear: both; width: auto; margin: 2.5rem 0;
 }
 .longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) .photo-slot-frame { aspect-ratio: 16 / 9; }
-@media (min-width: 1400px) {
+@media (min-width: 1180px) {
   .longread .longread-body .photo-slot:not([data-layout="wide"]):has(+ .voice, + .section-head, + .media-figure[data-layout="wide"], + .story-projects) {
     --side: calc((100cqw - 100%) / 2);
     margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem);
@@ -669,8 +670,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   }
   .longread-body .section-head { clear: left; }
 }
-/* Wide photos reach to the outer edge of the right-hand photo column, so text, photos and margin share two edges. */
-@media (min-width: 1400px) {
+/* From 1180px wide photos reach into the right margin, from 1400px to the outer edge of the right-hand photo column,
+   so text, photos and margin share two edges. */
+@media (min-width: 1180px) {
   .longread .longread-body .media-figure[data-layout="wide"] { /* outranks the 960px rule further down */
     --side: calc((100cqw - 100%) / 2);
     clear: both; width: auto; margin-left: 0; margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem);
@@ -689,14 +691,19 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .story-projects .story-projects-label { margin: 0 0 .25rem; color: var(--muted); font-size: var(--text-sm); }
 .story-projects .story-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
-/* From 1400px the block reaches the outer edge of the right-hand photo column, as a voice and a wide photo do
-   (Alex, 2026-12-09), so it starts below any photo; its rows fill as many columns of at least 15rem as fit. */
-@media (min-width: 1400px) {
+/* No project stands alone on the last row (Alex, 2026-12-09): four go two by two. */
+@media (min-width: 720px) { .story-projects .story-list:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* From 1180px the block reaches into the right margin as a voice and a wide photo do (Alex, 2026-12-09), so it
+   starts below any photo. From 1400px it holds four in a row, and five go three and two. */
+@media (min-width: 1180px) {
   .longread .longread-body .story-projects {
     --side: calc((100cqw - 100%) / 2);
     margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem);
   }
-  .longread .longread-body .story-projects .story-list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+}
+@media (min-width: 1400px) {
+  .longread .longread-body .story-projects .story-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .longread .longread-body .story-projects .story-list:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .4rem 0; text-decoration: none; }
 /* The square clips the cover's slight zoom on hover, as a FOUND tile does. */
@@ -810,7 +817,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .door-cover { flex: 0 1 3.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .45rem; background: var(--paper-light); }
 .door-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 .door-link:is(:hover, :focus-visible) .door-cover img { transform: scale(1.06); }
-.door-random { display: inline-block; margin-top: -.35rem; padding: .75rem 0 .9rem; font-size: var(--text-sm); }
 @media (min-width: 720px) {
   .doors { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
 }
@@ -915,6 +921,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
    Project places are clay, village notes paper with a muted ring, Green Camp a lichen square.
    Line widths stay in screen pixels at every size (non-scaling strokes). */
 .place-map { margin-top: clamp(3rem, 8vw, 6rem); container-type: inline-size; }
+/* After the longread's share row the map follows at the same spacing as the rows above it. */
+.longread-end + .place-map { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
 .place-map-main > h2 { margin: 0 0 clamp(1rem, 3vw, 1.75rem); font-size: var(--text-xl); }
 .place-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
 .place-map-figure { position: relative; margin: 0 calc(-1 * var(--gutter)); }
