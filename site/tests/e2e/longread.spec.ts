@@ -250,7 +250,8 @@ test('the ways on lead to the objects and the projects, each over its pictures; 
   // The fixture has one project whose single object is settled; the other two own two objects each.
   await expect(doors.nth(0).locator('.cutout img')).toHaveCount(1);
   await expect(doors.nth(1)).toHaveAttribute('href', `${base}found/`);
-  await expect(doors.nth(1)).toHaveText('Проекты');
+  await expect(doors.nth(0)).toHaveText('LOST');
+  await expect(doors.nth(1)).toHaveText('FOUND');
   // The settled project's object stands in the row above, so its cover doesn't repeat here.
   const covers = doors.nth(1).locator('.door-cover img');
   expect(await covers.count()).toBeGreaterThan(0);
@@ -325,7 +326,7 @@ test('Instagram gets the link by the share menu or the clipboard, never a share 
     const page = await desktop.newPage();
     await page.goto(longread);
     const row = page.locator('.longread-end .share-row');
-    await expect(row.getByRole('button', { name: 'Отправить…' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Поделиться…' })).toBeVisible();
     await expect(row.locator('a[data-share-instagram]')).toHaveAccessibleName('Скопировать ссылку и открыть Instagram, чтобы вставить её там');
   } finally {
     await desktop.close();
@@ -338,9 +339,9 @@ test('Instagram gets the link by the share menu or the clipboard, never a share 
     const page = await sharing.newPage();
     await page.goto(longread);
     const row = page.locator('.longread-end .share-row');
-    await row.getByRole('button', { name: 'Отправить…' }).click();
+    await row.getByRole('button', { name: 'Поделиться…' }).click();
     const instagram = row.locator('a[data-share-instagram]');
-    await expect(instagram).toHaveAccessibleName('Поделиться в Instagram через меню «Отправить»');
+    await expect(instagram).toHaveAccessibleName('Поделиться в Instagram через меню «Поделиться»');
     await instagram.click();
     const shared = await page.evaluate(() => (window as unknown as { shared: { url: string }[] }).shared);
     expect(shared.map(({ url }) => url)).toEqual([page.url(), page.url()]);

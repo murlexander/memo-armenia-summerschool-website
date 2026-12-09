@@ -1,11 +1,11 @@
 ---
-// After the longread: two ways on, then the share row. «Предметы», over a handful of cut-outs from the stories just
-// read, leads to the field on LOST; «Проекты», over a handful of covers, to FOUND. The map follows right below, so it
+// After the longread: two ways on, then the share row. LOST, over a handful of cut-outs from the stories just
+// read, leads to the field on LOST; FOUND, over a handful of covers, to FOUND. The map follows right below, so it
 // needs no link here.
 import Cutout from './Cutout.astro';
 import Photo from './Photo.astro';
 import ShareRow from './ShareRow.astro';
-import { getLongreadStructure, getProjects, getSettledObjects, href } from '../lib/content.ts';
+import { getLocalSite, getLongreadStructure, getProjects, getSettledObjects, href } from '../lib/content.ts';
 import { pickAcrossStories } from '../lib/longread.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -17,6 +17,8 @@ interface Props {
 
 const { lang, title } = Astro.props;
 const ui = uiFor(lang);
+// The two ways on are named as the header names them: LOST and FOUND (Alex, 2026-12-09).
+const { menu } = await getLocalSite(lang);
 const projects = await getProjects();
 // Projects whose one object is settled, with that object.
 const settled = new Map((await getSettledObjects()).map((entry) => [entry.project.data.id, entry] as const));
@@ -43,7 +45,7 @@ const covers = coverIds.map((id) => coverOf.get(id)!);
     <ul class="doors">
       <li class="door door-objects">
         <a class="door-link" href={href('', lang)}>
-          <span class="door-label">{ui.objects}</span>
+          <span class="door-label">{menu.lost}</span>
           {cutouts.length > 0 && (
             <span class="door-pictures door-cutouts">
               {cutouts.map((object) => <Cutout object={object} size={56} />)}
@@ -53,7 +55,7 @@ const covers = coverIds.map((id) => coverOf.get(id)!);
       </li>
       <li class="door">
         <a class="door-link" href={href('found/', lang)}>
-          <span class="door-label">{ui.projects}</span>
+          <span class="door-label">{menu.found}</span>
           {covers.length > 0 && (
             <span class="door-pictures door-covers">
               {covers.map((src) => (
