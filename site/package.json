@@ -19,6 +19,7 @@
     "make-fixture": "node scripts/make-fixture.ts"
   },
   "dependencies": {
+    "@astrojs/markdown-satteri": "^0.4.10",
     "@astrojs/mdx": "^8.1.6",
     "@fontsource-variable/noto-sans": "^5.3.0",
     "@fontsource-variable/noto-sans-armenian": "^5.3.0",

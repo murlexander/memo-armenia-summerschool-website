@@ -86,6 +86,8 @@ test('text and focus rings keep WCAG AA contrast on every surface, by day and by
     // Pressed chips, the current language and the map's tip swap ink and paper.
     assert.ok(contrast(of('--paper'), of('--ink')) >= 4.5, `${scheme}: paper on ink`);
     assert.ok(contrast(of('--clay'), of('--paper')) >= 3, `${scheme}: clay line on paper`);
+    // The quotation mark of a voice in the longread: a large clay glyph on the lighter sheet.
+    assert.ok(contrast(of('--clay'), of('--paper-light')) >= 3, `${scheme}: clay mark on the raised paper`);
   }
   // A project marker's number stands on clay, and clay is also a text colour: both stay AA by day and by night.
   for (const [scheme, colours] of [['day', day], ['night', night]] as const) {
