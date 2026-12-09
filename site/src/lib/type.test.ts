@@ -81,5 +81,5 @@ test('the two families are assembled in Base.astro, and the reading serif is fet
   const preloads = [...layout.matchAll(/^.*<link rel="preload"[^>]*as="font".*$/gm)].map(([line]) => line.trim());
   assert.equal(preloads.length, 2);
   assert.ok(preloads.some((line) => line.startsWith('<link') && line.includes('href={cyrillic}')), 'the sans is preloaded on every page');
-  assert.ok(preloads.some((line) => line.startsWith('{longText &&') && line.includes('href={readingFont}')), 'the serif only with long text');
+  assert.ok(preloads.some((line) => line.startsWith('{longText && readingFonts.map') && line.includes('href={font}')), 'the serif only with long text');
 });

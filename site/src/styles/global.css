@@ -119,7 +119,7 @@
   --text-xs: .8rem;    /* labels in capitals, credits, the language switch, map keys */
   --text-sm: .9rem;    /* captions, second lines, chips, pills, the footer */
   --text-base: 1rem;   /* facts, lists, controls */
-  --text-read: clamp(1.0625rem, 1rem + .3vw, 1.2rem); /* long text */
+  --text-read: clamp(1rem, .9rem + .4vw, 1.2rem); /* long text: 16px on a phone, where the serif runs wide */
   --text-voice: 1.15em; /* a voice's words: 1.15 of the essay around them at every width (Alex, 2026-12-09) */
   --text-md: 1.15rem;  /* names on cards, a page's sub-line */
   --text-lg: clamp(1.15rem, 1rem + .7vw, 1.75rem); /* the essay's ### headings */
@@ -188,6 +188,8 @@ img { max-width: 100%; height: auto; }
 /* <picture> only offers AVIF before WebP (Photo.astro); the <img> inside lays out as if it stood alone. */
 picture { display: contents; }
 h1, h2, h3 { line-height: var(--leading-tight); letter-spacing: var(--tracking-heading); font-weight: var(--weight-strong); }
+/* Bold in a text (**…**) is the scale's strong weight, not the browser's bolder. */
+strong, b { font-weight: var(--weight-strong); }
 :focus-visible { outline: 3px solid var(--lichen); outline-offset: 3px; }
 
 .visually-hidden {
@@ -607,7 +609,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 }
 .voice:lang(en)::before { content: "\201C"; height: .5em; transform: none; font-size: 3.2em; line-height: var(--leading-none); }
 .voice-speaker { grid-column: 2; margin-bottom: .5rem; font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--leading-snug); }
-.voice-speaker strong { font-weight: var(--weight-strong); }
 .voice-about { color: var(--muted); }
 .voice blockquote { grid-column: 2; margin: 0; font-size: var(--text-voice); line-height: var(--leading-body); }
 .voice blockquote p { margin: 0 0 .75em; }

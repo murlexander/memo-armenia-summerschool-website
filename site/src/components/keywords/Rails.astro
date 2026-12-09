@@ -40,8 +40,19 @@
 </style>
 
 <script is:inline>
-  /** Called by Home.astro with the shuffled list. True when the rails took the keywords over from the list. */
+  /** Called by Home.astro with the shuffled list. True when the rails took the keywords over from the list. If the
+      rails fail, the stage goes and the list stays, wrapping as with reduced motion; the error still reaches the console. */
   window.keywordRails = (list, items) => {
+    try {
+      return rails(list, items);
+    } catch (error) {
+      if (list.nextElementSibling?.classList.contains('kw-stage')) list.nextElementSibling.remove();
+      list.classList.remove('visually-hidden');
+      console.error(error);
+      return false;
+    }
+  };
+  const rails = (list, items) => {
     // Reduced motion: no rails, the list simply wraps.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
 

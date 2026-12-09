@@ -360,6 +360,7 @@ test('the reading serif loads only on pages with long text', async ({ page }) =>
     const files = await fontFiles(page, path);
     expect(files.filter((file) => file.startsWith('noto-serif-cyrillic')), `${path}: ${files.join(' ')}`).toHaveLength(1);
     await expect(page.locator('link[rel="preload"][as="font"][href*="noto-serif-cyrillic"]'), path).toHaveCount(1);
+    await expect(page.locator('link[rel="preload"][as="font"][href*="noto-serif-latin-wght"]'), path).toHaveCount(1);
   }
 });
 

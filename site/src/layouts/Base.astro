@@ -56,9 +56,10 @@ const families: [string, [string, string][]][] = [
 const fontFaces = families.flatMap(([family, subsets]) => subsets.map(([url, range]) => (
   `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:100 900;src:url("${url}") format("woff2");unicode-range:${range}}`
 ))).join('');
-// A page with long text fetches the serif subset of its language at once, so the text does not change face while
-// it is being read. Russian quotation marks and dashes are in the Latin subset, which follows on use.
-const readingFont = { ru: serifCyrillic, en: serifLatin, hy: serifArmenian }[lang];
+// A page with long text fetches the serif at once, so the text does not change face while it is being read: the
+// subset of its language, and the Latin one, which holds the spaces, digits, punctuation, «» and dashes of every
+// language.
+const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLatin, hy: serifArmenian }[lang]])];
 
 ---
 <!doctype html>
@@ -87,7 +88,7 @@ const readingFont = { ru: serifCyrillic, en: serifLatin, hy: serifArmenian }[lan
     <link rel="apple-touch-icon" sizes="180x180" href={href('apple-touch-icon.png')} />
     {langs.map((code) => <link rel="alternate" hreflang={code} href={href(path, code)} />)}
     <link rel="preload" href={cyrillic} as="font" type="font/woff2" crossorigin />
-    {longText && <link rel="preload" href={readingFont} as="font" type="font/woff2" crossorigin />}
+    {longText && readingFonts.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <style is:inline set:html={fontFaces}></style>
     <script is:inline set:html={`document.documentElement.classList.add('js');`}></script>
   </head>
