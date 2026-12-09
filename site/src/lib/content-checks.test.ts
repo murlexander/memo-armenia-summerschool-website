@@ -107,6 +107,14 @@ test('missing media files and longread alt text fail', async () => {
   hasError(result.errors, /Figure without alt text/);
 });
 
+test('a longread Figure needs alt text that is not blank, however the attribute is spaced', async () => {
+  const withAlt = (alt: string) => check((dir) => edit(dir, 'pages/pokr-ayrum/ru.mdx', (text) => text.replace(/ alt="[^"]*"/, ` ${alt}`)));
+  for (const alt of ['alt="   "', "alt={''}", 'alt={""}', 'alt={ " " }', 'alt={}']) hasError((await withAlt(alt)).errors, /Figure without alt text/);
+  for (const alt of ['alt = "Two blue houses"', "alt='Two blue houses'", "alt={'Two blue houses'}", 'alt={figureAlt}']) {
+    assert.deepEqual((await withAlt(alt)).errors, [], alt);
+  }
+});
+
 test('a medium must come from the vocabulary, and a shift must be 1 or 2', async () => {
   const result = await check((dir) => edit(dir, 'projects/p901/ru.md', (text) => text
     .replace('medium: ["mosaic"]', 'medium: ["mosaic", "pottery"]\nshift: 3')));

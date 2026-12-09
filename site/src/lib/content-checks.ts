@@ -188,7 +188,7 @@ export async function checkContentDir(root: string, options: { preview: boolean 
     if (!page.success) errors.push(`${rel(longreadFile)}: ${formatIssues(page.error)}`);
     const published = page.success && page.data.published;
     for (const tag of body.match(/<Figure\b[^>]*>/g) ?? []) {
-      if (!/\balt=("[^"]+"|'[^']+'|\{[^}]+\})/.test(tag)) report(published, `${rel(longreadFile)}: Figure without alt text: ${tag}`);
+      if (!/\balt\s*=\s*(?:(["'])\s*(?!\1)\S|\{\s*(?!(["'`])\s*\2\s*\})[^\s}])/.test(tag)) report(published, `${rel(longreadFile)}: Figure without alt text: ${tag}`);
     }
     for (const tag of body.match(/<YouTube\b[^>]*>/g) ?? []) {
       if (!/\btitle=/.test(tag) || !/\bposter=/.test(tag)) report(published, `${rel(longreadFile)}: YouTube needs title and poster: ${tag}`);
