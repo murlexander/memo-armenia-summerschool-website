@@ -216,8 +216,8 @@ html[lang="hy"] .title-menu { font-size: 13.6cqi; }
 /* LOST (home) */
 .home-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) 0; }
 /* The lead runs the title's width and scales with it; on wide screens it is one line. The keywords are shuffled on each
-   visit; with JavaScript they run in rows cut by both screen edges (Home.astro), without it the list wraps and runs off
-   the right edge. The instruction sits centred on its own line, right above the objects. */
+   visit; with JavaScript one of the two options in components/keywords/ shows them (rails or overheard, picked with the
+   trial switch), without it the list wraps and runs off the right edge. The instruction sits centred on its own line, right above the objects. */
 .home-intro { container-type: inline-size; overflow-x: clip; }
 .home-lead { margin: 0; font-size: clamp(1.25rem, 4.2vw, 2.5rem); line-height: 1.22; letter-spacing: -.01em; text-align: center; text-wrap: balance; }
 .home-keywords { margin-top: .9rem; color: var(--muted); font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.45; }
