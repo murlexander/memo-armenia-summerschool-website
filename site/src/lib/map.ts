@@ -35,6 +35,17 @@ export function linePath(line: [number, number][], project: (lon: number, lat: n
 }
 
 /**
+ * Whether a projected line can show on a width × height drawing: its bounding box comes within `margin` of it.
+ * The drawing never shows beyond its viewBox (the svg clips to its box, which is the viewBox or, with slice, a part
+ * of it), so the margin only has to cover the widest stroke: 2 of the river's 4 screen pixels, on a drawing down to
+ * 100px wide.
+ */
+export function reaches(points: Point[], width: number, height: number, margin = 20): boolean {
+  const off = (axis: 'x' | 'y', size: number) => points.every((point) => point[axis] < -margin) || points.every((point) => point[axis] > size + margin);
+  return !off('x', width) && !off('y', height);
+}
+
+/**
  * Push overlapping markers apart (deterministically) so each stays readable; markers keep close to
  * their true positions, and PlaceMap draws a leader line where one had to move.
  */

@@ -9,7 +9,7 @@
 import { getEntry } from 'astro:content';
 import Pending from './Pending.astro';
 import { getLocalSite, getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
-import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, tallerFrame, type Box } from '../lib/map.ts';
+import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, reaches, tallerFrame, type Box } from '../lib/map.ts';
 import type { MapData } from '../lib/schemas.ts';
 import { defaultLang, uiFor, type Lang } from '../lib/ui.ts';
 
@@ -36,9 +36,10 @@ const linkFor = async (id: string) => {
   return [{ id, href: projectHref(project.data.slug, lang), title: (await localizeProject(project, lang)).title }];
 };
 
+// Only what can show on the drawing: most of the base lies outside every frame.
 const drawBase = (frame: Box) => {
-  const { project } = projection(frame);
-  return map!.base.features.map((feature) => ({
+  const { width, height, project } = projection(frame);
+  return map!.base.features.filter((feature) => reaches(feature.line.map(([lon, lat]) => project(lon, lat)), width, height)).map((feature) => ({
     kind: feature.kind,
     d: linePath(feature.line, project, feature.kind === 'building' || feature.kind === 'water'),
   }));

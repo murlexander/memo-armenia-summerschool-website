@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { parse as parseYaml } from 'yaml';
 import { siteDir } from './build-env.ts';
-import { frameAround, layoutPlaces, linePath, offFrame, projection, spreadMarkers, tallerFrame } from './map.ts';
+import { frameAround, layoutPlaces, linePath, offFrame, projection, reaches, spreadMarkers, tallerFrame } from './map.ts';
 import { mapSchema } from './schemas.ts';
 
 const fixture = path.join(siteDir, 'src', 'content');
@@ -77,4 +77,11 @@ test('a taller frame keeps the frame in its middle and stays within the extent',
   const edge = frameAround([{ lon: 10.01, lat: 50.0095 }], extent, 600, 400);
   const capped = tallerFrame(edge, extent, 1.4);
   assert.ok(capped.north <= extent.north + 1e-9 && capped.south >= edge.south - 1e-9 && capped.north >= edge.north - 1e-9);
+});
+
+test('a base line is drawn if its box comes near the drawing, even with no point on it', () => {
+  assert.equal(reaches([{ x: -50, y: 10 }, { x: 1050, y: 10 }], 1000, 600), true);
+  assert.equal(reaches([{ x: -50, y: -50 }, { x: 50, y: -15 }], 1000, 600), true);
+  assert.equal(reaches([{ x: -50, y: 700 }, { x: 1050, y: 621 }], 1000, 600), false);
+  assert.equal(reaches([{ x: 1021, y: -100 }, { x: 1100, y: 700 }], 1000, 600), false);
 });
