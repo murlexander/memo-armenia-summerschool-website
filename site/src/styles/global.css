@@ -542,7 +542,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   color: var(--veil-button); font-size: var(--text-sm); font-variant-numeric: tabular-nums;
 }
 
-.prose { overflow-wrap: break-word; }
+/* Only a link (a long address) may break inside a word. Running text never does: beside a photo, a word that has
+   no room goes to the next line instead of splitting where a few pixels are left between two photos. */
+.prose a { overflow-wrap: anywhere; }
 .prose p, .prose ul, .prose ol { margin: 0 0 1rem; }
 .prose > :last-child { margin-bottom: 0; }
 
@@ -638,6 +640,9 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (min-width: 720px) {
   .longread-body .media-figure[data-layout="left"] { float: left; width: min(300px, 42%); margin: .4rem 2rem 1.25rem 0; }
   .longread-body .media-figure[data-layout="right"] { float: right; width: min(300px, 42%); margin: .4rem 0 1.25rem 2rem; }
+  /* Never two side photos beside each other (Alex, 2026-12-09): each starts below any earlier one, so two in a row
+     stand one after the other, text beside each, and never squeeze the text between them. */
+  .longread-body .media-figure:is([data-layout="left"], [data-layout="right"]) { clear: both; }
 }
 .photo-slot-frame {
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .35rem;
