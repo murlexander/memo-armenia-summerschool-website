@@ -46,7 +46,6 @@ const ru = {
   // Longread: the projects a story led to, the contents, section links, the ways on and sharing.
   // Counted phrases hold their plural forms as one | few | many (see counted() in longread.ts).
   storyProjects: 'Из этой истории выросли',
-  moreProjects: 'Ещё {n} проект|Ещё {n} проекта|Ещё {n} проектов',
   /** The found objects that stand in the longread's margins on a wide screen. */
   marginObjects: 'Найденные предметы на полях',
   /** On a project page; {title} is the story's heading in the longread. */
@@ -134,7 +133,6 @@ const en: UiStrings = {
   allProjects: 'All projects',
   allObjects: 'All objects',
   storyProjects: 'Grew out of this story',
-  moreProjects: '{n} more project|{n} more projects',
   marginObjects: 'Found objects in the margins',
   storyBacklink: 'This work grew out of the story “{title}”',
   contents: 'Contents',
@@ -214,7 +212,6 @@ const hy: UiStrings = {
   allProjects: 'Բոլոր նախագծերը',
   allObjects: 'Բոլոր առարկաները',
   storyProjects: 'Այս պատմությունից ծնվեցին',
-  moreProjects: 'Եվս {n} նախագիծ',
   marginObjects: 'Գտնված առարկաներ լուսանցքներում',
   storyBacklink: 'Այս աշխատանքը ծնվել է «{title}» պատմությունից',
   contents: 'Բովանդակություն',

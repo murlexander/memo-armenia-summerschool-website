@@ -625,15 +625,13 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .story-row:is(:hover, :focus-visible) .story-title { text-decoration: underline; }
 .story-row:is(:hover, :focus-visible) .story-photo { transform: scale(1.04); }
 .story-row:is(:hover, :focus-visible) .cutout img { transform: rotate(-3deg) scale(1.05); }
-/* «Ещё N»: the rest of a long list, closed until asked for. */
-.story-more summary { display: inline-flex; align-items: center; gap: .55rem; min-height: 48px; font-size: .95rem; cursor: pointer; list-style: none; }
-.story-more summary::-webkit-details-marker, .longread-toc summary::-webkit-details-marker { display: none; }
-.story-more summary span { text-decoration: underline; text-underline-offset: .2em; }
-.story-more summary::after, .longread-toc summary::after {
+/* The disclosure mark of «Содержание»'s summary. */
+.longread-toc summary::-webkit-details-marker { display: none; }
+.longread-toc summary::after {
   content: ""; flex: none; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 2px 2px 0;
   transform: translateY(-25%) rotate(45deg);
 }
-.story-more[open] summary::after, .longread-toc details[open] summary::after { transform: translateY(25%) rotate(-135deg); }
+.longread-toc details[open] summary::after { transform: translateY(25%) rotate(-135deg); }
 
 /* «Содержание» (LongreadContents.astro): a closed list at the top of the text. */
 .longread-toc { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }

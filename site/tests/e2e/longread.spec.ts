@@ -451,3 +451,14 @@ test('a longread photo opens full screen on click and closes on another', async 
   await dialog.click();
   await expect(page.locator('dialog.lightbox[open]')).toHaveCount(0);
 });
+
+test('the projects a story names all show, none folded away', async ({ page }) => {
+  await page.goto(longread);
+  const blocks = page.locator('.story-projects');
+  expect(await blocks.count()).toBeGreaterThan(0);
+  await expect(page.locator('.story-projects details')).toHaveCount(0);
+  for (const row of await page.locator('.story-projects .story-row').all()) {
+    await row.scrollIntoViewIfNeeded();
+    await expect(row).toBeVisible();
+  }
+});

@@ -2,15 +2,14 @@
 // In the longread: the projects that grew out of the story just told, as a short list of rows between its
 // paragraphs. The MDX names them by ID: <StoryProjects ids="p004 p036" />. Each row is the project's cover (its
 // first photo cropped square, a film's poster, as on FOUND), its title and team. A project with no picture yet
-// keeps a pale square holding its found object, or the grey or red circle while that is unsettled. Three rows
-// show; the rest wait under «Ещё N», unless only one is left. A project the build doesn't show is left out; an
-// unknown ID fails the preview.
+// keeps a pale square holding its found object, or the grey or red circle while that is unsettled. Every row shows:
+// the text names these projects, so none is folded away. A project the build doesn't show is left out; an unknown ID
+// fails the preview.
 // The same blocks tell a project page which story to link back to (longread.ts).
 import Cutout from './Cutout.astro';
 import Pending from './Pending.astro';
 import Photo from './Photo.astro';
 import { getObjects, getProjects, localizeProject, objectsOfProject, pageLocation, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
-import { counted } from '../lib/longread.ts';
 import { uiFor } from '../lib/ui.ts';
 
 interface Props {
@@ -44,49 +43,33 @@ const rows = (await Promise.all(idList.map(async (id) => {
   }];
 }))).flat();
 
-// Three rows show; a single extra row shows too rather than hiding behind «Ещё 1».
-const shown = rows.length <= 4 ? rows.length : 3;
-const first = rows.slice(0, shown);
-const rest = rows.slice(shown);
 const labelId = `story-projects-${rows.map((row) => row.project.data.id).join('-')}`;
-type Row = (typeof rows)[number];
 ---
 {rows.length > 0 && (
   <aside class="story-projects" aria-labelledby={labelId}>
     <p class="story-projects-label" id={labelId}>{ui.storyProjects}</p>
-    {[first, rest].map((group: Row[], index) => {
-      if (group.length === 0) return null;
-      const list = (
-        <ul class="story-list">
-          {group.map(({ project, status, text, cutout, photo }) => (
-            <li>
-              <a class="story-row" href={projectHref(project.data.slug, lang)}>
-                <span class="story-thumb">
-                  {photo ? (
-                    <Photo class="story-photo" src={photo} alt="" width={72} height={72} fit="cover" widths={[72, 144, 216]} sizes="72px" loading="lazy" />
-                  ) : cutout ? (
-                    <Cutout object={cutout} size={56} />
-                  ) : (
-                    <span class="project-circle" data-kind={status} aria-hidden="true"></span>
-                  )}
-                </span>
-                <span class="story-text">
-                  <span class="story-title">{text.title ?? <Pending text={ui.pendingTitle} />}</span>
-                  {text.team.length > 0 && (
-                    <span class="story-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
-                  )}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      );
-      return index === 0 ? list : (
-        <details class="story-more">
-          <summary><span>{counted(lang, ui.moreProjects, group.length)}</span></summary>
-          {list}
-        </details>
-      );
-    })}
+    <ul class="story-list">
+      {rows.map(({ project, status, text, cutout, photo }) => (
+        <li>
+          <a class="story-row" href={projectHref(project.data.slug, lang)}>
+            <span class="story-thumb">
+              {photo ? (
+                <Photo class="story-photo" src={photo} alt="" width={72} height={72} fit="cover" widths={[72, 144, 216]} sizes="72px" loading="lazy" />
+              ) : cutout ? (
+                <Cutout object={cutout} size={56} />
+              ) : (
+                <span class="project-circle" data-kind={status} aria-hidden="true"></span>
+              )}
+            </span>
+            <span class="story-text">
+              <span class="story-title">{text.title ?? <Pending text={ui.pendingTitle} />}</span>
+              {text.team.length > 0 && (
+                <span class="story-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
+              )}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   </aside>
 )}
