@@ -1,23 +1,37 @@
 ---
-// Option 2, overheard (?keywords=overheard-2): words surface out of the fog one by one, ten up at once on a laptop
-// and six on a phone, each new one taking the emptiest spot, and the list comes round in about half a minute. The
-// stage has the old ticker's height, set in ems, so nothing below it ever moves.
+// Option 2, overheard (?keywords=overheard-2): the first screen. The header, the lead and the stage fill the screen,
+// the instruction is its last line and the objects start below it. Words surface out of the fog one by one, each new
+// one taking the emptiest spot. How many are up at once follows the stage's size: about nine on a phone, sixteen on
+// a laptop, a new one about every half second.
+// The stage's height comes from the screen, never from the words, so nothing below it moves while they change.
 //
-// The words move by themselves, so there is a pause button, a pause under the mouse, and no movement off screen.
+// The words move by themselves, so there is a pause button and no movement off screen. A word under the mouse stays
+// until the mouse leaves it. The stage does not pause under the mouse as a whole: it fills the screen, so the mouse
+// is nearly always over it.
 // Reduced motion: one still handful of words, and a button that shows the next handful at once.
 ---
 <style is:global>
-  .kw-overheard { height: 8.7em; overflow: hidden; }
-  @media (max-width: 559px) { .kw-overheard { height: 11.6em; } }
+  /* --kw-top is where the intro starts under the header, measured by the script. svh is the screen with the phone
+     browser's bars out, so the first screen does not change height when they slide away. */
+  .home-intro[data-kw-screen] {
+    grid-template-rows: minmax(0, 1fr) auto; min-height: calc(100vh - var(--kw-top, 0px)); padding-bottom: clamp(.9rem, 2.4vw, 1.6rem);
+  }
+  @supports (height: 100svh) { .home-intro[data-kw-screen] { min-height: calc(100svh - var(--kw-top, 0px)); } }
+  /* Where the instruction would run under the floating switches, it stands above them. */
+  @media (max-width: 899px) { .home-intro[data-kw-screen] { padding-bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px + .6rem); } }
+  .home-intro[data-kw-screen] .home-text { display: flex; flex-direction: column; min-height: 0; }
+  .home-intro[data-kw-screen] .home-lead { flex: none; }
+  /* The least the stage gets on a screen too short for all of it, such as a phone held sideways. */
+  .kw-overheard { flex: 1 1 auto; min-height: 8.7em; min-height: clamp(6.5em, 40svh, 11.6em); overflow: hidden; }
   .kw-overheard .kw-word {
-    position: absolute; left: 0; top: 0; width: max-content; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance;
+    position: absolute; left: 0; top: 0; width: max-content; max-width: 100%; line-height: 1.2; text-align: center; text-wrap: balance; cursor: default;
     animation: kw-rise var(--kw-life, 6s) ease-in-out var(--kw-wait, 0s) both;
   }
   /* No transitions on what the script measures: under reduced motion the site gives every change a .01ms one, and a
      size read right after it was set would be the old one. */
   .kw-overheard .kw-word { transition-property: none; }
   .kw-overheard[data-paused] .kw-word { animation-play-state: paused; }
-  @media (hover: hover) and (pointer: fine) { .kw-overheard:hover .kw-word { animation-play-state: paused; } }
+  @media (hover: hover) and (pointer: fine) { .kw-overheard .kw-word:hover { animation-play-state: paused; } }
   .kw-overheard[data-still] .kw-word { animation: none; }
   @keyframes kw-rise {
     0% { opacity: 0; filter: blur(7px); transform: translateY(.25em); }
@@ -28,45 +42,63 @@
 
 <script is:inline>
   window.keywordVariants.add('overheard-2', ({ stage, words, reduced, onWidth, element, controls, tick, between }) => {
-    const few = 6;
-    const many = 10;
+    const share = 34; // em² of stage for one word
+    const most = 16;
     stage.classList.add('kw-overheard');
     if (reduced) stage.toggleAttribute('data-still', true);
+    const intro = stage.closest('.home-intro');
+    intro?.toggleAttribute('data-kw-screen', true);
     let width = 0;
     let height = 0;
+    let em = 16;
     let next = 0;
     const up = new Map();
     const phone = () => width < 560;
-    const capacity = () => (phone() ? few : width < 1000 ? Math.round((few + many) / 2) : many);
-    const life = () => (phone() ? 6400 * 0.85 : 6400);
+    // By the stage's area, and never the whole list, so a word is not up twice.
+    const capacity = () => Math.max(2, Math.min(most, words.length - 1, Math.round((width * height) / (em * em * share))));
+    /** How long one word stays, so that a new one comes up about every `pace` ms. */
+    const pace = () => (phone() ? 560 : 460);
+    const life = () => Math.max(5200, Math.min(7600, capacity() * pace()));
 
-    /** A free place on the stage, the one farthest from the words already up. */
+    /** The gap around a word in a place, or false when the place is taken. */
+    const roomAt = (x, y, w, h) => {
+      const [gapX, gapY] = [em * 0.8, em * 0.4];
+      let room = Infinity;
+      for (const other of up.values()) {
+        if (!(x + w + gapX <= other.x || other.x + other.w + gapX <= x || y + h + gapY <= other.y || other.y + other.h + gapY <= y)) return false;
+        room = Math.min(room, Math.hypot((x + w / 2 - other.x - other.w / 2) / width, (y + h / 2 - other.y - other.h / 2) / height));
+      }
+      return room;
+    };
+    /**
+     * A free place on the stage: of some places taken at random, the one farthest from the words already up. On a
+     * crowded stage, where chance finds none, the first free one going down from a random height.
+     */
     const spotFor = (w, h) => {
-      const gap = 12;
+      const [spanX, spanY] = [Math.max(0, width - w), Math.max(0, height - h)];
       let best = null;
       for (let attempt = 0; attempt < 48; attempt += 1) {
-        const x = between(0, Math.max(0, width - w));
-        const y = between(0, Math.max(0, height - h));
-        let room = Infinity;
-        let clear = true;
-        for (const other of up.values()) {
-          if (!(x + w + gap <= other.x || other.x + other.w + gap <= x || y + h + gap <= other.y || other.y + other.h + gap <= y)) {
-            clear = false;
-            break;
-          }
-          room = Math.min(room, Math.hypot((x + w / 2 - other.x - other.w / 2) / width, (y + h / 2 - other.y - other.h / 2) / height));
-        }
-        if (clear && (!best || room > best.room)) best = { x, y, room };
+        const [x, y] = [between(0, spanX), between(0, spanY)];
+        const room = roomAt(x, y, w, h);
+        if (room !== false && (!best || room > best.room)) best = { x, y, room };
       }
-      return best;
+      if (best || !spanY) return best;
+      const from = between(0, spanY);
+      for (let down = 0; down < spanY; down += 4) {
+        const y = (from + down) % spanY;
+        for (const x of [between(0, spanX), 0, spanX]) {
+          if (roomAt(x, y, w, h) !== false) return { x, y };
+        }
+      }
+      return null;
     };
 
     /** Brings the next word up; false when there is no room for it yet. */
     const raise = (wait, lasting) => {
-      if (!width) return false;
+      if (!width || !height) return false;
       const node = element('span', 'kw-word', words[next % words.length]);
       node.style.visibility = 'hidden';
-      const [small, large] = phone() ? [0.85, 1.15] : [0.9, 1.45];
+      const [small, large] = phone() ? [0.82, 1.12] : [0.9, 1.45];
       node.style.fontSize = `${between(small, large).toFixed(2)}em`;
       node.style.fontWeight = String(Math.round(between(350, 560)));
       stage.append(node);
@@ -95,27 +127,65 @@
       for (const node of up.keys()) node.remove();
       up.clear();
     };
-    /** A handful at once, a moment apart. */
-    const handful = (lasting, shorten) => {
-      for (let index = 0, raised = 0, tries = 0; raised < capacity() && tries < capacity() * 3; tries += 1) {
-        if (raise(index * 150, shorten ? lasting * between(0.5, 1) : lasting)) raised += 1;
-        index += 1;
+    /**
+     * A handful at once. With `aged` the stage opens as if it had been running: each word is some way through its
+     * time, the first nearly gone and the last still rising, so they leave one by one and not together.
+     */
+    const handful = (lasting, aged) => {
+      const count = capacity();
+      for (let tries = 0; up.size < count && tries < count * 3; tries += 1) {
+        raise(aged ? -lasting * 0.8 * (1 - up.size / count) : 0, lasting);
       }
+    };
+    const measure = () => {
+      height = stage.clientHeight;
+      em = parseFloat(window.getComputedStyle(stage).fontSize) || 16;
+    };
+
+    /** Standing still: the handful that begins at `still`, laid out again, so a new layout never changes the words. */
+    let still = 0;
+    const stand = () => {
+      next = still;
+      clear();
+      handful(0, false);
     };
 
     onWidth((measured) => {
+      // The header's height follows the width and the font, so the first screen is measured here too.
+      if (intro) intro.style.setProperty('--kw-top', `${Math.round(intro.getBoundingClientRect().top + window.scrollY)}px`);
       width = measured;
-      height = stage.clientHeight;
+      measure();
+      if (reduced) {
+        stand();
+        return;
+      }
       clear();
-      // The stage opens with words already on it; standing still, with the whole handful.
-      handful(life(), !reduced);
+      // The stage opens with words already on it.
+      handful(life(), true);
     });
+    // A change of height alone (a window made shorter or taller) keeps the words that still fit, and the rest of the
+    // stage fills by itself.
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (!width || Math.abs(stage.clientHeight - height) < 2) return;
+        measure();
+        if (reduced) {
+          stand();
+          return;
+        }
+        for (const [node, box] of up) {
+          if (box.y + box.h <= height) continue;
+          up.delete(node);
+          node.remove();
+        }
+      }).observe(stage);
+    }
 
     if (reduced) {
       controls({
         onNext() {
-          clear();
-          handful(0, false);
+          still = next;
+          stand();
         },
       });
       return;
@@ -123,11 +193,13 @@
     controls({ pausable: true });
 
     let due = 0;
-    tick(200, () => {
-      due += 200;
-      if (due < life() / capacity()) return;
+    tick(80, () => {
+      due += 80;
+      // A stage well short of its words (a tab that was away, a window made larger) fills twice as fast.
+      const short = capacity() - up.size;
+      if (short < 1 || due < life() / capacity() / (short > 2 ? 2 : 1)) return;
       due = 0;
-      if (up.size < capacity()) raise(0, life());
+      raise(0, life() * between(0.85, 1.15)); // not all the same, or the words would come and go in waves
     });
   });
 </script>

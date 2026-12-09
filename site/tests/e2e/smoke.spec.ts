@@ -222,7 +222,8 @@ test('home shows one text with its keywords and the instruction', async ({ page 
 });
 
 // TRIAL (components/keywords/): two options for the keywords, rails first, with a floating switch between them. Each
-// takes the list's place on screen, keeps the list for screen readers and stays inside the screen.
+// takes the list's place on screen, keeps the list for screen readers and stays inside the screen. The rails all go
+// one way and show once that they can be dragged; the overheard words fill the first screen.
 const keywordOptions = [
   { name: 'rails', label: 'Вариант 1' },
   { name: 'overheard-2', label: 'Вариант 2' },
@@ -258,6 +259,142 @@ test('home keywords: the floating switch moves between the two options, and an u
   await expect(page.locator('.kw-stage.kw-overheard-2')).toBeVisible();
   await page.locator('.kw-switch').getByRole('link', { name: 'Вариант 1' }).click();
   await expect(page.locator('.kw-stage.kw-rails')).toBeVisible();
+});
+
+/** Each rail's sideways position, and the width after which its words repeat. */
+async function railPositions(page: Page): Promise<{ x: number[]; loop: number }> {
+  return page.evaluate(() => {
+    const sequence = [...document.querySelectorAll('.home-keywords li')].reduce((length, item) => length + `${item.textContent!.trim()} · `.length, 0);
+    const tracks = [...document.querySelectorAll<HTMLElement>('.kw-rails .kw-rail-track')];
+    return {
+      x: tracks.map((track) => new DOMMatrix(getComputedStyle(track).transform).m41),
+      loop: tracks[0].getBoundingClientRect().width / (tracks[0].textContent!.length / sequence),
+    };
+  });
+}
+/** How far each rail went to the left between two readings, whatever the repeat. */
+const railShift = (before: { x: number[]; loop: number }, after: { x: number[] }) =>
+  before.x.map((x, row) => (((x - after.x[row]) % before.loop) + before.loop) % before.loop);
+
+test('home keywords: every rail goes the same way as the page scrolls, and a drag moves them together', async ({ page }) => {
+  // A visitor who has moved the rails before gets no demonstration, so here only the test moves them.
+  await page.addInitScript(() => window.localStorage.setItem('kw-rails-moved', '1'));
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  const start = await railPositions(page);
+  expect(start.x.length).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.scrollTo(0, 200));
+  await expect.poll(async () => railShift(start, await railPositions(page))[0]).toBeGreaterThan(1);
+  const scrolled = await railPositions(page);
+  // To the left, a quarter to a third of the scroll: never a row against its neighbour.
+  for (const shift of railShift(start, scrolled)) {
+    expect(shift).toBeGreaterThanOrEqual(200 * 0.25);
+    expect(shift).toBeLessThanOrEqual(200 * 0.35);
+  }
+
+  const box = (await stage.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 90, y, { steps: 6 });
+  await expect(stage).toHaveAttribute('data-dragging', '');
+  await page.mouse.up();
+  await expect(stage).not.toHaveAttribute('data-dragging', '');
+  for (const shift of railShift(scrolled, await railPositions(page))) expect(Math.abs(shift - 90)).toBeLessThan(1);
+});
+
+test('home keywords: the rails show once that they can be dragged, until the visitor has moved them', async ({ page }) => {
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  const hint = stage.locator('.kw-rails-hint');
+  const opacity = () => hint.evaluate((node) => Number(getComputedStyle(node).opacity));
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  const start = await railPositions(page);
+  const height = (await stage.boundingBox())!.height;
+  // The handle comes up over the rows, takes them to the left and goes.
+  await expect.poll(opacity, { timeout: 4000 }).toBeGreaterThan(0.6);
+  await expect.poll(opacity, { timeout: 4000 }).toBe(0);
+  const shown = railShift(start, await railPositions(page));
+  for (const shift of shown) expect(shift).toBeGreaterThan(60);
+  expect(new Set(shown.map((shift) => Math.round(shift))).size).toBe(1);
+  expect((await stage.boundingBox())!.height).toBe(height);
+  expect(await page.evaluate(() => window.localStorage.getItem('kw-rails-moved'))).toBeNull();
+
+  // Once dragged, it is remembered: the next visit has no demonstration.
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.localStorage.getItem('kw-rails-moved'))).toBe('1');
+  await page.reload();
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  const again = await railPositions(page);
+  await page.waitForTimeout(2600);
+  expect(await opacity()).toBe(0);
+  expect((await railPositions(page)).x).toEqual(again.x);
+});
+
+test('home keywords: the overheard option fills the first screen, and the objects start below it', async ({ page }) => {
+  await page.goto(`${base}?keywords=overheard-2`);
+  const stage = page.locator('.kw-stage.kw-overheard-2');
+  await expect(stage.locator('.kw-word').first()).toBeVisible();
+  const measure = () => page.evaluate(() => ({
+    screen: window.innerHeight,
+    intro: document.querySelector('.home-intro')!.getBoundingClientRect().bottom,
+    instruction: document.querySelector('.field-instruction')!.getBoundingClientRect().bottom,
+    field: document.querySelector('.object-field')!.getBoundingClientRect().top,
+    stage: document.querySelector('.kw-stage')!.getBoundingClientRect().height,
+  }));
+  const first = await measure();
+  expect(Math.abs(first.intro - first.screen)).toBeLessThanOrEqual(1);
+  expect(first.instruction).toBeLessThanOrEqual(first.screen);
+  expect(first.field).toBeGreaterThanOrEqual(first.screen);
+  await expect(page.locator('.home-lead')).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Остановить слова' })).toBeInViewport();
+
+  // A shorter window: the first screen follows it, and the stage keeps only words that fit.
+  const viewport = page.viewportSize()!;
+  await page.setViewportSize({ width: viewport.width, height: viewport.height - 120 });
+  await expect.poll(async () => (await measure()).stage).toBe(first.stage - 120);
+  const shorter = await measure();
+  expect(Math.abs(shorter.intro - shorter.screen)).toBeLessThanOrEqual(1);
+  // Where each word stands, without the little way it travels as it comes and goes.
+  await expect.poll(() => stage.evaluate((frame) => [...frame.querySelectorAll<HTMLElement>('.kw-word')].filter((word) => (
+    word.offsetTop + word.offsetHeight > frame.clientHeight || word.offsetLeft + word.offsetWidth > frame.clientWidth
+  )).length)).toBe(0);
+  await expectNoHorizontalScroll(page);
+});
+
+test('home keywords: the overheard stage keeps several words up, none of them twice', async ({ page }) => {
+  await page.goto(`${base}?keywords=overheard-2`);
+  const words = page.locator('.kw-stage .kw-word');
+  const listed = await page.locator('.home-keywords li').count();
+  // As many as the stage has room for, short of the whole list, so that no word is up twice.
+  for (let reading = 0; reading < 8; reading += 1) {
+    const up = await words.allTextContents();
+    expect(new Set(up).size).toBe(up.length);
+    expect(up.length).toBeLessThanOrEqual(listed - 1);
+    await page.waitForTimeout(400);
+  }
+  await expect.poll(() => words.count(), { timeout: 6000 }).toBeGreaterThanOrEqual(Math.min(listed - 1, 3));
+});
+
+test('home keywords: a word under the mouse stays, and the other words go on', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'no mouse on a phone');
+  await page.goto(`${base}?keywords=overheard-2`);
+  const stage = page.locator('.kw-stage');
+  const states = () => stage.locator('.kw-word').evaluateAll((words) => words.map((word) => getComputedStyle(word).animationPlayState));
+  // Over the stage but over no word, nothing stops.
+  await stage.hover({ position: { x: 2, y: 2 } });
+  await expect(stage.locator('.kw-word').first()).toBeVisible();
+  const word = stage.locator('.kw-word').last();
+  await word.hover();
+  await expect.poll(async () => (await states()).filter((state) => state === 'paused').length).toBe(1);
+  expect((await states()).filter((state) => state === 'running').length).toBeGreaterThan(0);
+  await expect(stage).not.toHaveAttribute('data-paused', '');
 });
 
 test('home keywords: the overheard words can be paused', async ({ page }) => {

@@ -1,39 +1,121 @@
 ---
-// Option 1, rails (?keywords=rails): rows of keywords that the visitor moves. Scrolling the page slides neighbouring
-// rows in opposite directions at slightly different speeds, and a row can be dragged sideways with a finger or the
-// mouse.
-// Standing still, nothing moves. The rows fade out at both screen edges instead of being cut.
+// Option 1, rails (?keywords=rails): rows of keywords that the visitor moves. Scrolling the page down slides every row
+// to the left, each third row a little faster than the one before it, and the whole block can be dragged sideways
+// with a finger or the mouse, or swiped sideways on a trackpad.
+// Standing still, nothing moves, with one exception: the first time the rows are on screen a round handle drags them
+// a short way, to show that they can be dragged. It comes back on later visits until the visitor has moved the rows.
+// The rows fade out at both screen edges instead of being cut.
 // Reduced motion: the list simply wraps.
 ---
 <style is:global>
   .kw-rails {
-    margin-inline: calc(-1 * var(--gutter)); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none;
+    margin-inline: calc(-1 * var(--gutter)); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
   }
   .kw-rails[data-dragging] { cursor: grabbing; }
   .kw-rail { white-space: nowrap; }
   .kw-rail-track { display: inline-block; will-change: transform; }
+  /* The handle of the first-view demonstration, drawn like the controls: a round chip with a chevron on each side.
+     The script moves and fades it. */
+  .kw-rails-hint {
+    --size: clamp(44px, 1.9em, 58px);
+    position: absolute; left: 62%; top: 50%; display: grid; place-items: center; width: var(--size); height: var(--size); margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+    border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper-light); box-shadow: var(--shadow-float); color: var(--ink);
+    opacity: 0; pointer-events: none; will-change: transform, opacity;
+  }
+  .kw-rails-hint svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 </style>
 
 <script is:inline>
   window.keywordVariants.add('rails', ({ stage, words, reduced, onWidth, onScroll, element }) => {
     if (reduced) return false;
-    const sequence = words.map((word) => `${word} · `).join('');
+    const sequence = words.map((word) => `${word} · `).join('');
     let tracks = [];
     let loop = 0;
     let dragged = 0;
+    let shown = 0; // how far the demonstration has moved the rows
     let scrolled = window.scrollY;
 
     const place = () => {
       tracks.forEach((track, row) => {
-        const direction = row % 2 ? -1 : 1;
-        const speed = 0.22 + 0.09 * (row % 3);
+        // One direction for every row. The small difference in speed keeps the rows from moving as one slab.
+        const speed = 0.26 + 0.04 * (row % 3);
         const start = (loop * row) / tracks.length;
-        const offset = start + direction * scrolled * speed - dragged;
+        const offset = start + scrolled * speed - dragged - shown;
         track.style.transform = `translate3d(${-(((offset % loop) + loop) % loop)}px,0,0)`;
       });
     };
+
+    // The demonstration: the handle appears, drags the rows to the left, lets go and fades.
+    const key = 'kw-rails-moved';
+    const hint = element('span', 'kw-rails-hint');
+    hint.innerHTML = '<svg viewBox="0 0 22 22" aria-hidden="true" focusable="false"><path d="M8 6.5 3.5 11 8 15.5M14 6.5l4.5 4.5-4.5 4.5"/></svg>';
+    let learnt = false;
+    try {
+      learnt = window.localStorage.getItem(key) === '1';
+    } catch {
+      // No storage: the demonstration plays on every visit.
+    }
+    let frame = 0;
+    let waiting = 0;
+    let played = false;
+    const stopDemo = () => {
+      window.clearTimeout(waiting);
+      if (!frame) return;
+      window.cancelAnimationFrame(frame);
+      frame = 0;
+      dragged += shown;
+      shown = 0;
+      hint.style.opacity = '0';
+    };
+    /** The visitor moved the rows: no demonstration now or on later visits. */
+    const moved = () => {
+      stopDemo();
+      played = true;
+      if (learnt) return;
+      learnt = true;
+      try {
+        window.localStorage.setItem(key, '1');
+      } catch {
+        // Nothing to remember it in.
+      }
+    };
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const playDemo = () => {
+      if (played || learnt || !tracks.length) return;
+      played = true;
+      const far = -Math.min(140, Math.max(64, stage.clientWidth * 0.2));
+      const [press, drag, letGo] = [320, 900, 420];
+      const began = performance.now();
+      const step = (now) => {
+        const t = now - began;
+        const pressing = Math.min(1, t / press);
+        const dragging = ease(Math.min(1, Math.max(0, (t - press) / drag)));
+        const leaving = Math.min(1, Math.max(0, (t - press - drag) / letGo));
+        // After the handle lets go the rows run on a little, as a thrown thing does.
+        shown = far * dragging + far * 0.14 * (1 - (1 - leaving) ** 3);
+        hint.style.opacity = String(pressing * (1 - leaving));
+        hint.style.transform = `translate3d(${far * dragging}px,0,0) scale(${1.25 - 0.25 * pressing + 0.12 * leaving})`;
+        place();
+        if (leaving < 1) {
+          frame = window.requestAnimationFrame(step);
+          return;
+        }
+        frame = 0;
+        dragged += shown;
+        shown = 0;
+      };
+      frame = window.requestAnimationFrame(step);
+    };
+    if (!learnt && window.IntersectionObserver) {
+      const watcher = new IntersectionObserver(([entry]) => {
+        window.clearTimeout(waiting);
+        if (played) watcher.disconnect();
+        else if (entry.isIntersecting) waiting = window.setTimeout(playDemo, 900);
+      }, { threshold: 0.75 });
+      watcher.observe(stage);
+    }
 
     onWidth((width) => {
       const probe = element('span', 'kw-rail', sequence);
@@ -54,7 +136,7 @@
         tracks.push(track);
         rows.push(line);
       }
-      stage.replaceChildren(...rows);
+      stage.replaceChildren(...rows, hint);
       place();
     });
 
@@ -65,16 +147,21 @@
 
     // Dragging sideways moves every row with the pointer; up and down still scrolls the page.
     let from = null;
+    let travelled = 0;
     stage.addEventListener('pointerdown', (event) => {
       if (event.button) return;
+      stopDemo();
       from = event.clientX;
+      travelled = 0;
       stage.setPointerCapture(event.pointerId);
       stage.toggleAttribute('data-dragging', true);
     });
     stage.addEventListener('pointermove', (event) => {
       if (from === null) return;
       dragged += event.clientX - from;
+      travelled += Math.abs(event.clientX - from);
       from = event.clientX;
+      if (travelled > 12) moved();
       place();
     });
     const release = () => {
@@ -83,5 +170,14 @@
     };
     stage.addEventListener('pointerup', release);
     stage.addEventListener('pointercancel', release);
+
+    // A sideways swipe on a trackpad moves the rows too. A mostly vertical one is left to scroll the page.
+    stage.addEventListener('wheel', (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      dragged -= event.deltaMode ? event.deltaX * 16 : event.deltaX;
+      moved();
+      place();
+    }, { passive: false });
   });
 </script>
