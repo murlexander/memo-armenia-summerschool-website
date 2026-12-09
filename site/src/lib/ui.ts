@@ -18,7 +18,6 @@ const ru = {
   language: 'Язык',
   objects: 'Предметы',
   chooseObject: 'Выберите предмет, чтобы открыть проект',
-  catalogue: 'Все проекты',
   catalogueEmpty: 'Проекты скоро появятся.',
   // FOUND filter
   filters: 'Отбор проектов',
@@ -104,7 +103,6 @@ const en: UiStrings = {
   language: 'Language',
   objects: 'Objects',
   chooseObject: 'Choose an object to open its project',
-  catalogue: 'All projects',
   catalogueEmpty: 'Projects are coming soon.',
   filters: 'Filter projects',
   filterStudio: 'Studio',
@@ -179,7 +177,6 @@ const hy: UiStrings = {
   language: 'Լեզու',
   objects: 'Առարկաներ',
   chooseObject: 'Ընտրեք առարկա՝ նրա նախագիծը բացելու համար',
-  catalogue: 'Բոլոր նախագծերը',
   catalogueEmpty: 'Նախագծերը շուտով կհայտնվեն։',
   filters: 'Նախագծերի ընտրություն',
   filterStudio: 'Ստուդիա',
