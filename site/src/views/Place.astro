@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Figure from '../components/Figure.astro';
+import Lightbox from '../components/Lightbox.astro';
 import PhotoSlot from '../components/PhotoSlot.astro';
 import StoryProjects from '../components/StoryProjects.astro';
 import LongreadContents from '../components/LongreadContents.astro';
@@ -48,5 +49,6 @@ const description = page?.data.description ?? site.home.lead ?? undefined;
     </div>
     {Content && <LongreadEnd lang={lang} title={shareTitle} />}
     <PlaceMap lang={lang} />
+    <Lightbox />
   </article>
 </Base>

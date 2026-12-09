@@ -1,6 +1,8 @@
 ---
-// Photo with caption and credit. Used on project pages and in MDX (the longread).
+// Photo with caption and credit, used in MDX (the longread). A click opens it full screen (Lightbox.astro) from a
+// large copy; without JavaScript the link opens that copy.
 import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import Photo from './Photo.astro';
 import { pageLocation } from '../lib/content.ts';
 import { uiFor } from '../lib/ui.ts';
@@ -19,16 +21,19 @@ interface Props {
 
 const { src, alt, caption, credit, eager = false, layout = 'wide' } = Astro.props;
 const ui = uiFor(pageLocation(Astro.url).lang);
+const large = (await getImage({ src, width: Math.min(2400, src.width), format: 'webp' })).src;
 const widths = [480, 960, 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
 ---
 <figure class="media-figure" data-layout={layout}>
-  <Photo
-    src={src}
-    alt={alt ?? ui.pendingAlt}
-    widths={widths}
-    sizes={layout === 'wide' ? '(min-width: 1400px) 1100px, (min-width: 720px) 760px, calc(100vw - 2rem)' : '(min-width: 720px) 340px, calc(100vw - 2rem)'}
-    loading={eager ? 'eager' : 'lazy'}
-  />
+  <a class="zoomable" href={large} aria-label={ui.openPhoto}>
+    <Photo
+      src={src}
+      alt={alt ?? ui.pendingAlt}
+      widths={widths}
+      sizes={layout === 'wide' ? '(min-width: 1400px) 1100px, (min-width: 720px) 760px, calc(100vw - 2rem)' : '(min-width: 720px) 340px, calc(100vw - 2rem)'}
+      loading={eager ? 'eager' : 'lazy'}
+    />
+  </a>
   {(caption || credit) && (
     <figcaption>
       {caption && <span>{caption}</span>}

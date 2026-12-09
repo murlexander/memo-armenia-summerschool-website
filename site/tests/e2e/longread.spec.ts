@@ -436,3 +436,18 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
+
+test('a longread photo opens full screen on click and closes on another', async ({ page }) => {
+  await page.goto(longread);
+  const link = page.locator('.longread-body .media-figure a.zoomable').first();
+  await link.scrollIntoViewIfNeeded();
+  const href = await link.getAttribute('href');
+  expect(href, 'a large copy').toMatch(/\.webp$/);
+  await link.click();
+  const dialog = page.locator('dialog.lightbox[open]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.lightbox-image')).toHaveAttribute('src', new RegExp(`${href!.replace(/[.]/g, '\\.')}$`));
+  expect(await dialog.locator('.lightbox-image').getAttribute('alt')).toBeTruthy();
+  await dialog.click();
+  await expect(page.locator('dialog.lightbox[open]')).toHaveCount(0);
+});

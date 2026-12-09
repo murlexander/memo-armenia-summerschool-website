@@ -480,6 +480,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* Media */
 .media-figure { margin: 0; }
+.media-figure > a.zoomable { display: block; cursor: zoom-in; }
 .media-figure img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); }
 .media-figure figcaption { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .6rem; color: var(--muted); font-size: .9rem; line-height: 1.45; }
 .video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .4rem; background: var(--photo-ink); }
