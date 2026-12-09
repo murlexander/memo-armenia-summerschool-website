@@ -577,7 +577,10 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
    take their width from .longread-col, and the text from .longread-layout around it, so they share both edges; what
    stands in them sets its own type size. The 68ch is counted in the sans at the reading size on all of them. */
 .longread-col { max-width: 68ch; margin-inline: auto; font-size: var(--text-read); }
-.longread-layout { position: relative; max-width: 68ch; margin: clamp(2rem, 5vw, 3.5rem) auto 0; font-size: var(--text-read); }
+/* The text starts as far below the header as FOUND's filters and a project's back link do: the page's own top
+   padding, nothing more (Alex, 2026-12-09). A description line above it keeps a section's gap. */
+.longread-layout { position: relative; max-width: 68ch; margin: 0 auto; font-size: var(--text-read); }
+.page-head:has(.page-sub) + .longread-layout { margin-top: clamp(1.5rem, 4vw, 2.5rem); }
 /* The page measures the margins beside the text column against its own width (100cqw). */
 .longread { container-type: inline-size; }
 /* The essay is set in the reading serif. What names or labels inside it (headings, a voice's speaker, captions,
@@ -1151,7 +1154,6 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .project-related-list { margin-top: var(--step-1); }
 
   /* The place page. */
-  .longread-layout { margin-top: 0; }
   .page-head:has(.page-sub) + .longread-layout { margin-top: var(--step-2); }
   .longread-toc { margin-bottom: var(--step-3); }
   .longread-body .section-head-2 { margin: var(--step-4) 0 var(--step-2); }
