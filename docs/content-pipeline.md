@@ -14,11 +14,11 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 | `Галерея/Фотостанция/` | Everything the photo station shot (274 frames). Never edited, renamed or deleted |
 | `Галерея/Фотостанция/Предметы/` | Photos of objects that belong to no project yet, named by object ID (`o043.jpg`, `o009_1.jpg`…) |
 | `Галерея/1 смена/`, `Галерея/2 смена/` | Phone and camera photos and video from both shifts, by participant, about 25 GB. Never edited, renamed or deleted; never bulk-copied |
-| `Проекты/Студия …/pNNN <название>/` | One folder per project page, inside its studio. It holds copies of the photos chosen for the page, the project's paired object photo (`oNNN.jpg`) and its text docs. Alex's edits sit next to them, numbered `01_<source name>.jpg`, `02_…`: `01` is the cover, the rest follow in number order. Only Alex numbers files |
+| `Проекты/Студия …/pNNN <название>/` | One folder per project page, inside its studio. It holds copies of the photos chosen for the page, the project's paired object as a photo (`oNNN.jpg`) and a cut-out (`oNNN.png`), and its text docs. It keeps one photo per object view: another project's object stays in that project's folder or in `Предметы/`. Alex's edits sit next to them, numbered `01_<source name>.jpg`, `02_…`: `01` is the cover, the rest follow in number order. Only Alex numbers files |
 | `Лонгрид/` | The ПОКР АЙРУМ page, the same way: the longread drafts («Третья страница_final») and, later, copies and numbered edits of its photos |
-| `Вырезанные предметы/` | A backup of every object cut-out on the site, `oNNN.png`, copied from the private alpha-content. Upload the new file here whenever a cut-out changes |
+| `Вырезанные предметы/` | Cut-outs (`oNNN.png`) of objects that belong to no project yet; a paired object's cut-out lives in its project folder. Both are backups of the private alpha-content: upload the new file to the right place whenever a cut-out changes |
 | `Тексты/` | The team's other working docs: transcripts, translations, checklists |
-| `Архив/` | Retired sheets, duplicates and empty folders |
+| `Архив/` | Retired sheets, duplicates and empty folders. `Дубли предметов из проектов/` holds the object photos removed from project folders on 2026-12-09, each renamed `pNNN <old name>` |
 
 The structure dates from 2026-12-09. A photo's path is: the original in `Галерея/`, a copy in its project folder, then Alex's numbered edit in the same folder. The «сайт» tab's «папка» column links each project's folder. Once a folder holds numbered edits, `tools/sync-site.py` takes the page's photos from them and ignores the cover and photo chips; until then the chips decide. Moving or renaming a file keeps its Drive ID, so chips and the sync (which match by ID) survive moves. A copy is a new file with a new ID.
 
