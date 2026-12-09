@@ -47,6 +47,9 @@ export function projectSchema<I extends z.ZodType>(image: () => I) {
       slug: z.string().regex(slugPattern, 'must be lowercase ASCII words joined by hyphens'),
       published: z.boolean().default(false),
       title: nonEmpty,
+      /** The project's place wherever projects are listed (FOUND, studio lists), lowest first; without one, after the
+          numbered projects in ID order. The team will set its own order; until then a random one assigned once. */
+      order: z.number().int().positive().optional(),
       studio: z.string().optional(),
       /** What the project is (film, zine, mosaic…), keys from media-kinds.ts; may differ from what its studio suggests. */
       medium: z.array(z.enum(mediums)).default([])

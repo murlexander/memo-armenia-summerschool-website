@@ -24,7 +24,8 @@ export async function getSite() {
 
 export async function getProjects(): Promise<Project[]> {
   const projects = await getCollection('projects', visible);
-  return projects.sort((a, b) => a.data.id.localeCompare(b.data.id));
+  const place = (project: Project) => project.data.order ?? Infinity;
+  return projects.sort((a, b) => place(a) - place(b) || a.data.id.localeCompare(b.data.id));
 }
 
 export type ObjectEntry = {
