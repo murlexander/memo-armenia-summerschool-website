@@ -593,13 +593,13 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (max-width: 719px) { .photo-slot:not([data-layout="wide"]) .photo-slot-frame { aspect-ratio: 3 / 2; } }
 .longread-body .media-figure { margin: 2.5rem 0; }
 /* From 1400px a photo on the right leaves the text and stands in the right margin, its own column beside the
-   paragraph it belongs to; the text keeps its full measure. Wide photos and story blocks start below it. */
+   paragraph it belongs to; the text keeps its full measure. Wide photos, voices and story blocks start below it. */
 @media (min-width: 1400px) {
   .longread-body .media-figure[data-layout="right"] {
     --side: calc((100cqw - 100%) / 2);
     width: min(300px, var(--side) - 2.5rem); margin: .4rem calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem) 1.25rem 0;
   }
-  .longread-body .section-head, .longread-body .story-projects { clear: left; }
+  .longread-body .section-head { clear: left; }
 }
 /* Wide photos reach to the outer edge of the right-hand photo column, so text, photos and margin share two edges. */
 @media (min-width: 1400px) {
@@ -621,6 +621,15 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .story-projects .story-projects-label { margin: 0 0 .25rem; color: var(--muted); font-size: .9rem; }
 .story-projects .story-list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 @media (min-width: 720px) { .story-projects .story-list { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1.25rem; } }
+/* From 1400px the block reaches the outer edge of the right-hand photo column, as a voice and a wide photo do
+   (Alex, 2026-12-09), so it starts below any photo; its rows fill as many columns of at least 15rem as fit. */
+@media (min-width: 1400px) {
+  .longread .longread-body .story-projects {
+    --side: calc((100cqw - 100%) / 2);
+    margin-right: calc(-1 * min(300px, var(--side) - 2.5rem) - 2.5rem);
+  }
+  .longread .longread-body .story-projects .story-list { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+}
 .story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .4rem 0; text-decoration: none; }
 /* The square clips the cover's slight zoom on hover, as a FOUND tile does. */
 .story-thumb { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 4.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .6rem; background: var(--paper-light); }
