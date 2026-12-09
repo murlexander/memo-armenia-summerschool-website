@@ -150,6 +150,21 @@ test('a story’s rows show each project’s cover, cropped square', async ({ pa
 });
 
 test('found objects stand in the margins of a wide screen, clear of the text, and open their projects', async ({ page }) => {
+  // The arrangement comes from a seed that is new on every visit. The fixture's text is short and its right margin
+  // holds voices and photos, so some seeds find no free place in its one band. The visits here draw known seeds in
+  // turn (a new one per draw, so a new visit still gets a new arrangement), which keeps the test from depending on
+  // the draw. The placement rules themselves are unit-tested in margin-objects.test.ts.
+  await page.addInitScript((seed) => {
+    const draw: typeof crypto.getRandomValues = crypto.getRandomValues.bind(crypto);
+    const drawKnown: typeof crypto.getRandomValues = (values) => {
+      if (!(values instanceof Uint32Array) || values.length !== 1) return draw(values);
+      const drawn = Number(sessionStorage.getItem('test-margin-draws') ?? 0);
+      sessionStorage.setItem('test-margin-draws', String(drawn + 1));
+      values[0] = seed + drawn;
+      return values;
+    };
+    crypto.getRandomValues = drawKnown;
+  }, 7);
   await page.goto(longread);
   const aside = page.locator('aside.margin-objects');
   const shown = aside.locator('li:not([hidden])');
