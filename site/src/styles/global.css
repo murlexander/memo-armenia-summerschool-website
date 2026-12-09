@@ -281,16 +281,18 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   user-select: none;
 }
 /* Keyboard focus lifts and straightens the object on any device; a mouse's hover does the same (below). */
-.object-card:focus-visible { z-index: 60 !important; transform: translateY(-9px); filter: brightness(1.025); outline: 3px solid var(--lichen); outline-offset: 6px; }
-.object-card:focus-visible .object-figure { transform: rotate(0deg) scale(1.035); }
+/* The lift moves the figure, not the card: the card is what the pointer hovers, and if it rose, a pointer resting near
+   its bottom edge would fall off it, drop it back under the pointer and flicker the hover on and off. */
+.object-card:focus-visible { z-index: 60 !important; filter: brightness(1.025); outline: 3px solid var(--lichen); outline-offset: 6px; }
+.object-card:focus-visible .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
 .object-card:focus-visible img { filter: var(--lift-field-up); }
 .object-card:target { outline: 3px dashed var(--clay); outline-offset: 6px; }
 /* The object's story: a small card under the object on hover and focus, with a mouse or trackpad only
    (on a touch screen it would cost a second tap). */
 .object-story { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .object-card:hover { z-index: 60 !important; transform: translateY(-9px); filter: brightness(1.025); }
-  .object-card:hover .object-figure { transform: rotate(0deg) scale(1.035); }
+  .object-card:hover { z-index: 60 !important; filter: brightness(1.025); }
+  .object-card:hover .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
   .object-card:hover img { filter: var(--lift-field-up); }
   .object-card:is(:hover, :focus-visible) .object-story {
     position: absolute; z-index: 3; top: calc(100% - .5rem); left: 50%; transform: translateX(-50%);
@@ -782,7 +784,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .background-grain::before { animation: none !important; }
   .lang-switch { transition: none !important; }
   html.js .object-field[data-ready="false"] { animation-delay: 3s !important; }
-  .object-card:is(:focus-visible, :hover) { transform: none; }
+  .object-card:is(:focus-visible, :hover) .object-figure { transform: rotate(0deg) scale(1.035); }
 }
 
 /* Language switch: fixed in the bottom-right corner on every page. */

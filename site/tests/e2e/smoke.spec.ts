@@ -67,6 +67,22 @@ test('the object field places every object as a separate link that resolves', as
   await expectNoHorizontalScroll(page);
 });
 
+test('a hovered object keeps its hover with the pointer near its bottom edge (the lift moves the picture, not the link)', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'needs a mouse');
+  await page.goto(base);
+  const card = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]').first();
+  await card.scrollIntoViewIfNeeded();
+  const box = (await card.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 3);
+  const states: boolean[] = [];
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(60);
+    states.push(await card.evaluate((el) => el.matches(':hover')));
+  }
+  expect(states.every(Boolean), `hover states ${states}`).toBe(true);
+  expect((await card.boundingBox())!.y).toBeCloseTo(box.y, 0);
+});
+
 test('object → project → Back returns to the field', async ({ page }) => {
   await page.goto(base);
   const first = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]').first();
