@@ -1,7 +1,7 @@
 ---
 // One project in a grid of projects (FOUND, «Другие проекты студии»): a photo of the project itself, its title and
-// team. Films show their video's poster. Without any photo, the tile falls back to the project's object: the
-// cut-out when settled, otherwise the grey or red circle.
+// team. Films show their video's poster, and a red circle until they have one (a film is not its object). Without any
+// photo, other tiles fall back to the project's object: the cut-out when settled, otherwise the grey or red circle.
 import Photo from './Photo.astro';
 import Pending from './Pending.astro';
 import { localizeProject, projectHref, type MuseumObject, type Project } from '../lib/content.ts';
@@ -25,11 +25,16 @@ const video = media.find((item) => item.type === 'youtube');
 const image = media.find((item) => item.type === 'image');
 // The film studio's main piece is its video, so its poster leads; everyone else's first photo does.
 const photo = studio === 'Кино' && video ? video.poster : image?.src ?? video?.poster;
+const filmWithoutPoster = studio === 'Кино' && !photo;
 ---
 <a class="catalogue-tile" href={projectHref(project.data.slug, lang)}>
   {photo ? (
     <span class="catalogue-image catalogue-photo">
       <Photo src={photo} alt="" widths={[240, 480, 720]} sizes={sizes} loading="lazy" />
+    </span>
+  ) : filmWithoutPoster ? (
+    <span class="catalogue-image">
+      <span class="project-circle" data-kind="film" aria-hidden="true"></span>
     </span>
   ) : cutout ? (
     <span class="catalogue-image">

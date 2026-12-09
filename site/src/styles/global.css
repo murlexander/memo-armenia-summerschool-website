@@ -280,7 +280,7 @@ html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 
   border-radius: 50%; background: var(--circle-uncertain);
   box-shadow: var(--shadow-circle-field);
 }
-.object-circle[data-kind="unknown"], .project-circle[data-kind="unknown"] { background: var(--circle-unknown); }
+.object-circle[data-kind="unknown"], .project-circle:is([data-kind="unknown"], [data-kind="film"]) { background: var(--circle-unknown); }
 .object-figure img {
   position: absolute; left: 50%; top: 50%;
   max-width: none;
