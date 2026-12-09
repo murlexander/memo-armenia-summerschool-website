@@ -907,9 +907,11 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 @container (min-width: 40rem) {
   .place-map-figure { width: min(100%, max(40rem, var(--map-fit))); }
 }
-/* Wide (iPad landscape and up): the map on the left, the list beside it, starting level with the drawing. */
-@container (min-width: 56rem) {
-  .place-map-layout { grid-template-columns: minmax(0, 1fr) minmax(17rem, 24rem); align-items: start; }
+/* Wide (iPad landscape and up, an iPad mini with Safari's sidebar open too): the map on the left, the list beside
+   it, starting level with the drawing. On the narrower of these screens the list takes a third, so the drawing keeps
+   the rest. */
+@container (min-width: 48rem) {
+  .place-map-layout { grid-template-columns: minmax(0, 1fr) minmax(15rem, min(24rem, 34cqw)); align-items: start; }
   /* Beside the list the drawing stays in view, so there it always fits the screen. */
   .place-map-figure { width: min(100%, var(--map-fit)); }
   /* The title and the drawing stay in the vertical centre of the screen while the list scrolls (without the
