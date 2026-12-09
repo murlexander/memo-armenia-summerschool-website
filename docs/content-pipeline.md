@@ -8,19 +8,20 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 
 | Drive path | Contents |
 | --- | --- |
-| «индекс: проекты, предметы» (sheet, formerly «Таблица текстов и фото») | Tab «сайт»: the source of everything visitors read. Project rows by studio with ID, team, title, «из чего сделано», history, «от автора», cover and photos as Drive file chips, YouTube links, and the object's label and story; an «ОБЩЕЕ» section with the header phrase, home text, footer and the ПОКР АЙРУМ longread doc; a «КАРТА» section with map place names and notes. Tab «проекты»: the team's working tab for status and notes, with links, object conflicts and the team's answers in «Синтез»; it decides which object belongs to which project. Tab «предметы»: an old list of objects, not evidence |
+| «индекс: проекты, предметы» (sheet, formerly «Таблица текстов и фото») | Tab «сайт»: the source of everything visitors read. Project rows by studio with ID, team, title, «из чего сделано», history, «от автора», cover and photos as Drive file chips (the fallback until the project folder holds numbered edits), a «папка» link to the project folder, YouTube links, and the object's label and story; an «ОБЩЕЕ» section with the header phrase, home text, footer and the ПОКР АЙРУМ longread doc; a «КАРТА» section with map place names and notes. Tab «проекты»: the team's working tab for status and notes, with links, object conflicts and the team's answers in «Синтез»; it decides which object belongs to which project. Tab «предметы»: an old list of objects, not evidence |
 | «Главная, шапка, подвал и меню» (doc) | The first source of the header, home, menu and footer copy, now kept in the «сайт» tab |
 | «Формат текстов второй страницы» (doc) | Project page template |
-| `Оригиналы/` | Every original photo from the photo station (274). Originals stay here for good; a project folder holds a copy. An original with no copy in any project folder is not yet sorted |
-| `Проекты/Студия …/<project>/` | One folder per project, inside its studio: copies of the project's photos, video and text docs (some texts are `.docx`). Some studios keep an extra level (`проекты/`, `1 смена/`, `зины/`) |
-| `Предметы/` | Object photos named by object ID (`o043.jpg`, `o009_1.jpg`…), not yet cut out |
-| `Медиа для сайта/` | Alex's edits: `сырые копии/` and `обработанные/`. An edited picture reaches the site once its chip replaces the original's in the index |
-| `Тексты/` | The team's working docs: the longread drafts («Третья страница_final»), transcripts, translations, checklists |
-| `Документация/1 смена/`, `Документация/2 смена/` | Raw per-participant photos and video from both shifts, about 25 GB: what happened around the school, unsorted. Longread source only; never bulk-copy |
-| `Документация/Прогулки, люди, пейзажи/` | Copies of originals that belong to no single project: walks, people, landscapes |
-| `Архив/` | Retired sheets and empty folders |
+| `Галерея/Фотостанция/` | Everything the photo station shot (274 frames). Never edited, renamed or deleted |
+| `Галерея/Фотостанция/Предметы/` | Photos of objects that belong to no project yet, named by object ID (`o043.jpg`, `o009_1.jpg`…) |
+| `Галерея/1 смена/`, `Галерея/2 смена/` | Phone and camera photos and video from both shifts, by participant, about 25 GB. Never edited, renamed or deleted; never bulk-copied |
+| `Проекты/Студия …/pNNN <название>/` | One folder per project page, inside its studio. It holds copies of the photos chosen for the page, the project's paired object photo (`oNNN.jpg`) and its text docs. Alex's edits sit next to them, numbered `01_<source name>.jpg`, `02_…`: `01` is the cover, the rest follow in number order. Only Alex numbers files |
+| `Лонгрид/` | The ПОКР АЙРУМ page, the same way: the longread drafts («Третья страница_final») and, later, copies and numbered edits of its photos |
+| `Тексты/` | The team's other working docs: transcripts, translations, checklists |
+| `Архив/` | Retired sheets, duplicates and empty folders |
 
-The structure dates from 2026-12-09. A photo's path is: original in `Оригиналы/`, a copy in its project folder, an edit in `Медиа для сайта/`. The index chip may point at any of the three; the site shows whichever file the chip names. Moving a file keeps its Drive ID, so the index chips and `tools/sync-site.py` (which match by ID) don't notice moves; a copy or re-upload is a new file the index doesn't know, so its chip has to be set by hand.
+The structure dates from 2026-12-09. A photo's path is: the original in `Галерея/`, a copy in its project folder, then Alex's numbered edit in the same folder. The «сайт» tab's «папка» column links each project's folder. Once a folder holds numbered edits, `tools/sync-site.py` takes the page's photos from them and ignores the cover and photo chips; until then the chips decide. Moving or renaming a file keeps its Drive ID, so chips and the sync (which match by ID) survive moves. A copy is a new file with a new ID.
+
+Make every move, rename, copy or delete through the Executor Drive API, never through the Drive mount. The mount silently reverts moves of files Alex doesn't own, and deleting or removing a folder someone else owns orphans it: it disappears for everyone but its owner, who has to find it with `is:unorganized owner:me` in Drive. The API refuses such changes with an error instead.
 
 Docs and Sheets are only pointer files in the Drive mount; read them through the Executor Google Drive connector (export docs as Markdown and the sheet as CSV; download `.docx` files and convert them).
 
