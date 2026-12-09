@@ -424,7 +424,8 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
   expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.05);
   expect(look.style).toBe('normal');
 
-  // On a phone the sheet runs from edge to edge of the screen; wider, it keeps the text column's two edges.
+  // On a phone the sheet runs from edge to edge of the screen; wider, it keeps the text column's two edges, and from
+  // 1400px it reaches into the right margin as far as a wide photo does, its words a step larger again.
   const width = page.viewportSize()!.width;
   const sheet = (await named.boundingBox())!;
   const column = (await body.boundingBox())!;
@@ -433,9 +434,18 @@ test('a quotation is a voice: a sheet of its own with the speaker’s name, apar
     expect(sheet.width).toBeCloseTo(width, 0);
     // Its words keep the essay's left edge.
     expect((await named.locator('blockquote').boundingBox())!.x).toBeCloseTo(column.x, 0);
-  } else {
+  } else if (width < 1400) {
     expect(sheet.x).toBeCloseTo(column.x, 0);
     expect(sheet.width).toBeCloseTo(column.width, 0);
+  } else {
+    expect(sheet.x).toBeCloseTo(column.x, 0);
+    const wide = body.locator('.media-figure[data-layout="wide"]').first();
+    if (await wide.count()) {
+      const photo = (await wide.boundingBox())!;
+      expect(sheet.x + sheet.width).toBeCloseTo(photo.x + photo.width, 0);
+    }
+    expect(sheet.x + sheet.width).toBeGreaterThan(column.x + column.width + 100);
+    expect(look.quoteSize).toBeGreaterThan(look.essaySize * 1.2);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 });
