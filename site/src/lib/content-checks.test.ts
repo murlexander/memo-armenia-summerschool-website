@@ -124,3 +124,11 @@ test('a medium must come from the vocabulary, and a shift must be 1 or 2', async
     .replace('published: true', 'published: false').replace('medium: ["mosaic"]', 'medium: ["mosaic", "mosaic"]')));
   hasError(unpublished.errors, /lists a medium twice/);
 });
+
+test('a map place naming an unknown project warns without failing', async () => {
+  for (const preview of [false, true]) {
+    const result = await check((dir) => edit(dir, 'map.yaml', (text) => text.replace('projectIds: [p901]', 'projectIds: [p901, p999]')), preview);
+    assert.deepEqual(result.errors, []);
+    assert.ok(result.warnings.includes('map.yaml: place pl902 names unknown project p999'), result.warnings.join('\n'));
+  }
+});

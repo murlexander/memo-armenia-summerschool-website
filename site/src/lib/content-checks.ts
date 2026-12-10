@@ -5,7 +5,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'astro/zod';
-import { missingProjectFields, objectSchema, pageSchema, projectSchema, siteSchema } from './schemas.ts';
+import { mapPlaceSchema, missingProjectFields, objectSchema, pageSchema, projectSchema, siteSchema } from './schemas.ts';
 
 export type CheckResult = { errors: string[]; warnings: string[]; summary: string };
 
@@ -174,6 +174,18 @@ export async function checkContentDir(root: string, options: { preview: boolean 
     if (project.published) {
       for (const object of own.filter((item) => !item.published)) {
         errors.push(`${rel(project.file)}: published project references unpublished object ${object.id}`);
+      }
+    }
+  }
+
+  // Map: a place naming no known project leads nowhere (a public map leaves it out, see shownPlaces in map.ts).
+  const mapFile = path.join(root, 'map.yaml');
+  if (fs.existsSync(mapFile)) {
+    const map = z.object({ places: z.array(mapPlaceSchema) }).safeParse(readYaml(mapFile));
+    if (!map.success) errors.push(`map.yaml: ${formatIssues(map.error)}`);
+    else {
+      for (const place of map.data.places) {
+        for (const id of place.projectIds.filter((projectId) => !projectsById.has(projectId))) warnings.push(`map.yaml: place ${place.id} names unknown project ${id}`);
       }
     }
   }

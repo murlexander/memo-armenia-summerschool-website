@@ -9,7 +9,7 @@
 import { getEntry } from 'astro:content';
 import Pending from './Pending.astro';
 import { getLocalSite, getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
-import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, reaches, tallerFrame, type Box } from '../lib/map.ts';
+import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, reaches, shownPlaces, tallerFrame, type Box } from '../lib/map.ts';
 import type { MapData } from '../lib/schemas.ts';
 import { defaultLang, uiFor, type Lang } from '../lib/ui.ts';
 
@@ -25,11 +25,15 @@ const ui = uiFor(lang);
 const strings = mapStrings[lang];
 const site = await getLocalSite(lang);
 
-const entry = await getEntry('map', 'map');
-const map: MapData | undefined = entry && (preview || entry.data.published) ? entry.data : undefined;
-
 // Visible projects the map links to, with their title in this language (null = not translated yet).
 const projects = new Map((await getProjects()).map((project) => [project.data.id, project]));
+
+// Outside the preview, a project's place shows only with that project (shownPlaces).
+const entry = await getEntry('map', 'map');
+const map: MapData | undefined = entry && (preview || entry.data.published)
+  ? { ...entry.data, places: preview ? entry.data.places : shownPlaces(entry.data.places, (id) => projects.has(id)) }
+  : undefined;
+
 const linkFor = async (id: string) => {
   const project = projects.get(id);
   if (!project) return [];
