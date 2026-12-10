@@ -48,7 +48,8 @@ export function projectSchema<I extends z.ZodType>(image: () => I) {
       published: z.boolean().default(false),
       title: nonEmpty,
       /** The project's place wherever projects are listed (FOUND, studio lists), lowest first; without one, after the
-          numbered projects in ID order. The team will set its own order; until then a random one assigned once. */
+          numbered projects in ID order. The team sets it in the sheet's «порядок» column; projects without a number
+          follow in their current order, at first the random one assigned on 2026-12-09. */
       order: z.number().int().positive().optional(),
       studio: z.string().optional(),
       /** What the project is (film, zine, mosaic…), keys from media-kinds.ts; may differ from what its studio suggests. */
