@@ -80,6 +80,6 @@ test('the two families are assembled in Base.astro, and the reading serif is fet
   }
   const preloads = [...layout.matchAll(/^.*<link rel="preload"[^>]*as="font".*$/gm)].map(([line]) => line.trim());
   assert.equal(preloads.length, 2);
-  assert.ok(preloads.some((line) => line.startsWith('<link') && line.includes('href={{ ru: cyrillic, en: latin, hy: armenian }[lang]}')), 'the sans of the page\'s language is preloaded on every page');
+  assert.ok(preloads.some((line) => line.startsWith('<link') && line.includes("href={lang === 'ru' ? cyrillic : latin}")), 'Cyrillic sans preloaded in Russian, Latin otherwise (Armenian pages need it for spaces and punctuation, and preloading it gave the earlier LCP)');
   assert.ok(preloads.some((line) => line.startsWith('{longText && readingFonts.map') && line.includes('href={font}')), 'the serif only with long text');
 });
