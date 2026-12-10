@@ -292,9 +292,10 @@ strong, b { font-weight: var(--weight-strong); }
 /* Object field (ObjectField.astro, docs/collage-algorithm.md) */
 .object-field { position: relative; width: 100%; margin-top: clamp(1rem, 3vw, 3rem); isolation: isolate; overflow-x: clip; }
 /* Transparent padding of a cut-out may extend past the edge; the visible part never does. */
-/* Hidden until measured, so the server layout never flashes; revealed anyway if scripts fail. */
-html.js .object-field[data-ready="false"] { opacity: 0; animation: field-reveal 0s 3s forwards; }
-@keyframes field-reveal { to { opacity: 1; } }
+/* Hidden until measured, so the server layout never flashes or loads its images; revealed anyway if scripts fail.
+   The hold is an animation that ends, not an animated reveal: WebKit loads no lazy image revealed by animation. */
+html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
+@keyframes field-hold { from, to { opacity: 0; content-visibility: hidden; } }
 /* Without JavaScript the server lays the field out for SERVER_WIDTH (1024px, plus room for a scrollbar). On a
    narrower screen that layout would put cards past its edge, so they wrap in reading order instead. */
 @media (max-width: 1040px) {
@@ -900,7 +901,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .background-grain::before { animation: none !important; }
   .lang-switch { transition: none !important; }
-  html.js .object-field[data-ready="false"] { animation-delay: 3s !important; }
+  html.js .object-field[data-ready="false"] { animation-duration: 3s !important; }
   .object-card:is(:focus-visible, :hover) .object-figure { transform: rotate(0deg) scale(1.035); }
 }
 

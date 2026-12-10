@@ -167,6 +167,29 @@ test('without JavaScript a phone reaches every object of the server layout', asy
   }
 });
 
+test('the field loads no cut-out of the server layout before placing it, and shows that layout if its script fails', async ({ page }) => {
+  const loaded = () => page.locator('.object-field img').evaluateAll((images) => images.filter((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0).length);
+  // Stylesheet cached and the field script late: the page lays out before the field is placed.
+  await page.goto(`${base}found/`);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/ObjectField.*\.js$/, async (route) => { await held; await route.continue(); });
+  await page.goto(base, { waitUntil: 'commit' });
+  await expect(page.locator('.object-field img').first()).toBeAttached();
+  await page.waitForTimeout(1000);
+  expect(await loaded()).toBe(0);
+  release();
+  await expect(page.locator('.object-field[data-ready="true"]')).toBeVisible();
+
+  await page.unroute(/ObjectField.*\.js$/);
+  await page.route(/ObjectField.*\.js$/, (route) => route.abort());
+  await page.goto(base);
+  await expect(page.locator('.object-field')).toHaveAttribute('data-ready', 'false');
+  await page.locator('.object-field').scrollIntoViewIfNeeded();
+  await expect.poll(loaded, { timeout: 6000 }).toBeGreaterThan(0);
+  await expect(page.locator('.object-field')).toHaveCSS('opacity', '1');
+});
+
 test('a project links its cut-outs back to the field', async ({ page }) => {
   const [path] = await projectPaths(page);
   await page.goto(path);
