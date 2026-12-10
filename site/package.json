@@ -35,5 +35,8 @@
     "@types/node": "^22.20.7",
     "typescript": "^6.0.3",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "css-what": "^8.1.0"
   }
 }
