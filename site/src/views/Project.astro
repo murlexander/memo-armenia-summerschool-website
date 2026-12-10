@@ -113,16 +113,16 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
                 <label for={`${day}-night`}>{ui.night}</label>
                 <div class="daynight-frames">
                   <a class="zoomable daynight-frame daynight-frame-day" href={main.large} aria-label={ui.openPhoto}>
-                    <Photo src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
+                    <Photo src={main.src} alt={main.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
                   </a>
                   <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} aria-label={ui.openPhoto}>
-                    <Photo src={main.night.src} alt={main.night.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" />
+                    <Photo src={main.night.src} alt={main.night.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" />
                   </a>
                 </div>
               </div>
             ) : (
               <a class="zoomable" href={main.large} aria-label={ui.openPhoto}>
-                <Photo src={main.src} alt={main.alt} widths={[480, 960, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
+                <Photo src={main.src} alt={main.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
               </a>
             )}
             {(main.caption || main.credit) && (
