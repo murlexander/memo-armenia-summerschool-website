@@ -22,7 +22,7 @@ interface Props {
 const { src, alt, caption, credit, eager = false, layout = 'wide' } = Astro.props;
 const ui = uiFor(pageLocation(Astro.url).lang);
 const large = (await getImage({ src, width: Math.min(2400, src.width), format: 'webp' })).src;
-const widths = [480, 960, 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
+const widths = [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
 ---
 <figure class="media-figure" data-layout={layout}>
   <a class="zoomable" href={large} aria-label={ui.openPhoto}>
