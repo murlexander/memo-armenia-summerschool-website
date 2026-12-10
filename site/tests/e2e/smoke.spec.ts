@@ -900,3 +900,39 @@ test('the full-screen photo steps through a project’s photos by button and arr
   await expect(image).toHaveAttribute('src', hrefs[hrefs.length - 1]);
   await expect(dialog.locator('.lightbox-count')).toHaveText(`${hrefs.length} / ${hrefs.length}`);
 });
+
+test('a photo link is named by its photo’s alt text and described as opening full screen, and the viewer is named as what it is', async ({ page }) => {
+  for (const path of [`${base}found/primer-proekta-1/`, `${base}pokr-ayrum/`]) {
+    await page.goto(path);
+    const links = page.locator('a.zoomable');
+    expect(await links.count(), path).toBeGreaterThan(0);
+    for (const link of await links.all()) {
+      const alt = (await link.locator('img').getAttribute('alt')) ?? '';
+      expect(alt, path).not.toBe('');
+      await expect(link).toHaveAccessibleName(alt);
+      await expect(link).toHaveAccessibleDescription('Открыть фото во весь экран');
+    }
+  }
+  const photo = page.locator('a.zoomable').first();
+  await photo.scrollIntoViewIfNeeded();
+  await photo.click();
+  await expect(page.locator('dialog.lightbox[open]')).toHaveAccessibleName('Фото во весь экран');
+});
+
+test('the day / night switch is a named group, and night shows the lit photo', async ({ page }) => {
+  await page.goto(`${base}found/primer-proekta-3/`);
+  const group = page.getByRole('radiogroup', { name: 'День и ночь' });
+  await expect(group).toHaveCount(1);
+  await expect(group.getByRole('radio')).toHaveCount(2);
+  await expect(group.getByRole('radio', { name: 'День' })).toBeChecked();
+  const day = page.locator('.daynight-frame-day');
+  const night = page.locator('.daynight-frame-night');
+  await expect(day).toBeVisible();
+  await expect(night).toBeHidden();
+  await group.getByText('Ночь').click();
+  await expect(group.getByRole('radio', { name: 'Ночь' })).toBeChecked();
+  await expect(night).toBeVisible();
+  await expect(day).toBeHidden();
+  await expect(night).toHaveAccessibleName('Абстрактная композиция-заглушка ночью: тёмный фон и охристый круг');
+});
+
