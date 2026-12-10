@@ -1,9 +1,11 @@
 ---
-// The home keywords as rails: a few rows of keywords, set as large as the lead above them, that the visitor moves:
-// three, four on a phone, two on a screen too short for more. Each row starts at a different place in the list, so
-// the rows show different words and moving them brings up the rest. Scrolling the page down slides every row to the
-// left, each a little faster than the one above it, and the whole block can be dragged sideways with a finger or the
-// mouse, or swiped sideways on a trackpad.
+// The home keywords as rails: rows of keywords, set as large as the lead above them, that the visitor moves. The
+// narrower the screen, the more rows: seven on a phone (six on a small one), five on a tablet or a laptop, four on a
+// large desktop, three on an ultrawide, and two on a screen too short for more. Each row starts at a different place
+// in the list, so the rows show different words and moving them brings up the rest. Scrolling the page down slides
+// every row to the left, each a little faster than the one above it, and the whole block can be dragged sideways with
+// the mouse, swiped sideways on a trackpad, or flung with a finger, after which the rows coast on and slow down as a
+// scrolled list does.
 // Standing still, nothing moves, with one exception: a small mark, a dot on a two-headed arrow, comes up in the white
 // between two rows and drags them a short way, to show that they can be dragged. It plays once per browser. With a
 // mouse: the first time the pointer comes to rest over the rows, or the first time a scroll stops with all the rows
@@ -253,9 +255,17 @@
       }
     }
 
-    // Few rows, so that each is read: three, four on a phone, and two on a screen too short for more (a phone held
-    // sideways, a laptop zoomed in), where more would push the instruction under the floating language switch.
+    // More rows the narrower the screen, since each row then holds fewer words: seven on a phone, six on one whose
+    // screen is shorter than 800 px; five on a tablet or a laptop; four from 1600 px; three on an ultrawide from
+    // 2200 px. A screen too short for more (a phone held sideways, a laptop zoomed in) keeps two, where more would
+    // push the instruction under the floating language switch.
     const short = window.matchMedia('(max-height: 559px)');
+    const rowsFor = (width) => {
+      if (short.matches) return 2;
+      if (width < 560) return window.screen.height >= 800 ? 7 : 6; // the screen, not the window a browser's bars shrink
+      if (width < 1600) return 5;
+      return width < 2200 ? 4 : 3;
+    };
     let stageWidth = 0;
     const build = (width) => {
       stageWidth = width;
@@ -266,7 +276,7 @@
       probe.remove();
       if (!loop) return;
       // Never more rows than the list fills screen widths, or a row would show the same words as its neighbour.
-      const most = short.matches ? 2 : width < 560 ? 4 : 3;
+      const most = rowsFor(width);
       const count = Math.max(1, Math.min(most, Math.floor(loop / width)));
       const copies = Math.ceil(width / loop) + 1;
       tracks = [];
@@ -294,14 +304,37 @@
       place();
     });
 
+    // A finger that lets go of the rows while moving them throws them: they coast on at that speed and slow to a stop,
+    // as a scrolled list does. A mouse moves them only while its button is down.
+    let fling = 0;
+    let samples = []; // the finger's last positions: [time, x]
+    const stopFling = () => {
+      window.cancelAnimationFrame(fling);
+      fling = 0;
+    };
+    const throwRows = (velocity) => {
+      let last = performance.now();
+      const step = (now) => {
+        const dt = Math.min(64, now - last);
+        last = now;
+        dragged += velocity * dt;
+        velocity *= Math.exp(-dt / 325);
+        place();
+        fling = Math.abs(velocity) > 0.02 ? window.requestAnimationFrame(step) : 0;
+      };
+      fling = window.requestAnimationFrame(step);
+    };
+
     // Dragging sideways moves every row with the pointer; up and down still scrolls the page.
     let from = null;
     let travelled = 0;
     stage.addEventListener('pointerdown', (event) => {
       if (event.button) return;
       stopDemo();
+      stopFling();
       from = event.clientX;
       travelled = 0;
+      samples = [[event.timeStamp, event.clientX]];
       stage.setPointerCapture(event.pointerId);
       stage.toggleAttribute('data-dragging', true);
     });
@@ -310,6 +343,8 @@
       dragged += event.clientX - from;
       travelled += Math.abs(event.clientX - from);
       from = event.clientX;
+      samples.push([event.timeStamp, event.clientX]);
+      if (samples.length > 6) samples.shift();
       if (travelled > 12) moved();
       place();
     });
@@ -317,7 +352,18 @@
       from = null;
       stage.toggleAttribute('data-dragging', false);
     };
-    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointerup', (event) => {
+      const holding = from !== null;
+      release();
+      if (!holding || event.pointerType === 'mouse') return;
+      // The speed over the last tenth of a second; a finger that stood still before lifting throws nothing.
+      const recent = samples.filter(([time]) => event.timeStamp - time <= 100);
+      if (recent.length < 2) return;
+      const [[t0, x0], [t1, x1]] = [recent[0], recent[recent.length - 1]];
+      const velocity = t1 > t0 ? (x1 - x0) / (t1 - t0) : 0;
+      if (Math.abs(velocity) > 0.1) throwRows(Math.max(-4, Math.min(4, velocity)));
+    });
+    // The browser took the gesture over to scroll the page: nothing is thrown.
     stage.addEventListener('pointercancel', release);
 
     // A sideways swipe on a trackpad moves the rows too. A mostly vertical one is left to scroll the page.

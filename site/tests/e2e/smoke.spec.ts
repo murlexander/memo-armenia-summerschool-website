@@ -381,13 +381,15 @@ test('home: the instruction grows with a wide screen and stays smaller than the 
 // that they can be dragged.
 
 /**
- * The fixture has five keywords and the real list over thirty. This serves the home page with a list that long, so
+ * The fixture has five keywords and the real list over forty. This serves the home page with a list that long, so
  * that the rails reach their row cap.
  */
 const manyKeywords = [
   'пример', 'находка', 'память', 'деревня', 'голос', 'старая дорога', 'камень у реки', 'вода', 'ржавый гвоздь', 'сад',
   'длинная фраза из нескольких слов подряд', 'письмо', 'забор', 'пыль', 'школьный двор', 'мост', 'тень', 'яблоня',
   'пустой дом', 'эхо', 'колодец', 'соседи', 'горная тропа', 'дождь', 'окно', 'старый автобус', 'поле', 'ночь', 'песня', 'снег',
+  'черепица с крыши', 'ключ от старого шкафа', 'туман над ущельем', 'красная нить', 'уроки английского', 'медная руда',
+  'чай из горных трав', 'первое фортепиано', 'старые обои', 'строительная сетка', 'половинка чашки под кустом', 'облака',
 ];
 async function withManyKeywords(page: Page) {
   await page.route((url) => url.pathname === base, async (route) => {
@@ -580,11 +582,14 @@ test('home keywords: a row that comes round to the start of its words goes on wi
   expect(Math.abs((await charLeft(length)) - before - 5)).toBeLessThan(0.5);
 });
 
-test('home keywords: the rails are few and as large as the lead: three rows, four on a phone, two on a short screen', async ({ page, isMobile }) => {
+test('home keywords: the rails are as large as the lead, with more rows on a narrow screen and two on a short one', async ({ page, isMobile }) => {
   await withManyKeywords(page);
   await page.goto(base);
   const rails = page.locator('.kw-rails .kw-rail');
-  await expect(rails).toHaveCount(isMobile ? 4 : 3);
+  // A laptop of 1440×900 has five rows; a phone seven, or six if its screen is shorter than 800 px (this test's phone
+  // reports the screen of the desktop it runs on).
+  const phoneRows = await page.evaluate(() => (window.screen.height >= 800 ? 7 : 6));
+  await expect(rails).toHaveCount(isMobile ? phoneRows : 5);
   // Each row starts elsewhere in the list, so the rows show different words.
   const starts = (await railPositions(page)).x.map((x) => Math.round(x));
   expect(new Set(starts).size).toBe(starts.length);
@@ -604,6 +609,51 @@ test('home keywords: the rails are few and as large as the lead: three rows, fou
   const instruction = await boxOf(page, '.field-instruction');
   expect(instruction.bottom).toBeLessThanOrEqual((await boxOf(page, '.lang-switch')).top);
   await expectNoHorizontalScroll(page);
+});
+
+test('home keywords: seven rows on a phone, five on a tablet or a laptop, four on a large desktop, three on an ultrawide', async ({ browser, baseURL, isMobile }) => {
+  test.skip(isMobile, 'sets its own screens');
+  const screens = [[390, 844, 7], [360, 740, 6], [768, 1024, 5], [1280, 720, 5], [1440, 900, 5], [1920, 1080, 4], [2560, 1080, 3], [3440, 1440, 3]] as const;
+  for (const [width, height, rows] of screens) {
+    const context = await browser.newContext({ baseURL, viewport: { width, height }, screen: { width, height } });
+    const page = await context.newPage();
+    await withManyKeywords(page);
+    await page.goto(base);
+    await expect(page.locator('.kw-rails .kw-rail'), `${width}×${height}`).toHaveCount(rows);
+    // However many rows, the instruction stays on the first screen, above the floating language switch.
+    expect((await boxOf(page, '.field-instruction')).bottom, `${width}×${height}`).toBeLessThanOrEqual((await boxOf(page, '.lang-switch')).top);
+    await context.close();
+  }
+});
+
+test('home keywords: a finger that swipes the rails throws them, and they coast on and come to a stop', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'needs a touch screen');
+  await page.addInitScript(() => window.localStorage.setItem('kw-rails-hinted', '1'));
+  await withManyKeywords(page);
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  const box = (await stage.boundingBox())!;
+  const [x, y] = [Math.round(box.x + box.width * 0.8), Math.round(box.y + box.height / 2)];
+  const start = await railPositions(page);
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 6; step += 1) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - step * 25, y }] });
+    await page.waitForTimeout(16);
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const lifted = railShift(start, await railPositions(page));
+  // The rows went with the finger, all together, and keep going the same way after it lifts.
+  expect(lifted[0]).toBeGreaterThan(100);
+  await expect.poll(async () => railShift(start, await railPositions(page))[0]).toBeGreaterThan(lifted[0] + 100);
+  // Then they slow to a stop, still together.
+  await page.waitForTimeout(2500);
+  const stopped = await railPositions(page);
+  await page.waitForTimeout(300);
+  expect((await railPositions(page)).x).toEqual(stopped.x);
+  const shifts = railShift(start, stopped);
+  expect(new Set(shifts.map((shift) => Math.round(shift))).size).toBe(1);
 });
 
 /** The drag hint's mark, and whether this browser remembers having shown it. */
