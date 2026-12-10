@@ -29,7 +29,6 @@ docs/
   brand/                 Partner marks used in tooling
 prototype/               Current Vinext + hash-routed GitHub Pages prototype (removed at the Astro cutover)
 site/                    Astro site, its content checks and a fictional fixture in site/src/content/
-scripts/                 Media import (added with the first real content)
 ```
 
 Source materials (Google Drive) and editorial records stay outside this public repository, in the private companion folder `../memo-armenia-summerschool-private/`. See [docs/content-pipeline.md](docs/content-pipeline.md).
