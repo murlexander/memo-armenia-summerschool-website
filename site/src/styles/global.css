@@ -269,7 +269,6 @@ strong, b { font-weight: var(--weight-strong); }
 .title-menu a:hover { text-decoration-line: underline; text-decoration-color: var(--muted); }
 .title-menu a[aria-current] { text-decoration-line: underline; text-decoration-color: var(--clay); }
 .title-amp { color: var(--muted); font-weight: var(--weight-regular); }
-.site-phrase { max-width: 52ch; margin: .6rem 0 0; color: var(--muted); font-size: var(--text-base); line-height: var(--leading-caption); }
 
 /* LOST (home) */
 .home-intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: clamp(1rem, 3vw, 2.5rem) var(--gutter) 0; }

@@ -1,6 +1,5 @@
 # Fictional fixture for the public repository. Real copy lives in the team's working doc.
 title: "Lost & Found Покр Айрум"
-phrase: "Пример подзаголовка: найденные вещи и проекты летней школы"
 menu: { lost: "LOST", found: "FOUND", place: "ПОКР АЙРУМ" }
 home:
   lead: "Пример текста с ключевыми словами:"

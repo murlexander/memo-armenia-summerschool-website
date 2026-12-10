@@ -36,7 +36,7 @@ const path = here === '404/' ? '' : here;
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
-const metaDescription = description ?? site.phrase ?? site.home.lead ?? site.title;
+const metaDescription = description ?? site.home.lead ?? site.title;
 // The share card (Open Graph): what messengers and social networks show for a link to this page.
 const canonical = absoluteUrl(Astro.url.pathname);
 const ogLocale = { ru: 'ru_RU', en: 'en_US', hy: 'hy_AM' }[lang];

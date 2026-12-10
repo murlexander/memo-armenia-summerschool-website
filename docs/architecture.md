@@ -34,7 +34,7 @@ Russian lives at the root; `/en/` and `/hy/` mirror every page (views in `site/s
 Astro content collections, read from the directory in `SITE_CONTENT_DIR` (absolute path) or by default `site/src/content/`, which holds a small fictional fixture. Schemas live in `site/src/lib/schemas.ts` and serve both the build and the content checks.
 
 ```text
-site.yaml                         title, header phrase, menu, home text (a lead and keywords), footer
+site.yaml                         title, menu, home text (a lead and keywords), footer
 projects/<project-id>/ru.md       one project, all in frontmatter; its images sit alongside in media/
 objects/<object-id>/index.yaml    one object: projectId, label (its one text, naming it), alt text, pixel size, alpha bounds
 objects/<object-id>/image.png     the cut-out, transparent background

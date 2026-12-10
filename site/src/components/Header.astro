@@ -1,5 +1,4 @@
 ---
-import Pending from './Pending.astro';
 import { href, type LocalSite } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -27,5 +26,4 @@ const [placeFirst, ...placeRest] = site.menu.place.split(' ');
     {/* One text in one inner box, so the underline runs under both words; the wider space matches the title's gaps. */}
     <a class="title-place" href={href('pokr-ayrum/', lang)} aria-current={current('place')}><span>{placeFirst}{placeRest.length > 0 && <><span class="title-gap"> </span>{placeRest.join(' ')}</>}</span></a>
   </nav>
-  {site.phrase !== undefined && <p class="site-phrase">{site.phrase ?? <Pending text={ui.pendingText} />}</p>}
 </header>

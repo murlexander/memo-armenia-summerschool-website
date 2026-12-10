@@ -120,7 +120,6 @@ export async function getLocalSite(lang: Lang) {
   };
   return {
     title: translation?.title ?? defaults.title,
-    phrase: site.phrase ? translation?.phrase ?? null : undefined,
     menu: {
       lost: translation?.menu?.lost ?? site.menu.lost,
       found: translation?.menu?.found ?? site.menu.found,

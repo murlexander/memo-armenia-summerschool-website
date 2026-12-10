@@ -108,7 +108,6 @@ const objectTranslation = z.object({ label: optionalText, alt: optionalText });
 
 export const siteTranslationSchema = z.object({
   title: optionalText,
-  phrase: optionalText,
   menu: z.object({ lost: optionalText, found: optionalText, place: optionalText }).optional(),
   home: z.object({ lead: optionalText, keywords: z.array(nonEmpty).optional() }).optional(),
   footer: z.object({ text: optionalText, partners: z.array(nonEmpty).optional() }).optional(),
@@ -162,7 +161,6 @@ export const pageSchema = z.object({
 
 export const siteSchema = z.object({
   title: nonEmpty,
-  phrase: z.string().optional(),
   menu: z.object({ lost: nonEmpty, found: nonEmpty, place: nonEmpty }),
   /** The home page's lead, and the keywords that run under it */
   home: z.object({ lead: nonEmpty, keywords: z.array(nonEmpty).optional() }),
