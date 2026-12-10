@@ -192,7 +192,6 @@ export const mapPlaceSchema = z.object({
   id: asciiId('pl'),
   /** Russian, as on the team's map. */
   name: nonEmpty,
-  description: z.string().default(''),
   kind: z.enum(mapPlaceKinds),
   lat: latitude,
   lon: longitude,

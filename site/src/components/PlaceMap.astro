@@ -169,7 +169,6 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                   <>
                     <span class="pm-text">
                       <span class="pm-name"><LangText text={name}><Pending text={strings.placePending} /></LangText></span>
-                      {place.description && <span class="pm-item-note">{russian ? place.description : <Pending text={ui.pendingText} />}</span>}
                       {preview && russian && place.kind === 'project' && place.links.length === 0 && <span class="pm-issue">{strings.noProject}</span>}
                     </span>
                   </>

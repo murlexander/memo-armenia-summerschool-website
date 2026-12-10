@@ -26,7 +26,6 @@ places:
     projectIds: [p903]
   - id: pl905
     name: "Пример заметки"
-    description: "Пример описания заметки."
     kind: note
     lat: 50.0046
     lon: 10.0037

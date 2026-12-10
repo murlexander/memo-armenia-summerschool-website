@@ -1043,7 +1043,6 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .place-map-list > li[data-active] .pm-key.pm-project { background: var(--ink); }
 .pm-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; line-height: var(--leading-snug); overflow-wrap: break-word; }
 .pm-name { font-weight: var(--weight-strong); }
-.pm-item-note { color: var(--muted); font-size: var(--text-sm); }
 .pm-issue { color: var(--clay); font-size: var(--text-xs); font-weight: var(--weight-strong); }
 .pm-issue::before { content: "! "; }
 .pm-links { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 1rem; margin: -.6rem 0 .2rem; padding: 0; list-style: none; font-size: var(--text-sm); }
