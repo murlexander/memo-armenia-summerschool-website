@@ -13,6 +13,7 @@
 // resized window or an opened «Ещё N») and returns with the visitor. The objects are positioned over the margins
 // and take no room in the page, so nothing moves when they appear. Without the script there are none.
 import Cutout from './Cutout.astro';
+import LangText from './LangText.astro';
 import { getLongreadStructure, getSettledObjects, localizeObject, localizeProject, projectHref } from '../lib/content.ts';
 import { outsideStories } from '../lib/longread.ts';
 import { SIZE_CAP } from '../lib/margin-objects.ts';
@@ -30,24 +31,19 @@ const shown = new Set(outsideStories(settled.map(({ project }) => project.data.i
 const items = await Promise.all(settled.filter(({ project }) => shown.has(project.data.id)).map(async ({ project, object }) => {
   const label = localizeObject(object, lang).label;
   const title = (await localizeProject(project, lang)).title;
-  return {
-    object,
-    label,
-    href: projectHref(project.data.slug, lang),
-    // As on LOST: the object, then the project it opens.
-    name: `${label ?? ui.pendingTitle}, ${ui.project} «${title ?? ui.pendingTitle}»`,
-  };
+  return { object, label, title, href: projectHref(project.data.slug, lang) };
 }));
 ---
 {items.length > 0 && (
   <aside class="margin-objects" aria-label={ui.marginObjects} hidden>
     <ul>
-      {items.map(({ object, label, href, name }) => (
+      {items.map(({ object, label, title, href }) => (
         <li hidden data-object={object.data.id}>
           <a class="margin-object" href={href}>
-            <span class="visually-hidden">{name}</span>
+            {/* As on LOST: the object, then the project it opens. */}
+            <span class="visually-hidden"><LangText text={label ?? ui.pendingTitle} />, {ui.project} «<LangText text={title ?? ui.pendingTitle} />»</span>
             <Cutout object={object} size={SIZE_CAP} />
-            {label && <span class="margin-object-label" aria-hidden="true">{label}</span>}
+            {label && <span class="margin-object-label" aria-hidden="true"><LangText text={label} /></span>}
           </a>
         </li>
       ))}

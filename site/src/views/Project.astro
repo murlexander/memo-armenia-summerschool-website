@@ -8,6 +8,7 @@ import Photo from '../components/Photo.astro';
 import { getEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import Lightbox from '../components/Lightbox.astro';
+import LangText from '../components/LangText.astro';
 import Pending from '../components/Pending.astro';
 import PlaceMap from '../components/PlaceMap.astro';
 import ProjectTile from '../components/ProjectTile.astro';
@@ -98,7 +99,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
     <p class="back-row"><a class="back-link" href={href('found/', lang)} data-back={JSON.stringify(backTo)}>{`← ${ui.allProjects}`}</a></p>
 
     <header class="project-head">
-      <h1>{text.title ?? <Pending text={ui.pendingTitle} />}</h1>
+      <h1><LangText text={text.title}><Pending text={ui.pendingTitle} /></LangText></h1>
     </header>
 
     <div class:list={['project-row', 'project-intro', !hasMedia && 'project-intro-no-media']}>
@@ -152,7 +153,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {text.studio !== undefined && (
             <div>
               <dt>{ui.studio}</dt>
-              <dd>{text.studio === null ? <Pending text={ui.pendingName} /> : <a href={studioHref(data.studio!, lang)}>{text.studio}</a>}</dd>
+              <dd>{text.studio === null ? <Pending text={ui.pendingName} /> : <a href={studioHref(data.studio!, lang)}><LangText text={text.studio} /></a>}</dd>
             </div>
           )}
           <div class="project-fact-materials">
@@ -169,7 +170,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
             <li class="project-object">
               <a class="project-object-link" href={`${href('', lang)}#${objectAnchor(object.data.id)}`}>
                 <Photo src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="(min-width: 18rem) and (max-width: 559px) 6rem, 288px" style={`--ratio: ${(object.data.image.height / object.data.image.width).toFixed(4)}`} />
-                <span class="project-object-name">{objectText.label ?? <Pending text={ui.pendingTitle} />}<span class="visually-hidden"> — {ui.findOnField}</span><span aria-hidden="true">{'\u00a0'}↗</span></span>
+                <span class="project-object-name"><LangText text={objectText.label}><Pending text={ui.pendingTitle} /></LangText><span class="visually-hidden"> — {ui.findOnField}</span><span aria-hidden="true">{'\u00a0'}↗</span></span>
               </a>
               {objectText.story !== undefined && !repeatsLabel(objectText.label, objectText.story) && (
                 <p class="object-story-text">{objectText.story ?? <Pending text={ui.pendingText} />}</p>

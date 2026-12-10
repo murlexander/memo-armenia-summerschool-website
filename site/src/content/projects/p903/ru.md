@@ -2,7 +2,7 @@
 id: p903
 slug: primer-proekta-3
 published: true
-title: "Пример проекта 3"
+title: "Пример проекта 3 (օրինակ)"
 studio: "Пример студии"
 medium: ["zine", "installation"]
 team: ["Участница Г.", "Участник Д.", "Участница Е."]

@@ -87,3 +87,17 @@ test('the language switch stays visible without JavaScript', async ({ browser, b
     await context.close();
   }
 });
+
+test('an Armenian part of a title is marked as Armenian on a Russian page, and nothing else is', async ({ page }) => {
+  await page.goto(`${base}found/primer-proekta-3/`);
+  const title = page.locator('.project-head h1');
+  await expect(title).toHaveText('Пример проекта 3 (օրինակ)');
+  await expect(title.locator('span[lang="hy"]')).toHaveText(' (օրինակ)');
+  await expect(title.locator('[lang]')).toHaveCount(1);
+  // The longread's story rows name the same project.
+  await page.goto(`${base}pokr-ayrum/`);
+  const parts = page.locator('.story-title [lang]');
+  await expect(parts.first()).toHaveAttribute('lang', 'hy');
+  await expect(parts.first()).toHaveText(' (օրինակ)');
+  await expect(parts).toHaveCount(await page.locator('.story-title', { hasText: 'օրինակ' }).count());
+});

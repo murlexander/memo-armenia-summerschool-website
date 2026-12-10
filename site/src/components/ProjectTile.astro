@@ -3,6 +3,7 @@
 // team. Films show their video's poster, and a red circle until they have one (a film is not its object). Without any
 // photo, other tiles fall back to the project's object: the cut-out when settled, otherwise the grey or red circle.
 import Photo from './Photo.astro';
+import LangText from './LangText.astro';
 import Pending from './Pending.astro';
 import { localizeProject, projectHref, type MuseumObject, type Project } from '../lib/content.ts';
 import type { ObjectStatus } from '../lib/issues.ts';
@@ -46,7 +47,7 @@ const filmWithoutPoster = studio === 'Кино' && !photo;
       <span class="visually-hidden">{status === 'unknown' ? ui.noObject : ui.objectUncertain}</span>
     </span>
   )}
-  <span class="catalogue-title">{text.title ?? <Pending text={ui.pendingTitle} />}</span>
+  <span class="catalogue-title"><LangText text={text.title}><Pending text={ui.pendingTitle} /></LangText></span>
   {text.team.length > 0 && (
     <span class="catalogue-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
   )}

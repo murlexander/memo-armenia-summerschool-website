@@ -129,7 +129,7 @@ test('a story’s projects are rows that open their pages, and the page links ba
   // Each strip's name adds the story it stands under, and in a story with several strips the strip's first project,
   // so the landmarks tell them apart.
   await expect(first).toHaveAccessibleName('Из этой истории выросли Пример первой истории');
-  await expect(strips.nth(1)).toHaveAccessibleName('Из этой истории выросли Пример второй истории Пример проекта 3');
+  await expect(strips.nth(1)).toHaveAccessibleName('Из этой истории выросли Пример второй истории Пример проекта 3 (օրինակ)');
   await expect(strips.nth(2)).toHaveAccessibleName('Из этой истории выросли Пример второй истории Пример проекта 1');
   // As the accessibility tree has them: one landmark per strip, no two named alike.
   const snapshot = await page.locator('main').ariaSnapshot();

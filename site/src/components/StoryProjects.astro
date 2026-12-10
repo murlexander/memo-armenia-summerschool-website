@@ -7,6 +7,7 @@
 // fails the preview.
 // The same blocks tell a project page which story to link back to (longread.ts).
 import Cutout from './Cutout.astro';
+import LangText from './LangText.astro';
 import Pending from './Pending.astro';
 import Photo from './Photo.astro';
 import { getLongreadStructure, getObjects, getProjects, localizeProject, objectsOfProject, pageLocation, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
@@ -71,7 +72,7 @@ const labelledBy = [labelId, heading?.slug, shared ? firstTitleId : undefined].f
               )}
             </span>
             <span class="story-text">
-              <span class="story-title" id={index === 0 ? firstTitleId : undefined}>{text.title ?? <Pending text={ui.pendingTitle} />}</span>
+              <span class="story-title" id={index === 0 ? firstTitleId : undefined}><LangText text={text.title}><Pending text={ui.pendingTitle} /></LangText></span>
               {text.team.length > 0 && (
                 <span class="story-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
               )}

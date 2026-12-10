@@ -7,6 +7,7 @@
 // mode="project": a small «where is it» map around one project's places, leading to the full map; renders nothing
 // if it has none.
 import { getEntry } from 'astro:content';
+import LangText from './LangText.astro';
 import Pending from './Pending.astro';
 import { getLocalSite, getProjects, href, localizeProject, preview, projectHref } from '../lib/content.ts';
 import { frameAround, inside, layoutPlaces, linePath, mapStrings, projection, reaches, shownPlaces, tallerFrame, type Box } from '../lib/map.ts';
@@ -167,7 +168,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                 const label = (
                   <>
                     <span class="pm-text">
-                      <span class="pm-name">{name ?? <Pending text={strings.placePending} />}</span>
+                      <span class="pm-name"><LangText text={name}><Pending text={strings.placePending} /></LangText></span>
                       {place.description && <span class="pm-item-note">{russian ? place.description : <Pending text={ui.pendingText} />}</span>}
                       {preview && russian && place.kind === 'project' && place.links.length === 0 && <span class="pm-issue">{strings.noProject}</span>}
                     </span>
@@ -182,7 +183,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
                     <div class="pm-item">{label}</div>
                     {place.links.length > 1 && (
                       <ul class="pm-links">
-                        {place.links.map((link) => <li><a href={link.href}>{link.title ?? <Pending text={ui.pendingTitle} />}</a></li>)}
+                        {place.links.map((link) => <li><a href={link.href}><LangText text={link.title}><Pending text={ui.pendingTitle} /></LangText></a></li>)}
                       </ul>
                     )}
                   </li>
@@ -282,14 +283,22 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     // The name sits by its marker, and goes with it while the drawing moves inside its frame; out of the frame it hides.
     const placeTip = () => {
       const id = hovered ?? selected;
-      const name = id ? rowOf(id)?.querySelector('.pm-name')?.textContent?.trim() : undefined;
+      const nameElement = id ? rowOf(id)?.querySelector('.pm-name') : undefined;
+      const name = nameElement?.textContent?.trim();
       const dot = id ? dotOf(id) : undefined;
       const box = figure.getBoundingClientRect();
       const x = dot ? dot.left + dot.width / 2 - box.left : -1;
       const y = dot ? dot.top + dot.height / 2 - box.top : -1;
       tip.hidden = !name || !dot || x < 0 || x > box.width || y < 0 || y > box.height;
       if (tip.hidden) return;
-      tip.textContent = name!;
+      // The name as plain text, keeping only the language of a part written in another one (<span lang="hy">).
+      tip.replaceChildren(...[...nameElement!.childNodes].map((node) => {
+        if (!(node instanceof HTMLElement) || !node.lang) return node.textContent ?? '';
+        const part = document.createElement('span');
+        part.lang = node.lang;
+        part.textContent = node.textContent;
+        return part;
+      }));
       tip.style.left = `${x}px`;
       tip.style.top = `${dot!.top - box.top}px`;
       tip.dataset.side = x > box.width / 2 ? 'left' : 'right';

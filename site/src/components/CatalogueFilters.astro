@@ -4,6 +4,7 @@
 // hide the non-matching `ul.catalogue > li`, which carry data-studio (the Russian studio name), data-medium
 // (space-separated keys) and data-shift. The choice lives in the URL query, so a filtered view can be shared and
 // Back returns to it. Without JavaScript the bar stays hidden and every project shows.
+import LangText from './LangText.astro';
 import { catalogueFilterGroups, type Project } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -26,7 +27,7 @@ const groups = await catalogueFilterGroups(projects, lang);
           <button type="button" class="filter-chip" data-filter-all aria-pressed="true">{ui.filterAll}</button>
           {group.options.map((option) => (
             <button type="button" class="filter-chip" data-value={option.value} aria-pressed="false">
-              {option.label}
+              <LangText text={option.label} />
             </button>
           ))}
         </div>
