@@ -167,19 +167,24 @@ test('without JavaScript a phone reaches every object of the server layout', asy
   }
 });
 
-test('the field loads no cut-out of the server layout before placing it, and shows that layout if its script fails', async ({ page }) => {
+test('the field requests no cut-out of the server layout before placing it, and shows that layout if its script fails', async ({ page }) => {
   const loaded = () => page.locator('.object-field img').evaluateAll((images) => images.filter((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0).length);
-  // Stylesheet cached and the field script late: the page lays out before the field is placed.
-  await page.goto(`${base}found/`);
+  // The field script held back (routing also bypasses the cache): the page lays out before the field is placed.
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route(/ObjectField.*\.js$/, async (route) => { await held; await route.continue(); });
+  const early: string[] = [];
+  page.on('request', (request) => { if (request.resourceType() === 'image') early.push(request.url()); });
   await page.goto(base, { waitUntil: 'commit' });
   await expect(page.locator('.object-field img').first()).toBeAttached();
   await page.waitForTimeout(1000);
-  expect(await loaded()).toBe(0);
+  const before = [...early];
   release();
   await expect(page.locator('.object-field[data-ready="true"]')).toBeVisible();
+  const cutouts = await page.locator('.object-field :is(img, source)').evaluateAll((elements) => elements.flatMap((element) => [
+    element.getAttribute('src') ?? '', ...(element.getAttribute('srcset') ?? '').split(',').map((part) => part.trim().split(/\s+/)[0]),
+  ].filter(Boolean).map((url) => new URL(url, location.href).href)));
+  expect(before.filter((url) => cutouts.includes(url))).toEqual([]);
 
   await page.unroute(/ObjectField.*\.js$/);
   await page.route(/ObjectField.*\.js$/, (route) => route.abort());
@@ -199,14 +204,6 @@ test('a project links its cut-outs back to the field', async ({ page }) => {
   await link.click();
   const id = target.split('#')[1];
   await expect(page.locator(`[id="${id}"]`)).toBeFocused();
-});
-
-test('an object linked from its project lands whole on the screen', async ({ page }) => {
-  const [path] = await projectPaths(page);
-  await page.goto(path);
-  const link = page.locator('.project-objects a').first();
-  const id = ((await link.getAttribute('href')) ?? '').split('#')[1];
-  await link.click();
   // Top to bottom: sideways, a cut-out's transparent padding may run past the screen's edge.
   await expect.poll(() => page.locator(`[id="${id}"] img`).evaluate((image) => {
     const box = image.getBoundingClientRect();
