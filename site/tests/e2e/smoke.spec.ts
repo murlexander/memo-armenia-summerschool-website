@@ -12,6 +12,13 @@ async function projectPaths(page: Page): Promise<string[]> {
   return page.locator('.catalogue a').evaluateAll((links) => links.map((link) => new URL((link as HTMLAnchorElement).href).pathname));
 }
 
+test('every page stays off search engines, in a public build too', async ({ page }) => {
+  for (const path of [base, `${base}found/`, `${base}pokr-ayrum/`, `${base}en/`, `${base}hy/found/`]) {
+    await page.goto(path);
+    await expect(page.locator('meta[name="robots"]'), path).toHaveAttribute('content', 'noindex,nofollow,noarchive,noimageindex');
+  }
+});
+
 test('every route renders under the base path without horizontal scroll', async ({ page }) => {
   const routes: Array<[string, string | null]> = [
     [base, 'LOST'],
@@ -649,9 +656,10 @@ test('home keywords: a finger that swipes the rails throws them, and they coast 
   const start = await railPositions(page);
   const touch = await page.context().newCDPSession(page);
   await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  // The finger lifts right after its last move: one that rests first (over a tenth of a second) throws nothing.
   for (let step = 1; step <= 6; step += 1) {
+    if (step > 1) await page.waitForTimeout(16);
     await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - step * 25, y }] });
-    await page.waitForTimeout(16);
   }
   await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   const lifted = railShift(start, await railPositions(page));
