@@ -464,6 +464,37 @@ test('home keywords: every rail goes the same way as the page scrolls, and a dra
   for (const shift of railShift(scrolled, await railPositions(page))) expect(Math.abs(shift - 90)).toBeLessThan(1);
 });
 
+test('home keywords: a row that comes round to the start of its words goes on without a jump', async ({ page }) => {
+  await page.addInitScript(() => window.localStorage.setItem('kw-rails-hinted', '1'));
+  await page.goto(base);
+  const stage = page.locator('.kw-stage.kw-rails');
+  await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
+  /** Where the first row's character at this place in its text stands on the screen. */
+  const charLeft = (index: number) => page.evaluate((index) => {
+    const walker = document.createTreeWalker(document.querySelector('.kw-rails .kw-rail-track')!, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode() as Text | null; node; node = walker.nextNode() as Text | null) {
+      if (index < node.length) {
+        const range = document.createRange();
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        return range.getBoundingClientRect().left;
+      }
+      index -= node.length;
+    }
+    throw new Error('past the end');
+  }, index);
+  const length = await page.evaluate(() => [...document.querySelectorAll('.home-keywords li')].reduce((sum, item) => sum + `${item.textContent!.trim()} · `.length, 0));
+  // The first row starts at the start of its words, so a drag of 5px to the right brings it round to them: the words'
+  // second time through now stands 5px right of where the first stood.
+  const before = await charLeft(0);
+  const box = (await stage.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 5, box.y + 10, { steps: 2 });
+  await page.mouse.up();
+  expect(Math.abs((await charLeft(length)) - before - 5)).toBeLessThan(0.5);
+});
+
 test('home keywords: the rails are few and as large as the lead: three rows, four on a phone, two on a short screen', async ({ page, isMobile }) => {
   await withManyKeywords(page);
   await page.goto(base);

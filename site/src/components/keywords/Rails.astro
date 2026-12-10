@@ -97,12 +97,16 @@
 
     const sequence = items.map((item) => `${item.textContent.trim()} · `).join('');
     let tracks = [];
-    let loop = 0;
     let dragged = 0;
     let shown = 0; // how far the demonstration has moved the rows
     let scrolled = window.scrollY;
 
     const place = () => {
+      if (!tracks.length) return;
+      // One time through the words, as the rows are set now: so a row comes round without a jump, also when the font
+      // arrives after they were built (Safari tells nothing of that).
+      const [first, second] = tracks[0].children;
+      const loop = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
       tracks.forEach((track, row) => {
         // One direction for every row. The small difference in speed keeps the rows from moving as one slab.
         const speed = 0.26 + 0.04 * (row % 3);
@@ -258,7 +262,7 @@
       const probe = element('span', 'kw-rail', sequence);
       probe.style.cssText = 'position:absolute;visibility:hidden';
       stage.append(probe);
-      loop = probe.getBoundingClientRect().width;
+      const loop = probe.getBoundingClientRect().width;
       probe.remove();
       if (!loop) return;
       // Never more rows than the list fills screen widths, or a row would show the same words as its neighbour.
@@ -269,7 +273,8 @@
       const rows = [];
       for (let row = 0; row < count; row += 1) {
         const line = element('div', 'kw-rail');
-        const track = element('span', 'kw-rail-track', sequence.repeat(copies));
+        const track = element('span', 'kw-rail-track');
+        for (let copy = 0; copy < copies; copy += 1) track.append(element('span', '', sequence));
         line.append(track);
         tracks.push(track);
         rows.push(line);
