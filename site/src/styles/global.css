@@ -206,10 +206,13 @@ strong, b { font-weight: var(--weight-strong); }
    Safari on iOS paint a solid band behind its address bar instead of showing the page through the glass. */
 /* Never the element a browser holds the scroll position by: with it as the anchor, Safari scrolls the page on its own when anything changes after a scroll. */
 .background-grain { position: absolute; z-index: 9999; inset: 0; overflow: hidden; overflow-anchor: none; pointer-events: none; }
+/* Its top edge stays put when the page grows or shrinks (the home field laid out, a margin object placed): an edge at
+   a share of the page's height moved with it, and Chrome counted each move as a shift of the whole screen. So the
+   steps move it by rem down the page, never more than its 3rem above the top. */
 .background-grain::before {
   content: "";
   position: absolute;
-  inset: -20%;
+  inset: -3rem -20% -20%;
   background-image: var(--grain-url);
   background-size: 1024px 1024px;
   filter: contrast(2.55) brightness(0.7);
@@ -223,10 +226,10 @@ strong, b { font-weight: var(--weight-strong); }
 @media (min-resolution: 1.5dppx) { .background-grain::before { background-size: 512px 512px; opacity: calc(var(--grain-strength) * 1.35); } }
 @keyframes background-grain-shift {
   0% { transform: translate3d(0, 0, 0); }
-  25% { transform: translate3d(-3%, 2%, 0); }
-  50% { transform: translate3d(2%, -3%, 0); }
-  75% { transform: translate3d(-2%, -2%, 0); }
-  100% { transform: translate3d(3%, 1%, 0); }
+  25% { transform: translate3d(-3%, 2rem, 0); }
+  50% { transform: translate3d(2%, -3rem, 0); }
+  75% { transform: translate3d(-2%, -2rem, 0); }
+  100% { transform: translate3d(3%, 1rem, 0); }
 }
 
 /* Header: the three menu words compose the title. */

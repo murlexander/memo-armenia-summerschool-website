@@ -31,6 +31,23 @@ test('every route renders under the base path without horizontal scroll', async 
   }
 });
 
+test('the grain stays put when the page grows, so Chrome counts no layout shift for it', async ({ page }) => {
+  // The longread runs past the screen everywhere, so the footer, which the added height would move, is off it.
+  await page.goto(`${base}pokr-ayrum/`);
+  const shift = await page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await frame();
+    let total = 0;
+    new PerformanceObserver((list) => { for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[]) total += entry.value; }).observe({ type: 'layout-shift' });
+    // Content added below the fold moves nothing on screen; an edge of the grain at a share of the page's height did.
+    document.body.append(Object.assign(document.createElement('div'), { style: 'height: 3000px' }));
+    await frame();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return total;
+  });
+  expect(shift).toBe(0);
+});
+
 test('unknown routes get the 404 page', async ({ page }) => {
   const response = await page.goto(`${base}no-such-page/`);
   expect(response?.status()).toBe(404);
