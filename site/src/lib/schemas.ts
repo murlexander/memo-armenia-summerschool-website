@@ -130,7 +130,7 @@ export function objectSchema<I extends z.ZodType>(image: () => I) {
         /** Label and alt text in English and Armenian. */
         translations: z.object({ en: objectTranslation.optional(), hy: objectTranslation.optional() }).default({}),
         published: z.boolean().default(false),
-        /** The object's one text, naming it (index sheet, tab «сайт», «предмет: текст»): one object, one text (Alex,
+        /** The object's one text, naming it (index sheet, tab «сайт», «текст предмета»): one object, one text (Alex,
             2026-12-10). */
         label: nonEmpty,
         alt: nonEmpty,
