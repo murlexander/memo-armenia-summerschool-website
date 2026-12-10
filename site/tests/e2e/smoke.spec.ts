@@ -787,10 +787,11 @@ test('every project cover on FOUND fills its square', async ({ page }) => {
   const misfits = await page.locator('.catalogue-photo').evaluateAll((tiles) => tiles.flatMap((tile) => {
     const img = tile.querySelector('img');
     if (!img) return [];
+    // The photo runs a little past the square on every side, so the square cuts off a frame at its edge.
     const a = tile.getBoundingClientRect();
     const b = img.getBoundingClientRect();
-    const off = Math.max(Math.abs(a.left - b.left), Math.abs(a.top - b.top), Math.abs(a.width - b.width), Math.abs(a.height - b.height));
-    return off > 1 || Math.abs(a.width - a.height) > 1 ? [`${img.getAttribute('src')}: ${off}`] : [];
+    const gap = Math.max(b.left - a.left, b.top - a.top, a.right - b.right, a.bottom - b.bottom);
+    return gap > 1 || Math.abs(a.width - a.height) > 1 ? [`${img.getAttribute('src')}: ${gap}`] : [];
   }));
   expect(misfits).toEqual([]);
 });
