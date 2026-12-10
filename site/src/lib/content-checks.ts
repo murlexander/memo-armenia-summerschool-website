@@ -2,7 +2,7 @@
 // enforce structure; publication approval is recorded privately (docs/content-pipeline.md).
 import fs from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import { parse as parseYaml } from 'yaml';
 import { z } from 'astro/zod';
 import { mapPlaceSchema, missingProjectFields, objectSchema, pageSchema, projectSchema, siteSchema } from './schemas.ts';
@@ -28,6 +28,59 @@ export function splitFrontmatter(source: string): { data: unknown; body: string 
 
 function formatIssues(error: z.ZodError): string {
   return error.issues.map((issue) => `${issue.path.join('.') || '(root)'}: ${issue.message}`).join('; ');
+}
+
+/** Longest edge of a web master, in pixels (docs/architecture.md «Media»). */
+const maxMasterEdge = 2400;
+const imageFile = /\.(avif|gif|heic|heif|jpe?g|png|tiff?|webp)$/i;
+
+/** Every image file under a directory, skipping hidden files and folders. */
+function imageFiles(root: string): string[] {
+  return (fs.readdirSync(root, { recursive: true }) as string[])
+    .filter((relative) => imageFile.test(relative) && !relative.split(path.sep).some((part) => part.startsWith('.')))
+    .sort()
+    .map((relative) => path.join(root, relative));
+}
+
+/** The name an ICC profile gives itself: its description tag, ICC v2 `desc` (ASCII) or v4 `mluc` (UTF-16BE). */
+function iccDescription(icc: Buffer): string | undefined {
+  try {
+    const count = icc.readUInt32BE(128);
+    for (let index = 0; index < count; index++) {
+      const entry = 132 + index * 12;
+      if (icc.toString('latin1', entry, entry + 4) !== 'desc') continue;
+      const tag = icc.readUInt32BE(entry + 4);
+      const type = icc.toString('latin1', tag, tag + 4);
+      if (type === 'desc') return icc.toString('latin1', tag + 12, tag + 12 + icc.readUInt32BE(tag + 8)).replace(/\0+$/, '');
+      if (type === 'mluc') {
+        const length = icc.readUInt32BE(tag + 20);
+        const start = tag + icc.readUInt32BE(tag + 24);
+        return Buffer.from(icc.subarray(start, start + length)).swap16().toString('utf16le');
+      }
+    }
+  } catch {
+    // A profile too short for its own tag table has no name to read.
+  }
+  return undefined;
+}
+
+/**
+ * Why an image under the content directory can't be a web master: metadata it carries (EXIF, XMP, IPTC or PNG
+ * text, which can hold the camera, the time and the place), a colour profile other than sRGB, or a long edge over
+ * 2400 px. An sRGB profile describes only the colours, so it may stay.
+ */
+function masterProblems(metadata: Metadata): string[] {
+  const problems: string[] = [];
+  const carried = [metadata.exif && 'EXIF', metadata.xmp && 'XMP', metadata.iptc && 'IPTC', metadata.comments?.length && 'PNG text'].filter(Boolean);
+  if (carried.length > 0) problems.push(`carries ${carried.join(', ')} metadata`);
+  if (metadata.icc) {
+    const profile = iccDescription(metadata.icc);
+    if (!profile || !/\bsRGB\b/i.test(profile)) problems.push(`has a colour profile other than sRGB (${profile ?? 'unnamed'})`);
+  }
+  if (Math.max(metadata.width, metadata.height) > maxMasterEdge) {
+    problems.push(`is ${metadata.width}×${metadata.height}, over ${maxMasterEdge} px on the long edge`);
+  }
+  return problems;
 }
 
 function subdirectories(dir: string): string[] {
@@ -210,6 +263,16 @@ export async function checkContentDir(root: string, options: { preview: boolean 
     }
     for (const relative of body.match(/(?<=from\s+['"])\.{1,2}\/[^'"]+(?=['"])/g) ?? []) {
       requireFile(longreadFile, relative, 'import');
+    }
+  }
+
+  // Media: every image, published or not, since a master is made once, before it is published.
+  for (const file of imageFiles(root)) {
+    try {
+      const problems = masterProblems(await sharp(file).metadata());
+      if (problems.length > 0) errors.push(`${rel(file)}: ${problems.join('; ')}`);
+    } catch (error) {
+      errors.push(`${rel(file)}: unreadable image (${(error as Error).message})`);
     }
   }
 

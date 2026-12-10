@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import zlib from 'node:zlib';
+import sharp, { type Sharp } from 'sharp';
 import { checkContentDir } from './content-checks.ts';
 import { siteDir } from './build-env.ts';
 
@@ -131,4 +133,67 @@ test('a map place naming an unknown project warns without failing', async () => 
     assert.deepEqual(result.errors, []);
     assert.ok(result.warnings.includes('map.yaml: place pl902 names unknown project p999'), result.warnings.join('\n'));
   }
+});
+
+// A small generated photo in place of a fixture image; `write` adds what is being tested.
+async function replaceImage(dir: string, relative: string, write: (image: Sharp) => Sharp, size = { width: 40, height: 30 }) {
+  const image = sharp({ create: { ...size, channels: 3, background: '#a0522d' } });
+  fs.writeFileSync(path.join(dir, relative), await write(image).jpeg().toBuffer());
+}
+
+async function checkImage(write: (image: Sharp) => Sharp, size?: { width: number; height: number }, preview = false) {
+  const dir = copyFixture();
+  try {
+    await replaceImage(dir, 'projects/p902/media/yt-poster.jpg', write, size);
+    return await checkContentDir(dir, { preview });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test('an image carrying EXIF, XMP or IPTC fails, published or not', async () => {
+  const exif = (image: Sharp) => image.withExif({ IFD0: { Artist: 'Example' } });
+  hasError((await checkImage(exif)).errors, /p902\/media\/yt-poster\.jpg: carries EXIF metadata/);
+  hasError((await checkImage(exif, undefined, true)).errors, /yt-poster\.jpg: carries EXIF metadata/);
+  hasError((await checkImage((image) => image.withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"></x:xmpmeta>'))).errors, /yt-poster\.jpg: carries XMP metadata/);
+  // An unpublished project's image too: its master is the same file once it is published.
+  const dir = copyFixture();
+  try {
+    edit(dir, 'projects/p903/ru.md', (text) => text.replace('published: true', 'published: false'));
+    for (const id of ['o9004', 'o9005']) edit(dir, `objects/${id}/index.yaml`, (text) => text.replace('published: true', 'published: false'));
+    await replaceImage(dir, 'projects/p903/media/01.jpg', (image) => image.withMetadata());
+    hasError((await checkContentDir(dir, { preview: false })).errors, /p903\/media\/01\.jpg: carries EXIF metadata/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('PNG text blocks count as metadata', async () => {
+  // A tEXt chunk spliced in after IHDR, as image editors write them.
+  const dir = copyFixture();
+  try {
+    const file = path.join(dir, 'objects/o9001/image.png');
+    const png = fs.readFileSync(file);
+    const data = Buffer.from('Comment\0Taken at home', 'latin1');
+    const chunk = Buffer.alloc(12 + data.length);
+    chunk.writeUInt32BE(data.length, 0);
+    chunk.write('tEXt', 4, 'latin1');
+    data.copy(chunk, 8);
+    chunk.writeUInt32BE(zlib.crc32(chunk.subarray(4, 8 + data.length)), 8 + data.length);
+    const afterHeader = 8 + 12 + png.readUInt32BE(8);
+    fs.writeFileSync(file, Buffer.concat([png.subarray(0, afterHeader), chunk, png.subarray(afterHeader)]));
+    hasError((await checkContentDir(dir, { preview: false })).errors, /o9001\/image\.png: carries PNG text metadata/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an sRGB colour profile may stay; another profile fails', async () => {
+  assert.deepEqual((await checkImage((image) => image.withIccProfile('srgb'))).errors, []);
+  hasError((await checkImage((image) => image.withIccProfile('p3'))).errors, /yt-poster\.jpg: has a colour profile other than sRGB \(sP3C\)/);
+});
+
+test('an image over 2400 px on its long edge fails', async () => {
+  assert.deepEqual((await checkImage((image) => image, { width: 2400, height: 1600 })).errors, []);
+  hasError((await checkImage((image) => image, { width: 1600, height: 2401 })).errors, /yt-poster\.jpg: is 1600×2401, over 2400 px on the long edge/);
 });
