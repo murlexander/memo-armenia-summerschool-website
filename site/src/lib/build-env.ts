@@ -22,7 +22,7 @@ export function contentDir(env: Env = process.env): string {
   return path.resolve(value);
 }
 
-/** Resolve symlinks for the longest existing prefix, so /tmp and /private/tmp compare equal. */
+/** Resolve symlinks and letter case for the longest existing prefix, so /tmp and /private/tmp (or .T3 and .t3) compare equal. */
 function realPathLoose(target: string): string {
   let existing = path.resolve(target);
   const rest: string[] = [];
@@ -32,7 +32,7 @@ function realPathLoose(target: string): string {
     if (parent === existing) break;
     existing = parent;
   }
-  return path.join(fs.realpathSync(existing), ...rest);
+  return path.join(fs.realpathSync.native(existing), ...rest);
 }
 
 export function isInside(child: string, parent: string): boolean {
