@@ -89,6 +89,19 @@ export function spreadMarkers(anchors: Point[], radius: number, bounds: { width:
   return points;
 }
 
+/**
+ * The places a public build may show, given which projects it shows. Whether a project's place can be shown is
+ * part of its approval, so a project place keeps only its visible projects and is left out (marker, row and
+ * name) when none is left. Notes and the camp always show. The preview shows every place as it is.
+ */
+export function shownPlaces<P extends Pick<MapPlace, 'kind' | 'projectIds'>>(places: P[], isVisible: (projectId: string) => boolean): P[] {
+  return places.flatMap((place) => {
+    if (place.kind !== 'project') return [place];
+    const projectIds = place.projectIds.filter(isVisible);
+    return projectIds.length > 0 ? [{ ...place, projectIds }] : [];
+  });
+}
+
 export const inside = (box: Box, lon: number, lat: number) => lon >= box.west && lon <= box.east && lat >= box.south && lat <= box.north;
 
 /** Where a place outside the frame lies: the main compass direction from the frame's centre and the distance to the frame edge. */
