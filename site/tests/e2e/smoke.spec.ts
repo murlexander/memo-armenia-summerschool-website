@@ -513,7 +513,11 @@ async function railPositions(page: Page): Promise<{ x: number[]; loop: number }>
     const sequence = [...document.querySelectorAll('.home-keywords li')].reduce((length, item) => length + `${item.textContent!.trim()} · `.length, 0);
     const tracks = [...document.querySelectorAll<HTMLElement>('.kw-rails .kw-rail-track')];
     return {
-      x: tracks.map((track) => new DOMMatrix(getComputedStyle(track).transform).m41),
+      // The script's transform (start, drag, throw) plus the scroll timeline's translate, where the browser has one.
+      x: tracks.map((track) => {
+        const style = getComputedStyle(track);
+        return new DOMMatrix(style.transform).m41 + (parseFloat(style.translate) || 0);
+      }),
       loop: tracks[0].getBoundingClientRect().width / (tracks[0].textContent!.length / sequence),
     };
   });
@@ -522,10 +526,17 @@ async function railPositions(page: Page): Promise<{ x: number[]; loop: number }>
 const railShift = (before: { x: number[]; loop: number }, after: { x: number[] }) =>
   before.x.map((x, row) => (((x - after.x[row]) % before.loop) + before.loop) % before.loop);
 
-test('home keywords: every rail goes the same way as the page scrolls, and a drag moves them together', async ({ page }) => {
+for (const timeline of [true, false]) test(`home keywords: every rail goes the same way as the page scrolls, and a drag moves them together (${timeline ? 'scroll timeline' : 'scripted, without a scroll timeline'})`, async ({ page }) => {
   // A visitor who has moved the rails before gets no demonstration, so here only the test moves them.
   await page.addInitScript(() => window.localStorage.setItem('kw-rails-hinted', '1'));
+  if (!timeline) {
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS);
+      CSS.supports = ((...args: [string]) => (/animation-timeline/.test(args.join(' ')) ? false : supports(...args))) as typeof CSS.supports;
+    });
+  }
   await page.goto(base);
+  await expect(page.locator('.kw-stage.kw-rails[data-scroll-timeline]')).toHaveCount(timeline ? 1 : 0);
   const stage = page.locator('.kw-stage.kw-rails');
   await expect(stage.locator('.kw-rail-track').first()).toBeVisible();
   const start = await railPositions(page);

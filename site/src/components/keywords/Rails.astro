@@ -28,6 +28,15 @@
   .kw-rails[data-dragging] { cursor: grabbing; }
   .kw-rail { white-space: nowrap; }
   .kw-rail-track { display: inline-block; will-change: transform; }
+  /* Where the browser can tie an animation to the page's scroll, it moves the rows with the scroll itself, in the same
+     frame, without the script: the script's scroll events come unevenly while Safari on an iPhone scrolls, and the
+     rows stood still and jumped. The script sets each row's run, its speed times the page's scroll length, and moves
+     the rows only for a drag, a throw or the demonstration (their transform, which adds to this translate). */
+  @keyframes kw-rail-run { to { translate: calc(-1 * var(--kw-run, 0px)) 0; } }
+  /* Longhands only: a minifier folds them into the shorthand otherwise, which may not carry a timeline. */
+  .kw-rails[data-scroll-timeline] .kw-rail-track {
+    animation-name: kw-rail-run; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block);
+  }
   /* The mark of the demonstration: a dot on a line with an arrowhead at each end, in ink. It is long and no taller
      than the white between two rows (under the tails of р and у, over the heads of б and й), so it hides no letter.
      Nobody presses it. The script places, moves and fades it. */
@@ -82,7 +91,7 @@
       if (window.ResizeObserver) new ResizeObserver(() => check()).observe(stage.parentElement);
       document.fonts?.addEventListener('loadingdone', () => check(true));
     };
-    /** Runs now and once a frame while the page scrolls. */
+    /** Runs now and once a frame while the page scrolls (only where the browser has no scroll timeline). */
     const onScroll = (update) => {
       let queued = false;
       const tick = () => {
@@ -98,6 +107,13 @@
     };
 
     const sequence = items.map((item) => `${item.textContent.trim()} · `).join('');
+    // The browser moves the rows with the scroll (the scroll-driven animation above), or else the script does.
+    const timeline = window.CSS?.supports?.('animation-timeline: scroll()') === true;
+    if (timeline) stage.setAttribute('data-scroll-timeline', '');
+    /** One direction for every row. The small difference in speed keeps the rows from moving as one slab. */
+    const speedOf = (row) => 0.26 + 0.04 * (row % 3);
+    /** How far the page scrolls from top to bottom, which is the scroll timeline's length. */
+    const scrollLength = () => Math.max(0, document.documentElement.scrollHeight - document.documentElement.clientHeight);
     let tracks = [];
     let dragged = 0;
     let shown = 0; // how far the demonstration has moved the rows
@@ -110,10 +126,8 @@
       const [first, second] = tracks[0].children;
       const loop = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
       tracks.forEach((track, row) => {
-        // One direction for every row. The small difference in speed keeps the rows from moving as one slab.
-        const speed = 0.26 + 0.04 * (row % 3);
         const start = (loop * row) / tracks.length;
-        const offset = start + scrolled * speed - dragged - shown;
+        const offset = start + (timeline ? 0 : scrolled * speedOf(row)) - dragged - shown;
         track.style.transform = `translate3d(${-(((offset % loop) + loop) % loop)}px,0,0)`;
       });
     };
@@ -278,7 +292,9 @@
       // Never more rows than the list fills screen widths, or a row would show the same words as its neighbour.
       const most = rowsFor(width);
       const count = Math.max(1, Math.min(most, Math.floor(loop / width)));
-      const copies = Math.ceil(width / loop) + 1;
+      // Enough copies of the words to fill the row wherever the drag and the scroll have taken it.
+      const run = timeline ? speedOf(2) * scrollLength() : 0;
+      const copies = Math.ceil((width + run) / loop) + 1;
       tracks = [];
       const rows = [];
       for (let row = 0; row < count; row += 1) {
@@ -290,19 +306,34 @@
         rows.push(line);
       }
       stage.replaceChildren(...rows, hint);
+      setRuns();
       place();
     };
+    /** Each row's run along the scroll timeline; more copies of the words when the page has grown past them. */
+    const setRuns = () => {
+      if (!timeline || !tracks.length) return;
+      const length = scrollLength();
+      tracks.forEach((track, row) => track.style.setProperty('--kw-run', `${(speedOf(row) * length).toFixed(1)}px`));
+      const [first, second] = tracks[0].children;
+      const loop = second.getBoundingClientRect().left - first.getBoundingClientRect().left;
+      const copies = Math.ceil((stageWidth + speedOf(2) * length) / loop) + 1;
+      if (loop > 0) for (const track of tracks) while (track.children.length < copies) track.append(element('span', '', sequence));
+    };
     onWidth(build);
+    // The page grows as the field below lays out and the images arrive, and its scroll length with it.
+    if (timeline && window.ResizeObserver) new ResizeObserver(setRuns).observe(document.body);
     short.addEventListener('change', () => {
       if (!stageWidth) return;
       stopDemo();
       build(stageWidth);
     });
 
-    onScroll((y) => {
-      scrolled = y;
-      place();
-    });
+    if (!timeline) {
+      onScroll((y) => {
+        scrolled = y;
+        place();
+      });
+    }
 
     // A finger that lets go of the rows while moving them throws them: they coast on at that speed and slow to a stop,
     // as a scrolled list does. A mouse moves them only while its button is down.
