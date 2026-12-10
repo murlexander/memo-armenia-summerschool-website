@@ -1,7 +1,7 @@
 ---
-// After the longread: two ways on, then the share row. LOST, over a handful of cut-outs from the stories just
-// read, leads to the field on LOST; FOUND, over a handful of covers, to FOUND. The map follows right below, so it
-// needs no link here.
+// After the longread: two ways on across the page's width, then the share row in the text's column. LOST, over
+// cut-outs from the stories just read, leads to the field on LOST; FOUND, over covers, to FOUND. Each row shows as
+// many as fit on one line (Alex, 2026-12-10). The map follows right below, so it needs no link here.
 import Cutout from './Cutout.astro';
 import Photo from './Photo.astro';
 import ShareRow from './ShareRow.astro';
@@ -22,12 +22,14 @@ const { menu } = await getLocalSite(lang);
 const projects = await getProjects();
 // Projects whose one object is settled, with that object.
 const settled = new Map((await getSettledObjects()).map((entry) => [entry.project.data.id, entry] as const));
-// Five cut-outs: one from each story in turn; if the stories name too few, the first settled objects fill the row.
+// Up to twelve cut-outs, as many as a wide screen's row holds: one from each story in turn; if the stories name too
+// few, the first settled objects fill the row.
+const count = 12;
 const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
-const picked = pickAcrossStories(blocks, 5, (id) => settled.has(id));
-for (const id of settled.keys()) if (picked.length < 5 && !picked.includes(id)) picked.push(id);
+const picked = pickAcrossStories(blocks, count, (id) => settled.has(id));
+for (const id of settled.keys()) if (picked.length < count && !picked.includes(id)) picked.push(id);
 const cutouts = picked.map((id) => settled.get(id)!.object);
-// Five covers, picked the same way among projects with a picture (a film's poster, or anyone's first photo), other
+// As many covers, picked the same way among projects with a picture (a film's poster, or anyone's first photo), other
 // than those whose objects stand in the row above.
 const coverOf = new Map(projects.flatMap((project) => {
   const { media, studio } = project.data;
@@ -36,37 +38,37 @@ const coverOf = new Map(projects.flatMap((project) => {
   const photo = studio === 'Кино' && video ? video.poster : image?.src ?? video?.poster;
   return photo ? [[project.data.id, photo] as const] : [];
 }));
-const coverIds = pickAcrossStories(blocks, 5, (id) => coverOf.has(id) && !picked.includes(id));
-for (const id of coverOf.keys()) if (coverIds.length < 5 && !coverIds.includes(id) && !picked.includes(id)) coverIds.push(id);
+const coverIds = pickAcrossStories(blocks, count, (id) => coverOf.has(id) && !picked.includes(id));
+for (const id of coverOf.keys()) if (coverIds.length < count && !coverIds.includes(id) && !picked.includes(id)) coverIds.push(id);
 const covers = coverIds.map((id) => coverOf.get(id)!);
 ---
+<nav class="ways-on" aria-label={ui.readNext}>
+  <ul class="doors">
+    <li class="door door-objects">
+      <a class="door-link" href={href('', lang)}>
+        <span class="door-label">{menu.lost}</span>
+        {cutouts.length > 0 && (
+          <span class="door-pictures door-cutouts">
+            {cutouts.map((object) => <Cutout object={object} size={56} />)}
+          </span>
+        )}
+      </a>
+    </li>
+    <li class="door">
+      <a class="door-link" href={href('found/', lang)}>
+        <span class="door-label">{menu.found}</span>
+        {covers.length > 0 && (
+          <span class="door-pictures door-covers">
+            {covers.map((src) => (
+              <span class="door-cover"><Photo src={src} alt="" width={56} height={56} fit="cover" widths={[56, 112, 168]} sizes="56px" loading="lazy" /></span>
+            ))}
+          </span>
+        )}
+      </a>
+    </li>
+  </ul>
+</nav>
 <div class="longread-end longread-col">
-  <nav class="ways-on" aria-label={ui.readNext}>
-    <ul class="doors">
-      <li class="door door-objects">
-        <a class="door-link" href={href('', lang)}>
-          <span class="door-label">{menu.lost}</span>
-          {cutouts.length > 0 && (
-            <span class="door-pictures door-cutouts">
-              {cutouts.map((object) => <Cutout object={object} size={56} />)}
-            </span>
-          )}
-        </a>
-      </li>
-      <li class="door">
-        <a class="door-link" href={href('found/', lang)}>
-          <span class="door-label">{menu.found}</span>
-          {covers.length > 0 && (
-            <span class="door-pictures door-covers">
-              {covers.map((src) => (
-                <span class="door-cover"><Photo src={src} alt="" width={56} height={56} fit="cover" widths={[56, 112, 168]} sizes="56px" loading="lazy" /></span>
-              ))}
-            </span>
-          )}
-        </a>
-      </li>
-    </ul>
-  </nav>
   <ShareRow lang={lang} id="end-share" title={title} />
 </div>
 
