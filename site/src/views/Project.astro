@@ -162,7 +162,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {objects.map(({ object, text: objectText }) => (
             <li class="project-object">
               <a class="project-object-link" href={`${href('', lang)}#${objectAnchor(object.data.id)}`}>
-                <Photo src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="(max-width: 559px) 6rem, 288px" style={`--ratio: ${(object.data.image.height / object.data.image.width).toFixed(4)}`} />
+                <Photo src={object.data.image} alt={objectText.alt ?? ui.pendingAlt} widths={[320, 640]} sizes="(min-width: 18rem) and (max-width: 559px) 6rem, 288px" style={`--ratio: ${(object.data.image.height / object.data.image.width).toFixed(4)}`} />
                 <span class="project-object-name">{objectText.label ?? <Pending text={ui.pendingTitle} />}<span class="visually-hidden"> — {ui.findOnField}</span><span aria-hidden="true">{'\u00a0'}↗</span></span>
               </a>
               {objectText.story !== undefined && !repeatsLabel(objectText.label, objectText.story) && (
