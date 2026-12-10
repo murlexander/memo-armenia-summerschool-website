@@ -53,6 +53,8 @@ const groups = await catalogueFilterGroups(projects, lang);
     const valueChips = (key: FilterKey) => [...(chipGroups.get(key)?.querySelectorAll<HTMLButtonElement>('[data-value]') ?? [])];
     const offered = emptyFilter();
     for (const key of filterKeys) offered[key] = valueChips(key).map((chip) => chip.dataset.value ?? '');
+    // en/hy hold the studio chips back, yet a project's studio links still arrive with ?studio=.
+    if (offered.studio.length === 0) offered.studio = [...new Set(items.map((item) => item.dataset.studio ?? '').filter(Boolean))];
 
     const words = (value: string | undefined) => (value ?? '').split(' ').filter(Boolean);
     const facets = items.map((item) => ({
