@@ -100,6 +100,15 @@ test('the mark on the contents’ line ends on the link of the section being rea
   await onCurrent();
 });
 
+test('after a long jump the contents mark the section being read', async ({ page }) => {
+  test.skip(!railed(page), 'the contents stand beside the text from 960px');
+  await page.goto(longread);
+  // Once the page has settled, End or a scrollbar drag carries the headings past the upper third between two frames.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.longread-rail a[aria-current="location"]')).toHaveText('Пример раздела о команде');
+});
+
 test('a heading is plain text with no link mark, and keeps its id for the contents', async ({ page }) => {
   await page.goto(longread);
   const head = page.locator('.section-head', { hasText: 'Пример первой истории' });

@@ -95,6 +95,9 @@ const ui = uiFor(lang);
       const observer = new IntersectionObserver(update, { rootMargin: '0px 0px -70% 0px', threshold: [0, 1] });
       for (const target of targets) if (target) observer.observe(target);
     }
+    // A long jump (End, the scrollbar) can carry a heading across the band between two frames, unseen by the observer.
+    let queued = 0;
+    window.addEventListener('scroll', () => { queued ||= requestAnimationFrame(() => { queued = 0; update(); }); }, { passive: true });
     // The links move when the web font arrives, the window changes or the margin opens at 960px: the mark follows
     // at once, and the marked line is brought back into view.
     const reflow = () => {
