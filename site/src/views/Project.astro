@@ -13,7 +13,7 @@ import PlaceMap from '../components/PlaceMap.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
-import { getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
+import { getLocalSite, getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
 import { storyOf } from '../lib/longread.ts';
 import { mapStrings } from '../lib/map.ts';
 import { repeatsLabel } from '../lib/typography.ts';
@@ -72,7 +72,8 @@ const hasMedia = video?.type === 'youtube' || Boolean(main) || preview;
 const process = main ? images.slice(1) : images;
 const processColumns = Math.min(6, Math.max(3, process.length));
 const day = `daynight-${data.id}`;
-// «Back» returns to LOST, FOUND or the map, whichever the visitor came from (see the script below); FOUND without script.
+// «Back» returns to LOST, FOUND or ПОКР АЙРУМ, whichever the visitor came from (see the script below); FOUND without
+// script.
 
 // The studio's other projects, listed as on FOUND (outside the preview, only projects FOUND lists).
 const allObjects = await getObjects();
@@ -87,7 +88,10 @@ const studioTiles = data.studio ? (await getProjects())
 // The story in the longread this project grew from: the heading above the <StoryProjects> block that names it,
 // when this build shows the longread in this language.
 const story = storyOf((await getLongreadStructure(lang))?.blocks ?? [], data.id);
-const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { href: href('pokr-ayrum/', lang), label: mapStrings[lang].map } };
+// Story rows, margin objects and the ways on all lead here from the essay, not only its map, so the link back names the
+// page as the menu does.
+const { menu } = await getLocalSite(lang);
+const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { href: href('pokr-ayrum/', lang), label: menu.place } };
 ---
 <Base title={title} section="found" sectionIndex={false} description={`${title}. ${ui.team}: ${team ?? ui.pendingName}`} longText={Boolean(text.history || text.fromAuthor)}>
   <article class="page-shell project">
@@ -245,9 +249,9 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
 </Base>
 
 <script>
-  // Back to where the visitor came from. Opened from LOST, FOUND or the map, the link names that page; straight back
-  // from it, the browser returns to the same spot (and LOST to the same arrangement). Moving between project pages
-  // or languages keeps the last of the three; anything else leads to FOUND.
+  // Back to where the visitor came from. Opened from LOST, FOUND or ПОКР АЙРУМ, the link names that page; straight
+  // back from it, the browser returns to the same spot (and LOST to the same arrangement). Moving between project
+  // pages or languages keeps the last of the three; anything else leads to FOUND.
   const link = document.querySelector<HTMLAnchorElement>('a.back-link[data-back]');
   if (link) {
     const key = 'project-back';
@@ -257,12 +261,13 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
       const path = url.pathname.slice(base.length).replace(/^(en|hy)\//, '');
       return path === '' ? 'lost' : path === 'found/' ? 'found' : path === 'pokr-ayrum/' ? 'place' : path.startsWith('found/') ? 'project' : null;
     };
-    let from: string | null = null;
+    let referrer: URL | null = null;
     try {
-      from = document.referrer ? pageOf(new URL(document.referrer)) : null;
+      referrer = document.referrer ? new URL(document.referrer) : null;
     } catch {
       // An unreadable referrer counts as none.
     }
+    const from = referrer ? pageOf(referrer) : null;
     let target: string | null = from === 'project' ? null : from;
     try {
       if (from === 'project') target = sessionStorage.getItem(key);
@@ -277,7 +282,13 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
       link.href = page.href;
       link.textContent = `← ${page.label}`;
     }
-    if (target && from === target) {
+    // Straight from the page it names, the link returns to it as it was left: a filtered FOUND keeps its filter.
+    if (target && from === target && referrer) link.setAttribute('href', `${link.getAttribute('href')}${referrer.search}`);
+    // A tab opened with Cmd-click keeps the referrer but has no page behind it, so the link goes back only when the
+    // tab has an entry to return to. history.length also counts pages ahead (after Back into this one), so it is
+    // used only where the Navigation API is missing; a new tab still has a length of 1 there.
+    const canGoBack = 'navigation' in window ? navigation.canGoBack : history.length > 1;
+    if (target && from === target && canGoBack) {
       link.addEventListener('click', (event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
