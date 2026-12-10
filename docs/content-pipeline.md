@@ -16,7 +16,6 @@ How real material gets from the team's Google Drive onto the public site. Drive 
 | `Галерея/1 смена/`, `Галерея/2 смена/` | Phone and camera photos and video from both shifts, by participant, about 25 GB. Never edited, renamed or deleted; never bulk-copied |
 | `Проекты/Студия …/pNNN <название>/` | One folder per project page, inside its studio. It holds copies of the photos chosen for the page, the project's paired object as a photo (`oNNN.jpg`) and a cut-out (`oNNN.png`), and its text docs. It keeps one photo per object view: another project's object stays in that project's folder or in `Предметы/`. Every photo the page shows is numbered `01_<source name>.jpg`, `02_…` in page order, with `01` as the cover. A photo that lives elsewhere, such as in `Галерея/`, is copied in and the copy is numbered. A night photo is numbered `NN_ночь_<source name>` after the day photo it replaces; the sync ignores night photos. Only Alex numbers files |
 | `Лонгрид/` | The ПОКР АЙРУМ page, the same way: the longread drafts («Третья страница_final») and numbered copies of its photos in page order |
-| `Вырезанные предметы/` | Empty. Its cut-outs moved to `Галерея/Фотостанция/Предметы/` on 2026-12-09 |
 | `Тексты/` | The team's other working docs: transcripts, translations, checklists |
 | `Архив/` | Retired sheets, duplicates and empty folders. `Дубли предметов из проектов/` holds the object photos removed from project folders on 2026-12-09, each renamed `pNNN <old name>` |
 
