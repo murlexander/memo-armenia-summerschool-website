@@ -11,7 +11,7 @@ What the Person in History team asked for, as of 2026-11-10. The team's working 
 - **Project page:** Название (title), Команда (team), Из чего сделано (what it is made from), История проекта (project history), От автора (from the author), plus photos and video. The template is the Drive doc «Формат текстов второй страницы».
 - **ПОКР АЙРУМ:** a longread written by the curator, expected the week of 2026-11-16, with inline photos and YouTube videos. This replaces the prototype's Research page.
 - **Map:** the places the projects touched, drawn in-house from OpenStreetMap after the team's Google My Maps map, on the ПОКР АЙРУМ page and, per project, as «Где это».
-- **Footer:** «Совместный проект летнего лагеря "Человек в истории" и Green Camp»; logos of Человек в истории, Zukunft MEMORIAL and Green Camp; Instagram @personinhistory; Green Camp address to be confirmed.
+- **Footer:** «Совместный проект летнего лагеря "Человек в истории" и Green Camp»; logos of Человек в истории, Zukunft MEMORIAL and Green Camp; Instagram @person.in.history (confirmed by Alex, 2026-12-10); Green Camp address to be confirmed.
 
 ## Home text
 
