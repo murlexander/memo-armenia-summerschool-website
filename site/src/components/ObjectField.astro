@@ -148,14 +148,15 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
     new ResizeObserver(measure).observe(field);
 
     // Linked from a project page (#object-…): bring that object into view once it is placed, and after the
-    // browser's own scroll to the address's fragment, which would leave it at the top edge.
+    // browser's own scroll to the address's fragment (two frames after DOMContentLoaded), which would leave it at the
+    // top edge. Waiting for `load` instead could pull back a visitor who had started scrolling.
     const id = decodeURIComponent(window.location.hash.slice(1));
     const target = id.startsWith(anchorPrefix) ? document.getElementById(id) : null;
     if (target) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const centre = () => requestAnimationFrame(() => target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }));
-      if (document.readyState === 'complete') centre();
-      else window.addEventListener('load', centre, { once: true });
+      const centre = () => requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })));
+      // Back keeps the place the browser restores.
+      if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'back_forward') document.addEventListener('DOMContentLoaded', centre, { once: true });
       target.focus({ preventScroll: true });
     }
   }
