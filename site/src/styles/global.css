@@ -902,6 +902,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .background-grain::before { animation: none !important; }
   .lang-switch { transition: none !important; }
   html.js .object-field[data-ready="false"] { animation-duration: 3s !important; }
+  /* Its new height at once: a frame of the old one let scroll anchoring carry a linked object off the screen. */
+  .object-field { transition: none !important; }
   .object-card:is(:focus-visible, :hover) .object-figure { transform: rotate(0deg) scale(1.035); }
 }
 
