@@ -488,8 +488,8 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
     margin-inline: calc(-1 * var(--gutter)); padding: .4rem var(--gutter) .5rem; /* room for the focus ring */ scroll-padding-inline: var(--gutter);
     overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   }
-  /* Its tiles are as narrow as a 320px phone's: a word longer than the tile breaks rather than running into the next. */
-  .project-related-list .catalogue-title { overflow-wrap: break-word; }
+  /* Its tiles are as narrow as a 320px phone's, so a long word in a title hyphenates here too. */
+  .project-related-list .catalogue-title { hyphens: auto; overflow-wrap: break-word; }
   .project-related-list::-webkit-scrollbar { display: none; }
   .project-related-list > li { scroll-snap-align: start; }
 }
