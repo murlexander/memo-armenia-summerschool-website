@@ -30,7 +30,7 @@ const filmWithoutPoster = studio === 'Кино' && !photo;
 <a class="catalogue-tile" href={projectHref(project.data.slug, lang)}>
   {photo ? (
     <span class="catalogue-image catalogue-photo">
-      <Photo src={photo} alt="" widths={[240, 480, 720]} sizes={sizes} loading="lazy" />
+      <Photo src={photo} alt="" widths={[240, 480, 600, 720]} sizes={sizes} loading="lazy" />
     </span>
   ) : filmWithoutPoster ? (
     <span class="catalogue-image">
