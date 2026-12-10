@@ -191,12 +191,12 @@ async function translateProject(project: Project, lang: Lang) {
 
 export type LocalProject = Awaited<ReturnType<typeof localizeProject>>;
 
-/** story: undefined when the object has none, null when it is not translated yet. */
-export function localizeObject(object: MuseumObject, lang: Lang): { label: string | null; alt: string | null; story?: string | null } {
-  const { label, alt, story } = object.data;
-  if (lang === defaultLang) return { label, alt, story };
+/** null: not translated yet. */
+export function localizeObject(object: MuseumObject, lang: Lang): { label: string | null; alt: string | null } {
+  const { label, alt } = object.data;
+  if (lang === defaultLang) return { label, alt };
   const own = object.data.translations[lang];
-  return { label: own?.label ?? null, alt: own?.alt ?? null, story: story ? own?.story ?? null : undefined };
+  return { label: own?.label ?? null, alt: own?.alt ?? null };
 }
 
 export async function getLongreadFor(lang: Lang) {

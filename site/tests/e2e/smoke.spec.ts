@@ -107,6 +107,33 @@ test('a hovered object keeps its hover with the pointer near its bottom edge (th
   expect((await card.boundingBox())!.y).toBeCloseTo(box.y, 0);
 });
 
+test('every object has one text: the card a pointer shows on LOST, and the line under its cut-out on its project page', async ({ page }, info) => {
+  await page.goto(base);
+  const cards = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]');
+  await expect(cards.first()).toBeVisible();
+  // Each card's text is the object's label, the start of the link's name (one object, one text: Alex, 2026-12-10).
+  const texts = await cards.evaluateAll((links) => links.map((link) => ({
+    card: link.querySelector('.object-story')?.textContent?.trim() ?? '',
+    name: link.querySelector('.visually-hidden')?.textContent?.trim() ?? '',
+  })));
+  expect(texts.length).toBeGreaterThan(0);
+  for (const { card, name } of texts) {
+    expect(card).not.toBe('');
+    expect(name.startsWith(`${card}, `), `${name} / ${card}`).toBe(true);
+  }
+  if (!info.project.use.hasTouch) {
+    const card = cards.first();
+    await card.scrollIntoViewIfNeeded();
+    await card.hover();
+    await expect(card.locator('.object-story')).toBeVisible();
+  }
+  const [path] = await projectPaths(page);
+  await page.goto(path);
+  const object = page.locator('.project-object').first();
+  await expect(object.locator('.project-object-name')).not.toBeEmpty();
+  await expect(object.locator('p')).toHaveCount(0);
+});
+
 test('object → project → Back returns to the field', async ({ page }) => {
   await page.goto(base);
   const first = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]').first();

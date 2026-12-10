@@ -104,7 +104,7 @@ export const projectTranslationSchema = z.object({
   media: z.array(z.object({ alt: optionalText, caption: optionalText, nightAlt: optionalText })).optional(),
 });
 
-const objectTranslation = z.object({ label: optionalText, alt: optionalText, story: optionalText });
+const objectTranslation = z.object({ label: optionalText, alt: optionalText });
 
 export const siteTranslationSchema = z.object({
   title: optionalText,
@@ -130,10 +130,10 @@ export function objectSchema<I extends z.ZodType>(image: () => I) {
         /** Label and alt text in English and Armenian. */
         translations: z.object({ en: objectTranslation.optional(), hy: objectTranslation.optional() }).default({}),
         published: z.boolean().default(false),
+        /** The object's one text, naming it (index sheet, tab «сайт», «предмет: текст»): one object, one text (Alex,
+            2026-12-10). */
         label: nonEmpty,
         alt: nonEmpty,
-        /** The team's note on where the object comes from and what it meant (index sheet, tab «предметы», «описание»). */
-        story: optionalText,
         width: z.number().int().positive(),
         height: z.number().int().positive(),
         bounds: z.object({ x: unit, y: unit, width: unit.positive(), height: unit.positive() }),

@@ -39,13 +39,11 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
     return (
       <a id={`${anchorPrefix}${object.id}`} class="object-card" href={object.href} style={card.style} data-object={object.id} data-testid="field-object">
         {/* No visible title: the cut-out alone is the card, and this names the link. */}
-        <span class="visually-hidden"><LangText text={object.label} />, {object.placeholder ? object.story : <>{projectWord} «<LangText text={object.projectTitle} />»</>}</span>
-        {object.story && (
-          // The story alone: the label would mostly repeat it (the team, 2026-12-06); it still names the link above.
-          <span class="object-story" data-align={card.storyAlign} aria-hidden="true">
-            <span>{object.story}</span>
-          </span>
-        )}
+        <span class="visually-hidden"><LangText text={object.label} />, {object.note ?? <>{projectWord} «<LangText text={object.projectTitle} />»</>}</span>
+        {/* The object's one text, or what a placeholder's circle means; the link's name above already says it. */}
+        <span class="object-story" data-align={card.storyAlign} aria-hidden="true">
+          <span>{object.note ?? <LangText text={object.label} />}</span>
+        </span>
         <span class="object-figure">
           {object.placeholder ? (
             <span class="object-circle" data-kind={object.placeholder} style={card.circleStyle} />

@@ -36,7 +36,7 @@ Astro content collections, read from the directory in `SITE_CONTENT_DIR` (absolu
 ```text
 site.yaml                         title, header phrase, menu, home text (a lead and keywords), footer
 projects/<project-id>/ru.md       one project, all in frontmatter; its images sit alongside in media/
-objects/<object-id>/index.yaml    one object: projectId, label, alt text, pixel size, alpha bounds
+objects/<object-id>/index.yaml    one object: projectId, label (its one text, naming it), alt text, pixel size, alpha bounds
 objects/<object-id>/image.png     the cut-out, transparent background
 pages/pokr-ayrum/ru.mdx           longread; images alongside (en.mdx, hy.mdx for translations)
 projects/<project-id>/en.md, hy.md  optional translations: title, studio, team, materials, history, fromAuthor, media alt/caption

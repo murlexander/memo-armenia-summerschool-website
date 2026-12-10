@@ -8,10 +8,3 @@ export function bindShortWords(text: string): string {
   // A second pass catches runs such as «и ее», where the first match consumes the space the second word needs.
   return text.replace(shortWord, '$1$2 ').replace(shortWord, '$1$2 ');
 }
-
-const comparable = (text: string) => text.toLocaleLowerCase('ru').replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-
-/** True when an object's story only repeats its label («Молоток» / «Молоток.»), so the page shows the label alone. */
-export function repeatsLabel(label: string | null, story: string | null | undefined): boolean {
-  return !!label && !!story && comparable(label) === comparable(story);
-}

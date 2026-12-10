@@ -16,7 +16,7 @@ This is the contract for the LOST object field on the home page. The solver is `
 The build passes these fields for every object (`FieldObject`):
 
 - a stable ID and the localized project URL;
-- the localized object label (the link's accessible name and the heading of its hover story), story, project title and alternative text;
+- the localized object label, the object's one text (part of the link's accessible name and its hover card), project title and alternative text;
 - the image with its smaller candidate, the pixel size of the original cut-out, and the normalized bounding box of its visible pixels;
 - an optional visual weight between 0.94 and 1.06, which no content supplies yet.
 
@@ -26,7 +26,7 @@ Every object is one semantic link. Its link rectangle is at least `48 × 48` CSS
 
 ## Cards
 
-Every card is the cut-out alone, at every width and with any pointer: no visible title, no arrow (Alex, 2026-12-05). The object's name, with its project, is the link's accessible name in visually hidden text. With a mouse or trackpad, hover and keyboard focus also show the object's story in a small card. The pointer changes nothing in the layout: one width and seed give the same field on a phone, a tablet and a desktop.
+Every card is the cut-out alone, at every width and with any pointer: no visible title, no arrow (Alex, 2026-12-05). The object's name, with its project, is the link's accessible name in visually hidden text. With a mouse or trackpad, hover and keyboard focus also show the object's text in a small card. The pointer changes nothing in the layout: one width and seed give the same field on a phone, a tablet and a desktop.
 
 ## Placement method
 
@@ -55,8 +55,8 @@ The seed keeps the order and each object's size and rotation for the whole visit
 
 ## Interaction
 
-- Nothing rests under the objects. With a mouse or trackpad (`(hover: hover) and (pointer: fine)`), hover and keyboard focus lift the active object above its neighbours, straighten it, enlarge it by 3.5% and deepen its shadow over `190 ms`. A small card under the object shows its name and story. Nothing else moves.
-- On a touch screen the first tap follows the link, and no story card appears.
+- Nothing rests under the objects. With a mouse or trackpad (`(hover: hover) and (pointer: fine)`), hover and keyboard focus lift the active object above its neighbours, straighten it, enlarge it by 3.5% and deepen its shadow over `190 ms`. A small card under the object shows its text. Nothing else moves.
+- On a touch screen the first tap follows the link, and no card appears.
 - Keyboard focus lifts the object and draws an outline around the link rectangle on any device.
 - Objects do not move on their own.
 - Reduced motion removes the transitions and keeps focus, contrast and order.

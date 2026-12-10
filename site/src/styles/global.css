@@ -425,7 +425,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
    the facts' text. */
 .project-objects h2, .project-where .place-map-where h2 { margin: 0 0 .3rem; font-weight: var(--weight-regular); line-height: inherit; }
 .project-facts dd .prose > :first-child { margin-top: 0; }
-/* The object is one linked cut-out and caption; its story sits beside it where the facts' columns fit. */
+/* The object is one linked cut-out and its one text. */
 .project-objects { container-type: inline-size; margin-top: clamp(2rem, 5vw, 3rem); }
 .project-objects ul { display: grid; gap: 2rem; margin: 0; padding: 0; list-style: none; }
 .project-object { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
@@ -437,14 +437,9 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .project-object-name { font-weight: var(--weight-strong); }
 .project-object-link:is(:hover, :focus-visible) .project-object-name { text-decoration: underline; }
 .project-object-link:is(:hover, :focus-visible) img { filter: var(--lift-tile-up); }
-.object-story-text { max-width: 60ch; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-caption); }
 .project-object-circle { color: var(--muted); font-size: var(--text-sm); }
 .project-object-circle a { display: block; width: min(11rem, 60vw); }
 .project-object-circle .project-circle { width: 100%; }
-@container (min-width: 34rem) {
-  .project-object:has(.object-story-text) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .project-object:has(.object-story-text) img { --shown: min(288px, 18rem, (100cqw - clamp(1.5rem, 4vw, 4rem)) / 2); }
-}
 
 /* Under the title, three blocks: main photo or video | facts and object; story | where it is; process photos in one
    row (Alex, 2026-12-08). Wide screens put each block in two columns, the piece and the story on the left; phones
@@ -1171,13 +1166,11 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
     /* Team and studio share a line; what it is made from runs the full width under them. */
     .project-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--step-2) var(--step-3); }
     .project-fact-materials { grid-column: 1 / -1; }
-    /* The object is a thumbnail with its name and story beside it: the page's picture is the piece itself, below. */
+    /* The object is a thumbnail with its text beside it: the page's picture is the piece itself, below. */
     .project-object { grid-template-columns: 6rem minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .25rem var(--step-2); }
     .project-object-link { grid-area: 1 / 1 / 3 / 3; grid-template-columns: subgrid; grid-template-rows: subgrid; gap: .25rem var(--step-2); width: auto; }
     .project-object-link img { grid-area: 1 / 1 / 3 / 2; max-width: 100%; max-height: 7.5rem; min-height: calc(min(7.5rem, min(288px, 6rem) * var(--ratio)) - 1px); }
-    .project-object-name { grid-area: 1 / 2; }
-    .object-story-text { grid-area: 2 / 2; }
-    .project-object:not(:has(.object-story-text)) .project-object-name { grid-row: 1 / 3; align-self: center; }
+    .project-object-name { grid-area: 1 / 2 / 3; align-self: center; }
     .project-object-circle { grid-template-columns: 4.5rem minmax(0, 1fr); grid-template-rows: auto; align-items: center; }
     .project-object-circle a { width: 100%; }
   }

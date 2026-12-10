@@ -13,10 +13,11 @@ export type FieldObject = {
   id: string;
   /** Base-aware project URL. */
   href: string;
-  /** Short object name: the link's accessible name and the heading of its hover story. */
+  /** The object's one text: part of the link's accessible name, and the card shown on hover and focus with a fine
+      pointer. */
   label: string;
-  /** The object's story, shown on hover and focus with a fine pointer. */
-  story?: string;
+  /** Team preview, a placeholder only: what its circle means, shown in the card in place of the label. */
+  note?: string;
   projectTitle: string;
   alt: string;
   /** Optimized web image: WebP src and srcset, the same widths as AVIF in avifSrcset. Absent for a placeholder. */
