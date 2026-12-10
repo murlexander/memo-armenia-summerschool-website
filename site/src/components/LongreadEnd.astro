@@ -1,5 +1,6 @@
 ---
-// After the longread: two ways on across the page's width, then the share row in the text's column. LOST, over
+// After the longread: the share row in the text's column, right where the text ends and the margin's share links
+// fade (Alex, 2026-12-10), then two ways on across the page's width. LOST, over
 // cut-outs from the stories just read, leads to the field on LOST; FOUND, over covers, to FOUND. Each row shows as
 // many as fit on one line (Alex, 2026-12-10). The map follows right below, so it needs no link here.
 import Cutout from './Cutout.astro';
@@ -42,6 +43,9 @@ const coverIds = pickAcrossStories(blocks, count, (id) => coverOf.has(id) && !pi
 for (const id of coverOf.keys()) if (coverIds.length < count && !coverIds.includes(id) && !picked.includes(id)) coverIds.push(id);
 const covers = coverIds.map((id) => coverOf.get(id)!);
 ---
+<div class="longread-end longread-col">
+  <ShareRow lang={lang} id="end-share" title={title} />
+</div>
 <nav class="ways-on" aria-label={ui.readNext}>
   <ul class="doors">
     <li class="door door-objects">
@@ -68,7 +72,4 @@ const covers = coverIds.map((id) => coverOf.get(id)!);
     </li>
   </ul>
 </nav>
-<div class="longread-end longread-col">
-  <ShareRow lang={lang} id="end-share" title={title} />
-</div>
 

@@ -818,12 +818,12 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .margin-object:is(:hover, :focus-visible) .cutout { transform: rotate(var(--tilt, 0deg)); } }
 @media (max-width: 1179px) { .margin-objects { display: none; } }
 
-/* After the text (LongreadEnd.astro): two ways on across the page's width, as the map below it is (Alex,
-   2026-12-10), as rows on a phone and columns from tablet width, each under its own line. Each is its name over a row
-   of pictures: the objects' cut-outs and the projects' covers cropped square, as many as fit on one line, five at
-   least. The share row follows in the text's column. */
-.ways-on { margin-top: clamp(2.5rem, 6vw, 4rem); }
-.longread-end { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+/* After the text (LongreadEnd.astro): the share row in the text's column, then two ways on across the page's width,
+   as the map below them is (Alex, 2026-12-10), as rows on a phone and columns from tablet width, each under its own
+   line. Each is its name over a row of pictures: the objects' cut-outs and the projects' covers cropped square, as
+   many as fit on one line, five at least. */
+.longread-end { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: clamp(2.5rem, 6vw, 4rem); }
+.ways-on { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
 .doors { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; font-size: var(--text-base); line-height: var(--leading-snug); }
 .door { border-top: 1px solid var(--line); }
 .door-link { display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; min-height: 48px; padding: .9rem 0 .8rem; text-decoration: none; }
@@ -951,8 +951,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
    Project places are clay, village notes paper with a muted ring, Green Camp a lichen square.
    Line widths stay in screen pixels at every size (non-scaling strokes). */
 .place-map { margin-top: clamp(3rem, 8vw, 6rem); container-type: inline-size; }
-/* After the longread's share row the map follows at the same spacing as the rows above it. */
-.longread-end + .place-map { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
+/* After the longread's ways on the map follows at the same spacing as the rows above it. */
+.ways-on + .place-map { margin-top: clamp(1.75rem, 4vw, 2.5rem); }
 .place-map-main > h2 { margin: 0 0 clamp(1rem, 3vw, 1.75rem); font-size: var(--text-xl); }
 .place-map-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3rem); }
 .place-map-figure { position: relative; margin: 0 calc(-1 * var(--gutter)); }
@@ -1179,9 +1179,9 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .longread-body .section-head-3 { margin: var(--step-3) 0 var(--step-1); }
   .longread-body > .section-head:first-child { margin-top: 0; }
   .longread-body .media-figure, .story-projects { margin: var(--step-3) 0; }
-  /* The share row follows the last way on as one more row under its own line. */
-  .ways-on { margin-top: var(--step-4); }
-  .longread-end { margin-top: 0; }
+  /* The ways on follow the share row as more rows, each under its own line. */
+  .longread-end { margin-top: var(--step-4); }
+  .ways-on { margin-top: 0; }
   .place-map { margin-top: var(--step-4); }
   .place-map-main > h2 { margin-bottom: var(--step-2); }
   .place-map-lists { gap: var(--step-3); }

@@ -92,7 +92,11 @@ test('the mark on the contents’ line ends on the link of the section being rea
 
   // Opened at a section, the mark is already there. A list that scrolls in its own box carries the mark with it.
   await page.setViewportSize({ width: 1024, height: 260 });
-  await page.goto(`${longread}#${await rail.locator('a', { hasText: 'Пример раздела о команде' }).evaluate((link) => link.getAttribute('href')!.slice(1))}`);
+  const team = await rail.locator('a', { hasText: 'Пример раздела о команде' }).evaluate((link) => link.getAttribute('href')!.slice(1));
+  // From another page: the address already ends in this section, so going to it here would reload, and a reload
+  // restores the place the wheel had scrolled to instead of going to the section.
+  await page.goto('about:blank');
+  await page.goto(`${longread}#${team}`);
   await expect(current).toHaveText('Пример раздела о команде');
   await onCurrent();
   await expect(current).toBeInViewport();
@@ -267,6 +271,8 @@ test('the ways on lead to the objects and the projects, each over its pictures; 
   await expect(page.locator('.doors a')).toHaveCount(2);
   await expect(page.locator('.doors a[href="#map"]')).toHaveCount(0);
   await expect(page.locator('#map')).toHaveCount(1);
+  // The share row comes first, right where the text ends and the margin's share links fade.
+  expect(await page.locator('.longread-end').evaluate((end) => end.nextElementSibling?.className)).toBe('ways-on');
 });
 
 test('the share row links to each network with this page’s address and copies the link', async ({ page, context }) => {
