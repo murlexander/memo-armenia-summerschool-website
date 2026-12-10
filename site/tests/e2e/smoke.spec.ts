@@ -119,6 +119,74 @@ test('object → project → Back returns to the field', async ({ page }) => {
   })))).toEqual(before);
 });
 
+test('a project page’s back link names the page the visitor came from: LOST, FOUND or ПОКР АЙРУМ', async ({ page }) => {
+  const back = page.locator('a.back-link');
+
+  await page.goto(base);
+  await page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]').first().click();
+  await expect(back).toHaveText('← Все предметы');
+  await expect(back).toHaveAttribute('href', base);
+
+  await page.goto(`${base}found/`);
+  await page.locator('.catalogue a').first().click();
+  await expect(back).toHaveText('← Все проекты');
+  await expect(back).toHaveAttribute('href', `${base}found/`);
+
+  // From any part of the longread, here a story's row, the link names the page, not its map.
+  await page.goto(`${base}pokr-ayrum/`);
+  await page.locator('.story-projects a.story-row').first().click();
+  await expect(back).toHaveText('← ПОКР АЙРУМ');
+  await expect(back).toHaveAttribute('href', `${base}pokr-ayrum/`);
+});
+
+test('the back link goes back in the tab’s history when the page it names is behind it', async ({ page }) => {
+  await page.goto(`${base}found/`);
+  await page.locator('.catalogue a').first().click();
+  await expect(page.locator('.project-head h1')).toBeVisible();
+  await page.locator('a.back-link').click();
+  await expect(page).toHaveURL(new RegExp(`${base}found/$`));
+  // Gone back, not forward to a new copy of FOUND: the project is still ahead in the history.
+  expect(await page.evaluate(() => navigation.canGoForward)).toBe(true);
+});
+
+test('without the Navigation API the back link still goes back in the tab’s history', async ({ page }) => {
+  // Firefox ESR and Safari before 26.2 have no window.navigation; there the link falls back on history.length.
+  await page.addInitScript(() => { delete (window as { navigation?: unknown }).navigation; });
+  await page.goto(`${base}found/`);
+  await page.locator('.catalogue a').first().click();
+  await expect(page.locator('.project-head h1')).toBeVisible();
+  expect(await page.evaluate(() => 'navigation' in window)).toBe(false);
+  const length = await page.evaluate(() => history.length);
+  await page.locator('a.back-link').click();
+  await expect(page).toHaveURL(new RegExp(`${base}found/$`));
+  // Gone back: a new entry for FOUND would have made the history one longer.
+  expect(await page.evaluate(() => history.length)).toBe(length);
+});
+
+test('in a tab with nothing behind it (a project opened in a new tab), the back link follows its href', async ({ context, baseURL }) => {
+  const [path] = await projectPaths(await context.newPage());
+  const cases: Array<[string, string, string]> = [
+    [base, '← Все предметы', base],
+    [`${base}found/`, '← Все проекты', `${base}found/`],
+    // A filtered FOUND keeps its filter.
+    [`${base}found/?studio=Пример студии`, '← Все проекты', `${base}found/?studio=Пример студии`],
+    [`${base}pokr-ayrum/`, '← ПОКР АЙРУМ', `${base}pokr-ayrum/`],
+    [`${base}en/pokr-ayrum/`, '← POKR AYRUM', `${base}en/pokr-ayrum/`],
+  ];
+  for (const [from, label, target] of cases) {
+    // A new tab keeps the referrer of the page it was opened from, but has no entry behind it.
+    const tab = await context.newPage();
+    const project = from.startsWith(`${base}en/`) ? path.replace(base, `${base}en/`) : path;
+    await tab.goto(project, { referer: new URL(from, baseURL).href });
+    expect(await tab.evaluate(() => navigation.canGoBack)).toBe(false);
+    const back = tab.locator('a.back-link');
+    await expect(back).toHaveText(label);
+    await back.click();
+    await expect(tab).toHaveURL(new URL(target, baseURL).href);
+    await tab.close();
+  }
+});
+
 test('resizing preserves field order and focus, and returning to a width restores its geometry', async ({ page }) => {
   await page.goto(base);
   const field = page.locator('.object-field[data-ready="true"]');
