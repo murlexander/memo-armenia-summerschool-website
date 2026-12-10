@@ -85,7 +85,8 @@ const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLati
     {ogImage && <meta property="og:image" content={absoluteUrl(ogImage.src)} />}
     {ogImage?.alt && <meta property="og:image:alt" content={ogImage.alt} />}
     <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
-    {preview && <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />}
+    {/* Public but kept off search engines, preview or not, while the site is in alpha (Alex, 2026-12-10). */}
+    <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />
     <link rel="icon" type="image/png" sizes="96x96" href={href('favicon.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={href('apple-touch-icon.png')} />
     {langs.map((code) => <link rel="alternate" hreflang={code} href={href(path, code)} />)}

@@ -66,7 +66,8 @@ map.yaml, map-base.json           places (name, note, coordinates, projectIds) a
 - Normal builds drop unpublished projects, objects and pages at the content loader, so neither their data nor their images reach the output.
 - The public map shows a project's place only with that project: a place whose projects are all unpublished, or that no project has been matched to yet, loses its marker, row and name, a shared place lists only its published projects (`shownPlaces` in `site/src/lib/map.ts`), and `check-content` warns about a place naming an unknown project.
 - `site/scripts/check-content.ts` runs in `validate` and CI. It fails on an object without exactly one project, a project without objects, missing alt text or required fields on published content, a published project referencing unpublished objects, cut-out size or transparency mismatches, and duplicate IDs or slugs. Problems in unpublished content are warnings; in preview, structural ones (bad references, files, alt text) fail too, while gaps the preview shows as placeholders stay warnings. Images are checked alike, published or not: any image in the content directory that carries EXIF, XMP, IPTC or PNG text, has a colour profile other than sRGB, or is over 2400 px on its long edge fails.
-- **Team preview.** `SITE_PREVIEW=1` includes unpublished content, adds `noindex,nofollow,noarchive,noimageindex` to every page. The build refuses to run unless `SITE_OUT_DIR` is an absolute path outside this repository.
+- **Off search engines.** Every build, preview or not, adds `noindex,nofollow,noarchive,noimageindex` to every page: the site is public but stays out of search engines while it is in alpha (Alex, 2026-12-10).
+- **Team preview.** `SITE_PREVIEW=1` includes unpublished content. The build refuses to run unless `SITE_OUT_DIR` is an absolute path outside this repository.
 
 ## Quality bar
 
