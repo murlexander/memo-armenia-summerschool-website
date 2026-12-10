@@ -155,8 +155,8 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
     if (target) {
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const centre = () => requestAnimationFrame(() => requestAnimationFrame(() => target.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })));
-      // Back keeps the place the browser restores.
-      if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'back_forward') document.addEventListener('DOMContentLoaded', centre, { once: true });
+      // Only on arrival: Back and reload keep the place the browser restores.
+      if ((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate') document.addEventListener('DOMContentLoaded', centre, { once: true });
       target.focus({ preventScroll: true });
     }
   }
