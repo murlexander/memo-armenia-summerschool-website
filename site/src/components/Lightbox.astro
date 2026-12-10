@@ -2,12 +2,15 @@
 // Full-screen photo viewer for links marked .zoomable (href: the large image). Without JavaScript the
 // link simply opens the image. When the page has more than one photo, the viewer steps through all of them
 // in page order: the side buttons, the arrow keys or a swipe; it wraps around at the ends.
+// A photo link is named by its photo's alt text and points aria-describedby at the hint below, so a screen reader
+// hears what the photo shows and then that it opens full screen; one hint serves every link on the page.
 import { pageLocation } from '../lib/content.ts';
 import { uiFor } from '../lib/ui.ts';
 
 const ui = uiFor(pageLocation(Astro.url).lang);
 ---
-<dialog class="lightbox" aria-label={ui.openPhoto}>
+<p id="lightbox-hint" hidden>{ui.openPhoto}</p>
+<dialog class="lightbox" aria-label={ui.photoViewer}>
   <button class="lightbox-close" type="button" autofocus>{ui.close}</button>
   <img class="lightbox-image" alt="" draggable="false" />
   <button class="lightbox-step lightbox-prev" type="button" aria-label={ui.previousPhoto} hidden><span aria-hidden="true">‹</span></button>

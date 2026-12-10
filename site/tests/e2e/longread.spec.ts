@@ -124,9 +124,18 @@ test('a heading is plain text with no link mark, and keeps its id for the conten
 test('a story’s projects are rows that open their pages, and the page links back to the story', async ({ page }) => {
   await page.goto(longread);
   const strips = page.locator('.story-projects');
-  await expect(strips).toHaveCount(2);
+  await expect(strips).toHaveCount(3);
   const first = strips.first();
-  await expect(first).toHaveAccessibleName('Из этой истории выросли');
+  // Each strip's name adds the story it stands under, and in a story with several strips the strip's first project,
+  // so the landmarks tell them apart.
+  await expect(first).toHaveAccessibleName('Из этой истории выросли Пример первой истории');
+  await expect(strips.nth(1)).toHaveAccessibleName('Из этой истории выросли Пример второй истории Пример проекта 3');
+  await expect(strips.nth(2)).toHaveAccessibleName('Из этой истории выросли Пример второй истории Пример проекта 1');
+  // As the accessibility tree has them: one landmark per strip, no two named alike.
+  const snapshot = await page.locator('main').ariaSnapshot();
+  const landmarks = snapshot.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('- complementary "Из этой истории выросли'));
+  expect(landmarks).toHaveLength(3);
+  expect(new Set(landmarks).size, 'every strip has a name of its own').toBe(3);
   await expect(first.locator('a.story-row')).toHaveCount(1);
   const row = first.locator('a.story-row').first();
   await expect(row.locator('.story-title')).toHaveText('Пример проекта 1');
@@ -145,9 +154,9 @@ test('a story’s projects are rows that open their pages, and the page links ba
 test('a story’s rows show each project’s cover, cropped square', async ({ page }) => {
   await page.goto(longread);
   const thumbs = page.locator('.story-projects .story-thumb');
-  await expect(thumbs).toHaveCount(2);
+  await expect(thumbs).toHaveCount(4);
   // Every fixture project has a photo, so no row falls back to its object.
-  await expect(thumbs.locator('img.story-photo')).toHaveCount(2);
+  await expect(thumbs.locator('img.story-photo')).toHaveCount(4);
   await expect(thumbs.locator('.cutout')).toHaveCount(0);
   for (const thumb of await thumbs.all()) {
     await thumb.scrollIntoViewIfNeeded();

@@ -9,7 +9,7 @@
 import Cutout from './Cutout.astro';
 import Pending from './Pending.astro';
 import Photo from './Photo.astro';
-import { getObjects, getProjects, localizeProject, objectsOfProject, pageLocation, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
+import { getLongreadStructure, getObjects, getProjects, localizeProject, objectsOfProject, pageLocation, preview, projectHref, projectObjectStatus } from '../lib/content.ts';
 import { uiFor } from '../lib/ui.ts';
 
 interface Props {
@@ -45,12 +45,20 @@ const rows = (await Promise.all(idList.map(async (id) => {
 }))).flat();
 
 const labelId = `story-projects-${rows.map((row) => row.project.data.id).join('-')}`;
+// Every story has a strip with the same label, so a screen reader's list of landmarks tells them apart by the heading
+// the strip stands under: «Из этой истории выросли» and the story's title. A story with several strips adds the
+// strip's first project, so each strip still has a name of its own.
+const blocks = (await getLongreadStructure(lang))?.blocks ?? [];
+const heading = blocks.find((block) => block.ids.join(' ') === idList.join(' '))?.heading;
+const shared = heading !== undefined && blocks.filter((block) => block.heading?.slug === heading.slug).length > 1;
+const firstTitleId = `${labelId}-first`;
+const labelledBy = [labelId, heading?.slug, shared ? firstTitleId : undefined].filter(Boolean).join(' ');
 ---
 {rows.length > 0 && (
-  <aside class="story-projects" aria-labelledby={labelId}>
+  <aside class="story-projects" aria-labelledby={labelledBy}>
     <p class="story-projects-label" id={labelId}>{ui.storyProjects}</p>
     <ul class="story-list">
-      {rows.map(({ project, status, text, cutout, photo }) => (
+      {rows.map(({ project, status, text, cutout, photo }, index) => (
         <li>
           <a class="story-row" href={projectHref(project.data.slug, lang)}>
             <span class="story-thumb">
@@ -63,7 +71,7 @@ const labelId = `story-projects-${rows.map((row) => row.project.data.id).join('-
               )}
             </span>
             <span class="story-text">
-              <span class="story-title">{text.title ?? <Pending text={ui.pendingTitle} />}</span>
+              <span class="story-title" id={index === 0 ? firstTitleId : undefined}>{text.title ?? <Pending text={ui.pendingTitle} />}</span>
               {text.team.length > 0 && (
                 <span class="story-team">{text.team.some((name) => name === null) ? <Pending text={ui.pendingName} /> : text.team.join(', ')}</span>
               )}

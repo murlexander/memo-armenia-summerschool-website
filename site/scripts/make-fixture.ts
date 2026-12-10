@@ -94,6 +94,8 @@ const photos: Array<[string, Buffer]> = [
   ['projects/p902/media/01.jpg', photo('#5e6b52', '#a65e45', 'Пример фото 3')],
   ['projects/p902/media/yt-poster.jpg', photo('#26231f', '#6b7971', 'Пример видео')],
   ['projects/p903/media/01.jpg', photo('#a98048', '#4d7592', 'Пример фото 4')],
+  // The same view at night, so the fixture has a project page with the day / night switch.
+  ['projects/p903/media/01-night.jpg', photo('#26231f', '#a98048', 'Пример фото 4, ночь')],
   ['pages/pokr-ayrum/media/figure-01.jpg', photo('#4d7592', '#a98048', 'Пример иллюстрации')],
 ];
 for (const [relative, svg] of photos) {

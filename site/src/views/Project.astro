@@ -111,21 +111,23 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           <figure class="media-figure main-photo">
             {main.night ? (
               <div class="daynight">
-                <input type="radio" class="daynight-day visually-hidden" name={day} id={`${day}-day`} checked />
-                <label for={`${day}-day`}>{ui.day}</label>
-                <input type="radio" class="daynight-night visually-hidden" name={day} id={`${day}-night`} />
-                <label for={`${day}-night`}>{ui.night}</label>
+                <div class="daynight-switch" role="radiogroup" aria-label={ui.dayNight}>
+                  <input type="radio" class="daynight-day visually-hidden" name={day} id={`${day}-day`} checked />
+                  <label for={`${day}-day`}>{ui.day}</label>
+                  <input type="radio" class="daynight-night visually-hidden" name={day} id={`${day}-night`} />
+                  <label for={`${day}-night`}>{ui.night}</label>
+                </div>
                 <div class="daynight-frames">
-                  <a class="zoomable daynight-frame daynight-frame-day" href={main.large} aria-label={ui.openPhoto}>
+                  <a class="zoomable daynight-frame daynight-frame-day" href={main.large} aria-describedby="lightbox-hint">
                     <Photo src={main.src} alt={main.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
                   </a>
-                  <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} aria-label={ui.openPhoto}>
+                  <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} aria-describedby="lightbox-hint">
                     <Photo src={main.night.src} alt={main.night.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" />
                   </a>
                 </div>
               </div>
             ) : (
-              <a class="zoomable" href={main.large} aria-label={ui.openPhoto}>
+              <a class="zoomable" href={main.large} aria-describedby="lightbox-hint">
                 <Photo src={main.src} alt={main.alt} widths={[480, 960, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" />
               </a>
             )}
@@ -222,7 +224,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
         <ul class="process-row" style={`--columns: ${processColumns}`}>
           {process.map((photo) => (
             <li>
-              <a class="zoomable" href={photo.large} aria-label={ui.openPhoto}>
+              <a class="zoomable" href={photo.large} aria-describedby="lightbox-hint">
                 <Photo src={photo.src} alt={photo.alt} widths={[320, 640]} sizes="(min-width: 900px) 16vw, 45vw" />
               </a>
             </li>

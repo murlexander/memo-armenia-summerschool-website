@@ -25,7 +25,7 @@ const large = (await getImage({ src, width: Math.min(2400, src.width), format: '
 const widths = [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
 ---
 <figure class="media-figure" data-layout={layout}>
-  <a class="zoomable" href={large} aria-label={ui.openPhoto}>
+  <a class="zoomable" href={large} aria-describedby="lightbox-hint">
     <Photo
       src={src}
       alt={alt ?? ui.pendingAlt}

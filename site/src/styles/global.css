@@ -511,20 +511,21 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 }
 
 /* Day / night: the lit lightbox swaps in over the daylight one (no script needed). */
-.daynight { display: grid; grid-template-columns: auto auto 1fr; gap: .75rem .25rem; align-items: center; }
-.daynight > label {
+.daynight { display: grid; gap: .75rem; }
+.daynight-switch { display: flex; gap: .25rem; align-items: center; }
+.daynight-switch > label {
   display: inline-flex; align-items: center; justify-content: center; min-width: 4.5rem; min-height: 44px; padding: 0 1rem;
   border: 1.5px solid var(--line); color: var(--muted); font-size: var(--text-sm); cursor: pointer;
 }
-.daynight > label:first-of-type { border-radius: 999px 0 0 999px; }
-.daynight > label:last-of-type { border-left: 0; border-radius: 0 999px 999px 0; }
+.daynight-switch > label:first-of-type { border-radius: 999px 0 0 999px; }
+.daynight-switch > label:last-of-type { border-left: 0; border-radius: 0 999px 999px 0; }
 .daynight-day:checked + label, .daynight-night:checked + label { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .daynight-day:focus-visible + label, .daynight-night:focus-visible + label { outline: 3px solid var(--lichen); outline-offset: 2px; }
-.daynight-frames { grid-column: 1 / -1; display: grid; }
+.daynight-frames { display: grid; }
 .daynight-frame { grid-area: 1 / 1; display: block; cursor: zoom-in; }
 .daynight-frame-night { visibility: hidden; }
-.daynight-night:checked ~ .daynight-frames .daynight-frame-night { visibility: visible; }
-.daynight-night:checked ~ .daynight-frames .daynight-frame-day { visibility: hidden; }
+.daynight:has(.daynight-night:checked) .daynight-frame-night { visibility: visible; }
+.daynight:has(.daynight-night:checked) .daynight-frame-day { visibility: hidden; }
 
 /* Full-screen photo */
 .lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--veil); cursor: zoom-out; }
