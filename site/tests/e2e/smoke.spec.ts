@@ -201,6 +201,19 @@ test('a project links its cut-outs back to the field', async ({ page }) => {
   await expect(page.locator(`[id="${id}"]`)).toBeFocused();
 });
 
+test('an object linked from its project lands whole on the screen', async ({ page }) => {
+  const [path] = await projectPaths(page);
+  await page.goto(path);
+  const link = page.locator('.project-objects a').first();
+  const id = ((await link.getAttribute('href')) ?? '').split('#')[1];
+  await link.click();
+  // Top to bottom: sideways, a cut-out's transparent padding may run past the screen's edge.
+  await expect.poll(() => page.locator(`[id="${id}"] img`).evaluate((image) => {
+    const box = image.getBoundingClientRect();
+    return box.top >= 0 && box.bottom <= window.innerHeight;
+  })).toBe(true);
+});
+
 test('every processed image offers AVIF first, with WebP at the same widths as the fallback', async ({ page }) => {
   const [project] = await projectPaths(page);
   for (const path of [base, `${base}found/`, project]) {
