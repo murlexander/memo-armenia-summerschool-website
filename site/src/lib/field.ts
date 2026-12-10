@@ -4,8 +4,8 @@ import { getObjects, getProjects, localizeObject, localizeProject, objectsOfProj
 import { webpAndAvif } from './images.ts';
 import { uiFor, type Lang } from './ui.ts';
 
-// Cards are at most ~420 px wide on a 2× screen; small cards and phones take the 400 px candidate.
-const LONG_EDGES = [400, 800];
+// Cards are at most ~420 px wide on a 2× screen; small cards take the 400 px candidate, and most cards on a 3× phone the 600.
+const LONG_EDGES = [400, 600, 800];
 
 // A placeholder circle's "cut-out": a square that its visible disc fills completely.
 const CIRCLE = { intrinsicSize: { width: 1000, height: 1000 }, visibleAlphaBounds: { x: 0, y: 0, width: 1, height: 1 } };
@@ -44,7 +44,7 @@ async function fieldObject({ object, project }: ObjectEntry, lang: Lang): Promis
   const projectTitle = (await localizeProject(project, lang)).title;
   const landscape = data.width >= data.height;
   const long = landscape ? data.width : data.height;
-  const widths = LONG_EDGES.filter((edge) => edge < long).concat(long < LONG_EDGES[1] ? [long] : [])
+  const widths = LONG_EDGES.filter((edge) => edge < long).concat(long < LONG_EDGES[2] ? [long] : [])
     .map((edge) => Math.round(landscape ? edge : (edge * data.width) / data.height));
   const { webp: image, avif } = await webpAndAvif({ src: data.image, widths, width: widths.at(-1) });
   return {
