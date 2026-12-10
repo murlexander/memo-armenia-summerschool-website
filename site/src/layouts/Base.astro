@@ -30,7 +30,9 @@ interface Props {
 }
 
 const { title, description, section, sectionIndex = true, ogType = 'website', ogImage, longText = false } = Astro.props;
-const { lang, path } = pageLocation(Astro.url);
+const { lang, path: here } = pageLocation(Astro.url);
+// The one 404 page answers every missing address: its language switch leads to each language's home.
+const path = here === '404/' ? '' : here;
 const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
