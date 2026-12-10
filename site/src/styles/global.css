@@ -783,7 +783,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .longread-rail-inner { position: sticky; top: 1rem; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 1.25rem; height: calc(100vh - 2rem); height: calc(100dvh - 2rem); padding: 4px; }
   /* The list scrolls inside its own box; 6px of padding inside it keeps the links' focus rings whole. */
   .longread-rail-inner > nav { min-height: 0; overflow-y: auto; scrollbar-width: thin; margin: -6px; padding: 6px; position: relative; }
-  .longread-rail .toc-list a { min-height: 40px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
+  .longread-rail .toc-list a { min-height: 48px; padding: .55rem 0 .55rem .8rem; border-left: 2px solid var(--line); color: var(--muted); overflow-wrap: break-word; }
   .longread-rail .toc-list > li > a { color: var(--ink); }
   .longread-rail .toc-list ol a { padding-left: 1.5rem; font-weight: var(--weight-regular); }
   .longread-rail .toc-list a:hover { color: var(--ink); }
@@ -874,13 +874,18 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .share-icon { display: block; }
 .share-status { flex-basis: 100%; min-height: 1.3em; margin: 0; color: var(--muted); font-size: var(--text-sm); }
 .share-fallback { flex-basis: 100%; min-width: 0; min-height: 48px; padding: 0 .8rem; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--paper-light); color: var(--ink); font: inherit; font-size: var(--text-sm); }
-/* Under the contents in the margin: the same controls in less room, without their frames. */
-.share-row-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .9rem; font-size: inherit; }
+/* Under the contents in the margin: the same controls in less room, without their frames. Each is a 48px target:
+   «Скопировать ссылку» reaches 4px up into the room above it, and the marks stand 48px apart, the first one's glyph on
+   the contents' edge and the last one reaching into the room before the text. A margin too narrow for five in a row
+   (under 203px) sets them three and two. */
+.share-row-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .9rem; font-size: inherit; container-type: inline-size; }
 .share-row-compact .share-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.share-row-compact .share-pill { justify-self: start; min-height: 44px; padding: 0; border: 0; border-radius: .3rem; background: none; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; }
-.share-row-compact .share-networks { gap: 0; margin-left: -.55rem; }
-.share-row-compact .share-networks li { flex: 0 1 2.6rem; }
-.share-row-compact .share-network { width: 100%; min-height: 44px; border: 0; border-radius: .5rem; background: none; color: var(--muted); }
+.share-row-compact .share-pill { position: relative; justify-self: start; min-height: 44px; padding: 0; border: 0; border-radius: .3rem; background: none; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.share-row-compact .share-pill::after { content: ""; position: absolute; inset: -4px 0 0; }
+.share-row-compact .share-networks { flex-wrap: wrap; gap: 0; margin: 0 -1.5rem 0 -13px; }
+.share-row-compact .share-networks li { flex: 0 0 48px; }
+@container (max-width: 202.98px) { .share-row-compact .share-networks { max-width: calc(3 * 48px); } }
+.share-row-compact .share-network { width: 100%; min-height: 48px; border: 0; border-radius: .5rem; background: none; color: var(--muted); }
 .share-row-compact .share-network:hover { color: var(--ink); }
 .share-row-compact .share-status:empty { min-height: 0; }
 
@@ -1003,6 +1008,13 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   padding: 0 .4rem; border-radius: .3rem; background: var(--map-label);
   color: var(--muted); font-size: var(--text-xs); line-height: var(--leading-caption);
 }
+/* Its 48px target reaches down from the line, past the drawing's edge into the empty room below it, and never up
+   over the markers. */
+.place-map-credit a { position: relative; }
+.place-map-credit a::after { content: ""; position: absolute; top: 0; right: -.4rem; left: -.4rem; height: 48px; }
+/* The phone's strip has no room below it, only the list: there the credit stands under the map instead (see the
+   strip below), and this one is hidden. */
+.place-map-credit-phone { display: none; margin: .5rem 0 0; text-align: right; }
 .place-map-tip {
   position: absolute; z-index: 2; margin: 0; max-width: min(18rem, 60%);
   padding: .35rem .6rem; border-radius: .4rem; background: var(--ink); color: var(--paper-light);
@@ -1058,8 +1070,10 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .place-map-open:hover .place-map-svg { box-shadow: 0 0 0 2px var(--clay); }
 .place-map-small figcaption { display: flex; justify-content: flex-end; margin-top: .4rem; }
 .place-map-credit-inline { color: var(--muted); font-size: var(--text-xs); }
-/* A 44px touch target around the small line, reaching into the empty space below it. */
-.place-map-credit-inline a { display: inline-block; margin: -.5rem 0 -1.4rem; padding: .5rem 0 1.4rem; }
+/* A 48px touch target around the small line: from just under the drawing (the caption stands .4rem below it, the
+   phone's credit .5rem) down into the empty room below the line. */
+.place-map-credit-inline a { position: relative; }
+.place-map-credit-inline a::after { content: ""; position: absolute; top: -.4rem; right: 0; left: 0; height: 48px; }
 
 @media (min-width: 640px) {
   .place-map-figure { margin: 0; }
@@ -1213,6 +1227,9 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   .place-map-scroll { height: clamp(14rem, 42vh, 23rem); height: clamp(14rem, 42svh, 23rem); overflow: auto hidden; scrollbar-width: none; }
   .place-map-scroll::-webkit-scrollbar { display: none; }
   .place-map-lists { margin-top: var(--step-3); }
+  /* The credit stands under the strip, outside it, and scrolls away under it with the list. */
+  .place-map-figure .place-map-credit { display: none; }
+  .place-map-credit-phone { display: block; }
   /* A row reached from its marker, or a link reached by keyboard, stops right under the strip. */
   .place-map-list > li, .place-map-list a { scroll-margin-top: calc(clamp(14rem, 42vh, 23rem) + var(--step-2)); scroll-margin-top: calc(clamp(14rem, 42svh, 23rem) + var(--step-2)); }
 }

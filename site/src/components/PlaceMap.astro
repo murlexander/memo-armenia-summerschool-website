@@ -150,6 +150,9 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
         <p class="place-map-credit"><a href="https://www.openstreetmap.org/copyright">{map!.base.attribution}</a></p>
         <p class="place-map-tip" hidden></p>
       </figure>
+      {/* A phone's strip has no room for a 48px target around the credit, so there it stands under the strip (CSS
+          shows one of the two). */}
+      <p class="place-map-credit-phone place-map-credit-inline"><a href="https://www.openstreetmap.org/copyright">{map!.base.attribution}</a></p>
       </div>
 
       <div class="place-map-lists">
