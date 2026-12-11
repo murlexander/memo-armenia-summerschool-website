@@ -1,6 +1,7 @@
 ---
-// A marked place for a photo the longread doesn't have yet. Only the team's preview build shows it; the public site
-// leaves it out, so a page can be published before every photo arrives.
+// A marked place for a photo or an illustration the longread doesn't have yet. Only the team's preview build shows it;
+// the public site leaves it out, so a page can be published before every photo arrives. Illustrations are drawings
+// the team makes for the right margin, where found objects stood before (Alex, 2026-12-11); their frame is 3:2 until the drawings arrive.
 import { pageLocation, preview } from '../lib/content.ts';
 import { uiFor } from '../lib/ui.ts';
 
@@ -10,15 +11,17 @@ interface Props {
   layout?: 'wide' | 'left' | 'right';
   /** Width / height of the frame. */
   ratio?: number;
+  /** A drawing rather than a photo. */
+  illustration?: boolean;
 }
 
-const { hint, layout = 'wide', ratio = layout === 'wide' ? 16 / 9 : 4 / 5 } = Astro.props;
+const { hint, layout = 'wide', illustration = false, ratio = illustration ? 3 / 2 : layout === 'wide' ? 16 / 9 : 4 / 5 } = Astro.props;
 const ui = uiFor(pageLocation(Astro.url).lang);
 ---
 {preview && (
   <figure class="media-figure photo-slot" data-layout={layout} style={`--slot-ratio: ${ratio}`}>
     <div class="photo-slot-frame">
-      <span>{ui.photoSlot}</span>
+      <span>{illustration ? ui.illustrationSlot : ui.photoSlot}</span>
       {hint && <span class="photo-slot-hint">{hint}</span>}
     </div>
   </figure>
