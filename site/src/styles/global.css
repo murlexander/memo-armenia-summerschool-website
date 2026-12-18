@@ -166,9 +166,10 @@
 html[lang="en"] { --text-title-line: 7.3cqi; }
 html[lang="hy"] { --text-title: 13.6cqi; --text-title-line: 6.8cqi; }
 /* Wide screens: the lead is one line across the title's width. 2.45cqi fits the longest lead (≈ 39.5em in Site Sans
-   at -.01em) with a little to spare. Re-measure if a lead gets longer; a longer one wraps onto a second line. */
+   at -.01em) with a little to spare. The rem floor keeps the base token's minimum, so the lead grows when a visitor
+   zooms the text only. Re-measure if a lead gets longer; a longer one wraps onto a second line. */
 @media (orientation: landscape) and (min-width: 900px) {
-  :root { --text-lead: 2.45cqi; --text-keywords: 1.85cqi; --text-instruction: clamp(1.15rem, 2.1cqi, 1.75rem); }
+  :root { --text-lead: max(2.45cqi, 1.25rem); --text-keywords: 1.85cqi; --text-instruction: clamp(1.15rem, 2.1cqi, 1.75rem); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -651,7 +652,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .longread { container-type: inline-size; }
 /* The essay is set in the reading serif. What names or labels inside it (headings, a voice's speaker, captions,
    the projects of a story, a photo's slot) sets the sans again in its own rule. */
-.longread-body { font-family: var(--font-read); line-height: var(--leading-read); }
+.longread-body { font-family: var(--font-read); line-height: var(--leading-read); overflow-wrap: break-word; }
 .longread-body > :first-child { margin-top: 0; }
 /* A heading and the mark that links to it (SectionHeading.astro) share a line; the wrapper carries the id, the
    spacing and the type, and stops a little below the top of the screen when a link leads to it. */
@@ -844,7 +845,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .longread-toc details[open] summary::after { transform: translateY(25%) rotate(-135deg); }
 
 /* «Содержание» (LongreadContents.astro): a closed list at the top of the text. */
-.longread-toc { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
+.longread-toc { margin-bottom: clamp(1.5rem, 4vw, 2.5rem); overflow-wrap: break-word; }
 .longread-toc details { border-block: 1px solid var(--line); font-size: var(--text-base); line-height: var(--leading-snug); }
 .longread-toc summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding-right: .3rem; font-weight: var(--weight-strong); cursor: pointer; list-style: none; }
 .longread-toc details[open] { padding-bottom: .5rem; }

@@ -323,6 +323,17 @@ test('on an iPad mini on its side the contents stand beside the text, clear of i
   await context.close();
 });
 
+test('text-only zoom at 200% keeps the longread on a 360px phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(longread);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    document.querySelector('.voice-about')!.textContent = ', бывшая работница вымышленного медеплавильного завода';
+    [...document.querySelectorAll('.section-head h2')].find((head) => head.textContent!.includes('команде'))!.textContent = 'Пример раздела о медеплавильном заводе';
+  });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
 test('a quotation is a voice: a sheet of its own with the speaker’s name, apart from the essay text', async ({ page }) => {
   await page.goto(longread);
   const body = page.locator('.longread-body');

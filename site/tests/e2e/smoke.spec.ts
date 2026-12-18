@@ -392,6 +392,15 @@ test('home shows one text with its keywords and the instruction', async ({ page 
   await expect(page.locator('.variant-switch')).toHaveCount(0);
 });
 
+test('home: the lead grows with text-only zoom on a wide screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(base);
+  const size = () => page.locator('.home-lead').evaluate((lead) => parseFloat(getComputedStyle(lead).fontSize));
+  const before = await size();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect(await size()).toBeGreaterThan(before);
+});
+
 test('home: the instruction grows with a wide screen and stays smaller than the lead', async ({ page }) => {
   await page.goto(base);
   const sizes: Record<string, { lead: number; instruction: number }> = {};
