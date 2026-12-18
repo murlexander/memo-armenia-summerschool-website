@@ -20,6 +20,7 @@ export type FieldObject = {
   /** Team preview, a placeholder only: what its circle means, shown in the card in place of the label. */
   note?: string;
   projectTitle: string;
+  alt: string;
   /** Optimized web image: WebP src and srcset, the same widths as AVIF in avifSrcset. Absent for a placeholder. */
   image?: { src: string; srcset: string; avifSrcset: string; width: number; height: number };
   /** Team preview: a circle instead of an object whose project is uncertain (grey) or has none yet (red). */

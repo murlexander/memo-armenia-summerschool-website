@@ -16,7 +16,7 @@ This is the contract for the LOST object field on the home page. The solver is `
 The build passes these fields for every object (`FieldObject`):
 
 - a stable ID and the localized project URL;
-- the localized object label, the object's one text (part of the link's accessible name and its hover card) and project title;
+- the localized object label, the object's one text (part of the link's accessible name and its hover card), project title and alternative text;
 - the image with its smaller candidate, the pixel size of the original cut-out, and the normalized bounding box of its visible pixels;
 - an optional visual weight between 0.94 and 1.06, which no content supplies yet.
 
@@ -26,7 +26,7 @@ Every object is one semantic link. Its link rectangle is at least `48 × 48` CSS
 
 ## Cards
 
-Every card is the cut-out alone, at every width and with any pointer: no visible title, no arrow (Alex, 2026-12-05). The object's name, with its project, is the link's accessible name in visually hidden text; the cut-out carries no alt text (`alt=""`), so the name is said once. With a mouse or trackpad, hover and keyboard focus also show the object's text in a small card. The pointer changes nothing in the layout: one width and seed give the same field on a phone, a tablet and a desktop.
+Every card is the cut-out alone, at every width and with any pointer: no visible title, no arrow (Alex, 2026-12-05). The object's name, with its project, is the link's accessible name in visually hidden text. With a mouse or trackpad, hover and keyboard focus also show the object's text in a small card. The pointer changes nothing in the layout: one width and seed give the same field on a phone, a tablet and a desktop.
 
 ## Placement method
 
