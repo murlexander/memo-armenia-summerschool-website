@@ -953,7 +953,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .share-pill-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .share-icon { display: block; }
 .share-status { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--text-sm); }
-.share-status:empty { display: none; }
+/* An empty status takes no room but stays a live region, so screen readers announce its first message. */
+.share-status:empty { position: absolute; }
 .share-copy { display: inline-grid; align-items: center; justify-items: start; }
 .share-copy > span { grid-area: 1 / 1; }
 .share-copy-done, .share-copy[data-copied] .share-copy-label { visibility: hidden; }

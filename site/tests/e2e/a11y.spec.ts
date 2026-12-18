@@ -3,9 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { isPreview, previewDirs } from '../../src/lib/build-env.ts';
+import { base } from './base.ts';
 
-const base = '/memo-armenia-summerschool-website/';
-const distDir = fileURLToPath(new URL('../../dist', import.meta.url));
+// The pages of the build under test: the alpha's output folder for a preview build, else dist/.
+const distDir = isPreview() ? previewDirs().outDir : fileURLToPath(new URL('../../dist', import.meta.url));
 
 const langs = [
   { prefix: '', name: 'ru' },
