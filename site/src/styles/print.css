@@ -1,0 +1,17 @@
+/* Printed pages: the paper and its content, without the controls that only work on screen. */
+@media print {
+  .background-grain,
+  .skip-link,
+  .lang-switch,
+  .field-instruction,
+  .back-row,
+  .found-filters,
+  .longread-toc,
+  .longread-rail,
+  .share-row,
+  .daynight-switch,
+  .video-play,
+  .lightbox {
+    display: none !important;
+  }
+}
