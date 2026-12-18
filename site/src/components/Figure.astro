@@ -39,6 +39,7 @@ const widths = [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000].filt
         widths={widths}
         sizes={layout === 'wide' ? '(min-width: 1400px) 1100px, (min-width: 720px) 760px, calc(100vw - 2rem)' : `(min-width: 1180px) 400px, (min-width: 720px) 760px, ${phoneAt2x('calc(100vw - 2rem)')}, calc(100vw - 2rem)`}
         loading={eager ? 'eager' : 'lazy'}
+        placeholder
       />
     </a>
   )}

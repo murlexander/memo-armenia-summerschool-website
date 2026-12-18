@@ -1,18 +1,27 @@
 ---
 // Astro's <Image format="webp"> with an AVIF <source> in front of it (src/lib/images.ts). The <picture> is
 // `display: contents`, so the <img> keeps its place in the layout and every `… img` rule still applies.
+// With `placeholder`, the <img> carries a tiny blurred copy of the photo as its own background until the file paints
+// over it: the same box, so the copy takes the photo's crop, scale and night dimming, and nothing waits for a script.
 import type { LocalImageProps } from 'astro:assets';
-import type { UnresolvedImageTransform } from 'astro';
+import type { ImageMetadata, UnresolvedImageTransform } from 'astro';
 import type { HTMLAttributes } from 'astro/types';
+import { blurDataUri } from '../lib/blur.ts';
 import { webpAndAvif } from '../lib/images.ts';
 
-type Props = Omit<LocalImageProps, 'format' | 'quality'>;
+type Props = Omit<LocalImageProps, 'format' | 'quality'> & {
+  /** A tiny inline blurred copy of the photo shown in its place while the file loads. */
+  placeholder?: boolean;
+};
 
+const { placeholder = false } = Astro.props;
 const { webp, avif } = await webpAndAvif(Astro.props as UnresolvedImageTransform);
 const additional: HTMLAttributes<'img'> = webp.srcSet.values.length > 0 ? { srcset: webp.srcSet.attribute } : {};
-const { class: className, ...attributes } = { ...additional, ...webp.attributes };
+const { class: className, style, ...attributes } = { ...additional, ...webp.attributes };
+const blur = placeholder ? await blurDataUri((Astro.props.src as ImageMetadata & { fsPath?: string }).fsPath) : undefined;
+const backdrop = blur ? `background:url(${blur}) center/cover no-repeat` : undefined;
 ---
 <picture>
   <source type="image/avif" srcset={avif.srcSet.values.length > 0 ? avif.srcSet.attribute : avif.src} sizes={Astro.props.sizes} />
-  <img src={webp.src} {...attributes} class={className} />
+  <img src={webp.src} {...attributes} class={className} style={[style, backdrop].filter(Boolean).join(';') || undefined} />
 </picture>

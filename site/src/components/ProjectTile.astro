@@ -36,7 +36,7 @@ const square = squares.at(-1);
 <a class="catalogue-tile" href={projectHref(project.data.slug, lang)}>
   {photo ? (
     <span class="catalogue-image catalogue-photo">
-      <Photo src={photo} alt="" width={square} height={square} fit="cover" widths={squares} sizes={sizes} loading="lazy" />
+      <Photo src={photo} alt="" width={square} height={square} fit="cover" widths={squares} sizes={sizes} loading="lazy" placeholder />
     </span>
   ) : cutout ? (
     <span class="catalogue-image">
