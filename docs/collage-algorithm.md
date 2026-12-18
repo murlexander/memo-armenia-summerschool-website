@@ -55,7 +55,7 @@ The seed keeps the placement order and each object's size and rotation for the w
 
 ## Interaction
 
-- Nothing rests under the objects. With a mouse or trackpad (`(hover: hover) and (pointer: fine)`), hover and keyboard focus lift the active object above its neighbours, straighten it, enlarge it by 3.5% and deepen its shadow over `190 ms`. A small card under the object shows its text. Nothing else moves.
+- Nothing rests under the objects. With a mouse or trackpad (`(hover: hover) and (pointer: fine)`), hover and keyboard focus lift the active object above its neighbours, straighten it, enlarge it by 3.5% and deepen its shadow over `190 ms`. A small card under the object shows its text. The pointer can move onto the card, and Escape hides it until the pointer or focus leaves. Nothing else moves.
 - On a touch screen the first tap follows the link, and no card appears.
 - Keyboard focus lifts the object and draws an outline around the link rectangle on any device.
 - Objects do not move on their own.

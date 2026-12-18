@@ -367,18 +367,22 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   .object-card:hover { z-index: 60 !important; filter: brightness(1.025); }
   .object-card:hover .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
   .object-card:hover img { filter: var(--lift-field-up); }
-  .object-card:is(:hover, :focus-visible) .object-story {
+  .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story {
     position: absolute; z-index: 3; top: calc(100% - .5rem); left: 50%; transform: translateX(-50%);
     width: max(100%, 17rem); max-width: 22rem; padding: .75rem .9rem;
     border-radius: .7rem; background: var(--paper-light); box-shadow: var(--shadow-card);
-    display: block; color: var(--ink); font-size: var(--text-sm); line-height: var(--leading-caption); pointer-events: none;
+    display: block; color: var(--ink); font-size: var(--text-sm); line-height: var(--leading-caption);
   }
   /* Near the field's edges the card hangs from the object's own edge instead (see storyAlignment). */
-  .object-card:is(:hover, :focus-visible) .object-story[data-align="start"] { left: 0; transform: none; }
-  .object-card:is(:hover, :focus-visible) .object-story[data-align="end"] { left: auto; right: 0; transform: none; }
+  .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-align="start"] { left: 0; transform: none; }
+  .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-align="end"] { left: auto; right: 0; transform: none; }
   /* Where the screen has no room below the object, the card opens above it (ObjectField.astro), clear of the
-     lifted object and of the focus ring 9px outside the card. */
-  .object-card:is(:hover, :focus-visible) .object-story[data-above] { top: auto; bottom: calc(100% + 12px); }
+     lifted object and of the focus ring 9px outside the card. Its bridge spans the gap to the object, so the
+     pointer can move between them without losing the hover. */
+  .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-above] { top: auto; bottom: calc(100% + 12px); }
+  .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-above]::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 12px;
+  }
 }
 .object-story > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
 

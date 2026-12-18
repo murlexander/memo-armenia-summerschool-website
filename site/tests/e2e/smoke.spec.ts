@@ -127,6 +127,38 @@ test('a hovered object keeps its hover with the pointer near its bottom edge (th
   expect((await card.boundingBox())!.y).toBeCloseTo(box.y, 0);
 });
 
+test('the pointer can move onto a hovered object\'s story card, and Escape hides it until the pointer or focus leaves', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'needs a mouse');
+  await page.goto(base);
+  const card = page.locator('.object-field[data-ready="true"] .object-card:has(.object-story[data-align="center"])').first();
+  await card.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const box = (await card.boundingBox())!;
+  const story = card.locator('.object-story');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(story).toBeVisible();
+  const storyBox = (await story.boundingBox())!;
+  await page.mouse.move(storyBox.x + storyBox.width / 2, storyBox.y + storyBox.height / 2, { steps: 12 });
+  await expect(story).toBeVisible();
+  expect(await card.evaluate((el) => el.matches(':hover'))).toBe(true);
+
+  await page.keyboard.press('Escape');
+  await expect(story).toBeHidden();
+  await page.mouse.move(0, 0);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(story).toBeVisible();
+  await page.mouse.move(0, 0);
+
+  await page.keyboard.press('Tab');
+  await card.evaluate((el: HTMLElement) => el.focus());
+  await expect(story).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(story).toBeHidden();
+  await card.evaluate((el: HTMLElement) => el.blur());
+  await page.keyboard.press('Tab');
+  await card.evaluate((el: HTMLElement) => el.focus());
+  await expect(story).toBeVisible();
+});
+
 test('every object has one text: the card a pointer shows on LOST, and the line under its cut-out on its project page', async ({ page }, info) => {
   await page.goto(base);
   const cards = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]');

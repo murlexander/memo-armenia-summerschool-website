@@ -167,6 +167,21 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
     field.addEventListener('pointerover', opened);
     field.addEventListener('focusin', opened);
 
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      for (const card of field.querySelectorAll<HTMLElement>('.object-card:is(:hover, :focus-visible)')) {
+        card.setAttribute('data-story-dismissed', '');
+      }
+    });
+    for (const card of cards.values()) {
+      card.addEventListener('pointerleave', () => {
+        if (!card.matches(':focus-visible')) card.removeAttribute('data-story-dismissed');
+      });
+      card.addEventListener('focusout', (event) => {
+        if (!card.contains(event.relatedTarget as Node | null) && !card.matches(':hover')) card.removeAttribute('data-story-dismissed');
+      });
+    }
+
     // Promote the visit's first images only after placement, so the fixed server seed does not
     // eagerly request unrelated offscreen cut-outs. Native lazy loading also covers the no-JS layout.
     measure();

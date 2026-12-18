@@ -160,6 +160,10 @@ test('an object\'s story opens above it when the screen has no room below', asyn
   });
   await card.hover();
   await expect.poll(placed).toEqual({ onScreen: true, above: true });
+  const story = (await card.locator('.object-story').boundingBox())!;
+  await page.mouse.move(story.x + story.width / 2, story.y + story.height / 2, { steps: 12 });
+  await expect.poll(placed).toEqual({ onScreen: true, above: true });
+  expect(await card.evaluate((el) => el.matches(':hover'))).toBe(true);
   await page.mouse.move(0, 0);
   // The keyboard: focus comes by Tab, so it shows as keyboard focus.
   await page.keyboard.press('Tab');
