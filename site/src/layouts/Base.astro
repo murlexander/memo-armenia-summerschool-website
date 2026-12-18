@@ -100,15 +100,15 @@ const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLati
     <a class="skip-link" href="#main">{ui.skipToContent}</a>
     <div class="background-grain" aria-hidden="true"></div>
     <Header site={site} lang={lang} section={section} sectionIndex={sectionIndex} />
-    <main id="main" tabindex="-1">
-      <slot />
-    </main>
-    <Footer site={site} lang={lang} />
     <nav class="lang-switch" aria-label={ui.language} data-autohide="down">
       {langs.map((code) => (
         <a href={href(path, code)} hreflang={code} lang={code} aria-current={code === lang ? 'true' : undefined}>{langLabels[code]}</a>
       ))}
     </nav>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer site={site} lang={lang} />
   </body>
 </html>
 

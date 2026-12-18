@@ -43,12 +43,26 @@ test('the language switch clears reading content and returns on scroll up and at
   await expect(switcher).toHaveCSS('opacity', '1');
 });
 
+test('the language switch follows the header in tab order', async ({ page }) => {
+  await page.goto(base);
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.skip-link')).toBeFocused();
+  for (const link of await page.locator('.title-menu a').all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  }
+  for (const link of await page.locator('.lang-switch a').all()) {
+    await page.keyboard.press('Tab');
+    await expect(link).toBeFocused();
+  }
+});
+
 test('tabbing into the hidden switch reveals every link immediately and keeps focus visible while scrolling', async ({ page }) => {
   const end = await openProject(page);
   const switcher = page.locator('.lang-switch');
   const links = switcher.locator('a');
   // Put the keyboard immediately before the switch without changing the reading position.
-  await page.locator('.site-footer a').last().evaluate((link: HTMLElement) => link.focus({ preventScroll: true }));
+  await page.locator('.site-header a').last().evaluate((link: HTMLElement) => link.focus({ preventScroll: true }));
   await scrollTo(page, Math.floor(end / 2));
   await expect(switcher).toHaveCSS('opacity', '0');
   for (const link of await links.all()) {

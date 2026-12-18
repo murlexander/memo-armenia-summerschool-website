@@ -27,7 +27,7 @@ Rename nothing in `prototype/` beforehand. The new site replaces it.
 | `/found/<slug>/` | Project page |
 | `/pokr-ayrum/` | ПОКР АЙРУМ longread |
 
-Russian lives at the root; `/en/` and `/hy/` mirror every page (views in `site/src/views/`, thin routes in `site/src/pages/`). A fixed ENG / RUS / ARM switch in the bottom-right corner links to the same page in each language. Russian is the working version; English and Armenian follow its layout and show a visible placeholder (`Pending`) for every text not yet translated, never Russian text. Open questions and conflict notes appear on the Russian pages only.
+Russian lives at the root; `/en/` and `/hy/` mirror every page (views in `site/src/views/`, thin routes in `site/src/pages/`). A fixed ENG / RUS / ARM switch in the bottom-right corner links to the same page in each language. It follows the header in the HTML, so a keyboard reaches it before the page's own links. Russian is the working version; English and Armenian follow its layout and show a visible placeholder (`Pending`) for every text not yet translated, never Russian text. Open questions and conflict notes appear on the Russian pages only.
 
 ## Content model
 
