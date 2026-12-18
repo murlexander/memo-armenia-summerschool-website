@@ -1,7 +1,8 @@
 // Language of parts (WCAG 3.1.2): a title, label, name or prose text written in another script than the page's is marked with
 // its language, so a screen reader reads Armenian letters with an Armenian voice on a Russian page, and Cyrillic with
-// a Russian one on an Armenian or English page. Latin, digits, punctuation and spaces carry no language of their own
-// and join a neighbouring run. Pure, so the unit tests run in plain Node.
+// a Russian one on an Armenian or English page. Digits, punctuation and spaces carry no language of their own and join
+// a neighbouring run; so does Latin, except on an English page, where it is the page's own script and keeps a foreign
+// word from pulling the English around it into its language. Pure, so the unit tests run in plain Node.
 
 import type { Lang } from './ui.ts';
 
@@ -11,10 +12,13 @@ export interface LangRun {
   lang?: Lang;
 }
 
-type Script = 'hy' | 'ru';
+type Script = Lang;
 
-const scriptOf = (char: string): Script | null =>
-  /\p{Script=Armenian}/u.test(char) ? 'hy' : /\p{Script=Cyrillic}/u.test(char) ? 'ru' : null;
+const scriptOf = (char: string, pageLang: Lang): Script | null =>
+  /\p{Script=Armenian}/u.test(char) ? 'hy'
+  : /\p{Script=Cyrillic}/u.test(char) ? 'ru'
+  : pageLang === 'en' && /\p{Script=Latin}/u.test(char) ? 'en'
+  : null;
 
 // Between two scripts, what stands before the last space stays with the text before it: closing punctuation
 // («կարել»,) and a number («проекта 3»). The last space and the brackets or quotes that open go with the text after it.
@@ -29,7 +33,7 @@ export function langRuns(text: string, pageLang: Lang): LangRun[] {
   const runs: { text: string; script: Script }[] = [];
   let pending = '';
   for (const char of text) {
-    const script = scriptOf(char);
+    const script = scriptOf(char, pageLang);
     if (script === null) {
       pending += char;
       continue;

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { layoutMetrics, readingOrder } from '../../src/lib/collage-layout.ts';
 
 import { base } from './base.ts';
+import { siteUrl } from '../../src/lib/build-env.ts';
 
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -24,8 +25,7 @@ test('every page has an absolute canonical address and language links with x-def
   for (const path of [base, `${base}found/`, `${base}found/primer-proekta-1/`, `${base}en/found/`, `${base}pokr-ayrum/`]) {
     await page.goto(path);
     const canonical = await page.locator('link[rel="canonical"]').getAttribute('href');
-    expect(canonical, path).toMatch(/^https:\/\/[^/]+\/memo-armenia-summerschool-website\//);
-    expect(new URL(canonical!).pathname, path).toBe(path);
+    expect(canonical, path).toBe(new URL(path, siteUrl()).href);
     for (const lang of ['en', 'ru', 'hy', 'x-default']) {
       const href = await page.locator(`link[rel="alternate"][hreflang="${lang}"]`).getAttribute('href');
       expect(href, `${path} ${lang}`).toMatch(/^https:\/\//);

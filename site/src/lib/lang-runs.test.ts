@@ -46,3 +46,8 @@ test('the runs always put the string back together', () => {
     for (const lang of ['ru', 'en', 'hy'] as const) assert.equal(langRuns(text, lang).map((run) => run.text).join(''), text);
   }
 });
+
+test('on an English page a foreign word is marked alone, not the English sentence around it', () => {
+  assert.deepEqual(langRuns('The word տուն means house.', 'en'), [{ text: 'The word' }, { text: ' տուն', lang: 'hy' }, { text: ' means house.' }]);
+  assert.deepEqual(langRuns('Pokr Ayrum (Покр Айрум)', 'en'), [{ text: 'Pokr Ayrum' }, { text: ' (Покр Айрум)', lang: 'ru' }]);
+});
