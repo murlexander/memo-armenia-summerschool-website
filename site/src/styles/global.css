@@ -1318,6 +1318,6 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
   /* The credit stands under the strip, outside it, and scrolls away under it with the list. */
   .place-map-figure .place-map-credit { display: none; }
   .place-map-credit-phone { display: block; }
-  /* A row reached from its marker, or a link reached by keyboard, stops right under the strip. */
-  .place-map-list > li, .place-map-list a { scroll-margin-top: calc(clamp(14rem, 42vh, 23rem) + var(--step-2)); scroll-margin-top: calc(clamp(14rem, 42svh, 23rem) + var(--step-2)); }
+  /* A row reached from its marker, the credit link, or a link reached by keyboard, stops right under the strip. */
+  .place-map-list > li, .place-map-list a, .place-map-credit-phone a { scroll-margin-top: calc(clamp(14rem, 42vh, 23rem) + var(--step-2)); scroll-margin-top: calc(clamp(14rem, 42svh, 23rem) + var(--step-2)); }
 }
