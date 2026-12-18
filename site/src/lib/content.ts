@@ -6,6 +6,7 @@ import { objectStatus, type ObjectStatus } from './issues.ts';
 import { contentsOf, storyBlocks, type ContentsItem, type StoryBlock } from './longread.ts';
 import { unquoteStatement } from './quotes.ts';
 import { mediumLabels, shiftLabels } from './media-kinds.ts';
+import { translatedText } from './translation.ts';
 import { defaultLang, langs, uiFor, type Lang } from './ui.ts';
 
 export type Project = CollectionEntry<'projects'>;
@@ -181,15 +182,13 @@ async function translateProject(project: Project, lang: Lang): Promise<ProjectTe
     };
   }
   const t = (await getEntry('projectTranslations', `${data.id}/${lang}`))?.data;
-  // Missing pieces stay null; empty Russian fields stay empty, so placeholders only mark real gaps.
-  const text = (own: string | undefined, source: string) => (source.trim() ? own ?? null : own ?? '');
   return {
     title: t?.title ?? null,
     studio: data.studio ? t?.studio ?? null : undefined,
     team: t?.team ?? data.team.map(() => null),
-    materials: text(t?.materials, data.materials),
-    history: text(t?.history, data.history),
-    fromAuthor: text(t?.fromAuthor, data.fromAuthor),
+    materials: translatedText(t?.materials, data.materials),
+    history: translatedText(t?.history, data.history),
+    fromAuthor: translatedText(t?.fromAuthor, data.fromAuthor),
     media: data.media.map((item, index) => ({
       alt: t?.media?.[index]?.alt ?? null,
       caption: item.type === 'image' && item.caption ? t?.media?.[index]?.caption ?? '' : '',
