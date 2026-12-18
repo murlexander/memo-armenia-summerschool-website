@@ -1,5 +1,5 @@
 // FOUND filter: which chips to offer, how a project matches, and how the choice is kept in the URL query
-// (?studio=Зины&medium=film,zine). Shared by CatalogueFilters.astro (build) and its script (browser).
+// (?studio=Zine&medium=film,zine). Shared by CatalogueFilters.astro (build) and its script (browser).
 import { mediums, shifts, type Medium, type Shift } from './media-kinds.ts';
 
 export const filterKeys = ['studio', 'medium', 'shift'] as const;
@@ -34,12 +34,18 @@ export function matchesFilter(facets: FilterFacets, state: FilterState): boolean
   return filterKeys.every((key) => state[key].length === 0 || state[key].some((value) => facets[key].includes(value)));
 }
 
+/** Old query values still accepted for a group, mapped to the value the page now offers (e.g. Russian studio names). */
+export type FilterAliases = Partial<Record<FilterKey, Readonly<Record<string, string>>>>;
+
 /** Reads the filter from a query string, keeping only values the page offers, in the page's order. */
-export function parseFilterQuery(search: string, offered: FilterState): FilterState {
+export function parseFilterQuery(search: string, offered: FilterState, aliases: FilterAliases = {}): FilterState {
   const params = new URLSearchParams(search);
   const state = emptyFilter();
   for (const key of filterKeys) {
     const asked = new Set(params.getAll(key).flatMap((value) => value.split(',')).map((value) => value.trim()));
+    for (const [alias, value] of Object.entries(aliases[key] ?? {})) {
+      if (asked.has(alias)) asked.add(value);
+    }
     state[key] = offered[key].filter((value) => asked.has(value));
   }
   return state;

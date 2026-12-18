@@ -15,7 +15,7 @@ if (href.startsWith('studio:')) {
   const studio = decodeURIComponent(href.slice('studio:'.length)).trim();
   const known = (await getProjects()).some((project) => project.data.studio === studio);
   if (!known && preview) throw new Error(`Longread: no project of studio «${studio}» (${href})`);
-  target = studioHref(studio, pageLocation(Astro.url).lang);
+  target = await studioHref(studio, pageLocation(Astro.url).lang);
 }
 ---
 <a href={target} {...rest}><slot /></a>

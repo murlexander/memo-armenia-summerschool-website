@@ -1039,6 +1039,18 @@ test('a studio named on a project page links to FOUND filtered to that studio', 
   expect(href.searchParams.get('studio')).toBe('Пример студии');
 });
 
+test('English FOUND labels mediums with capitals, and old Russian studio names still filter', async ({ page }) => {
+  await page.goto(`${base}en/found/`);
+  const medium = page.locator('.filter-chips[data-filter-group="medium"]');
+  for (const [value, label] of [['film', 'Film'], ['mural', 'Mural'], ['installation', 'Installation']] as const) {
+    await expect(medium.locator(`[data-value="${value}"]`)).toHaveText(label);
+  }
+  await medium.locator('[data-value="mural"]').click();
+  await expect(page).toHaveURL(new RegExp(`${base}en/found/\\?medium=mural$`));
+  await page.goto(`${base}en/found/?studio=${encodeURIComponent('Пример студии')}`);
+  await expect(page.locator('ul.catalogue > li:not([hidden])')).toHaveCount(2);
+});
+
 test('every project cover on FOUND fills its square', async ({ page }) => {
   await page.goto(`${base}found/`);
   const misfits = await page.locator('.catalogue-photo').evaluateAll((tiles) => tiles.flatMap((tile) => {

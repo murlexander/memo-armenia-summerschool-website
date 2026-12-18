@@ -1,10 +1,11 @@
 ---
 // FOUND filter: chips by studio, medium and shift above the catalogue. A group shows only values that occur among
 // the listed projects, and only when it has at least two. Chips toggle (OR within a group, AND across groups) and
-// hide the non-matching `ul.catalogue > li`, which carry data-studio (the Russian studio name), data-medium
-// (space-separated keys) and data-shift. The choice lives in the URL query, so a filtered view can be shared and
-// Back returns to it. The bar ships in the HTML so its space is reserved from the first paint; without JavaScript
-// CSS hides it and every project shows.
+// hide the non-matching `ul.catalogue > li`, which carry data-studio (the studio name in the page's language),
+// data-studio-legacy (the Russian name), data-medium (space-separated keys) and data-shift. The choice lives in
+// the URL query, so a filtered view can be shared and Back returns to it. Old Russian studio values still filter.
+// The bar ships in the HTML so its space is reserved from the first paint; without JavaScript CSS hides it and
+// every project shows.
 import LangText from './LangText.astro';
 import { catalogueFilterGroups, type Project } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
@@ -27,7 +28,7 @@ const groups = await catalogueFilterGroups(projects, lang);
         <div class="filter-chips" data-filter-group={group.key}>
           <button type="button" class="filter-chip" data-filter-all aria-pressed="true">{ui.filterAll}</button>
           {group.options.map((option) => (
-            <button type="button" class="filter-chip" data-value={option.value} aria-pressed="false">
+            <button type="button" class="filter-chip" data-value={option.value} data-alias={option.alias} aria-pressed="false">
               <LangText text={option.label} />
             </button>
           ))}
@@ -58,6 +59,18 @@ const groups = await catalogueFilterGroups(projects, lang);
     // en/hy hold the studio chips back, yet a project's studio links still arrive with ?studio=.
     if (offered.studio.length === 0) offered.studio = [...new Set(items.map((item) => item.dataset.studio ?? '').filter(Boolean))];
 
+    const studioAliases: Record<string, string> = {};
+    for (const chip of valueChips('studio')) {
+      const alias = chip.dataset.alias;
+      const value = chip.dataset.value ?? '';
+      if (alias && value && alias !== value) studioAliases[alias] = value;
+    }
+    for (const item of items) {
+      const alias = item.dataset.studioLegacy;
+      const value = item.dataset.studio ?? '';
+      if (alias && value && alias !== value) studioAliases[alias] = value;
+    }
+
     const words = (value: string | undefined) => (value ?? '').split(' ').filter(Boolean);
     const facets = items.map((item) => ({
       item,
@@ -78,7 +91,7 @@ const groups = await catalogueFilterGroups(projects, lang);
       if (box.left < row.left + inset || box.right > row.right - inset) group.scrollLeft += box.left - row.left - inset;
     };
 
-    let state: FilterState = parseFilterQuery(location.search, offered);
+    let state: FilterState = parseFilterQuery(location.search, offered, { studio: studioAliases });
 
     const apply = () => {
       let shown = 0;

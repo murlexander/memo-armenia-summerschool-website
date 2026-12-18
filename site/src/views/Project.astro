@@ -105,6 +105,7 @@ const day = `daynight-${data.id}`;
 
 // The studio's other projects, listed as on FOUND (outside the preview, only projects FOUND lists).
 const allObjects = await getObjects();
+const studioLink = data.studio ? await studioHref(data.studio, lang) : '';
 const studioTiles = data.studio ? (await getProjects())
   .filter((other) => other.data.studio === data.studio && other.data.id !== data.id)
   .map((other) => {
@@ -180,7 +181,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           {text.studio !== undefined && (
             <div>
               <dt>{ui.studio}</dt>
-              <dd>{text.studio === null ? <Pending text={ui.pendingName} /> : <a href={studioHref(data.studio!, lang)}><LangText text={text.studio} /></a>}</dd>
+              <dd>{text.studio === null ? <Pending text={ui.pendingName} /> : <a href={studioLink}><LangText text={text.studio} /></a>}</dd>
             </div>
           )}
           <div class="project-fact-materials">
@@ -277,7 +278,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
     {studioTiles.length > 0 && (
       <section class="project-related" aria-labelledby="project-related">
         <h2 id="project-related">{ui.moreFromStudio}</h2>
-        <p class="project-related-all"><a href={studioHref(data.studio!, lang)}>{ui.allFromStudio}</a></p>
+        <p class="project-related-all"><a href={studioLink}>{ui.allFromStudio}</a></p>
         <ul class="catalogue project-related-list">
           {studioTiles.map(({ project: other, status: otherStatus, cutout }) => (
             <li data-project-id={other.data.id} data-studio={other.data.studio}>

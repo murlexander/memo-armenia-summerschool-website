@@ -86,8 +86,25 @@ export function href(path = '', lang: Lang = defaultLang): string {
 
 export const projectHref = (slug: string, lang: Lang = defaultLang) => href(`found/${slug}/`, lang);
 
-/** FOUND showing one studio's projects; `studio` is the value projects carry (the Russian name). */
-export const studioHref = (studio: string, lang: Lang = defaultLang) => href(`found/?studio=${encodeURIComponent(studio)}`, lang);
+/** A studio's name in `lang`; null until a project of that studio has one in its translation. */
+async function translatedStudio(projects: Project[], studio: string, lang: Lang): Promise<string | null> {
+  if (lang === defaultLang) return studio;
+  for (const project of projects.filter(({ data }) => data.studio === studio)) {
+    const own = (await getEntry('projectTranslations', `${project.data.id}/${lang}`))?.data.studio;
+    if (own) return own;
+  }
+  return null;
+}
+
+/** A studio's filter value in `lang`, falling back to its Russian name. */
+export async function studioValue(studio: string, lang: Lang = defaultLang, projects?: Project[]): Promise<string> {
+  return (await translatedStudio(projects ?? await getProjects(), studio, lang)) ?? studio;
+}
+
+/** FOUND showing one studio's projects; the query carries the studio's name in the page's language. */
+export async function studioHref(studio: string, lang: Lang = defaultLang): Promise<string> {
+  return href(`found/?studio=${encodeURIComponent(await studioValue(studio, lang))}`, lang);
+}
 
 /** The public address of a page of this site, for share cards and share links; `pathname` is as href() returns it. */
 export const absoluteUrl = (pathname: string): string => new URL(pathname, import.meta.env.SITE).href;
@@ -253,28 +270,24 @@ export async function projectPages() {
 type FilterGroup = {
   key: FilterKey;
   label: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; alias?: string }[];
 };
 
 /**
  * The FOUND filter groups for the listed projects: studio, medium and shift, each with only the values that occur
- * and only when it has at least two (in English and Armenian, studios only once all their names are translated). Option values match the catalogue entries' data-studio (the Russian studio
- * name), data-medium (keys) and data-shift attributes.
+ * and only when it has at least two (in English and Armenian, studios only once all their names are translated).
+ * Studio values are the studio names in the page's language, with the Russian name kept as an alias; medium values
+ * are keys and shift values numbers, matching the catalogue entries' data attributes.
  */
 export async function catalogueFilterGroups(projects: Project[], lang: Lang): Promise<FilterGroup[]> {
   const ui = uiFor(lang);
   const options = filterOptions(projects.map(({ data }) => data));
-  const studioLabel = async (studio: string): Promise<string | null> => {
-    if (lang === defaultLang) return studio;
-    // A studio is named in each of its projects' translations; the first project that has one names it.
-    for (const project of projects.filter(({ data }) => data.studio === studio)) {
-      const own = (await getEntry('projectTranslations', `${project.data.id}/${lang}`))?.data.studio;
-      if (own) return own;
-    }
-    return null;
-  };
-  const groups: { key: FilterKey; label: string; options: { value: string; label: string | null }[] }[] = [
-    { key: 'studio', label: ui.filterStudio, options: await Promise.all(options.studio.map(async (studio) => ({ value: studio, label: await studioLabel(studio) }))) },
+  const studioOptions = await Promise.all(options.studio.map(async (studio) => {
+    const label = await translatedStudio(projects, studio, lang);
+    return { value: label ?? studio, label, alias: label && label !== studio ? studio : undefined };
+  }));
+  const groups: { key: FilterKey; label: string; options: { value: string; label: string | null; alias?: string }[] }[] = [
+    { key: 'studio', label: ui.filterStudio, options: studioOptions },
     { key: 'medium', label: ui.filterMedium, options: options.medium.map((medium) => ({ value: medium, label: mediumLabels[medium][lang] })) },
     { key: 'shift', label: ui.filterShift, options: options.shift.map((shift) => ({ value: String(shift), label: shiftLabels[lang](shift) })) },
   ];

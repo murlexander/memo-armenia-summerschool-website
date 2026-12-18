@@ -4,13 +4,13 @@
 import type { Lang } from './ui.ts';
 
 export const mediumLabels = {
-  film: { ru: 'фильм', en: 'film', hy: 'ֆիլմ' },
-  play: { ru: 'спектакль', en: 'play', hy: 'ներկայացում' },
-  zine: { ru: 'зин', en: 'zine', hy: 'զին' },
-  mosaic: { ru: 'мозаика', en: 'mosaic', hy: 'խճանկար' },
-  mural: { ru: 'роспись', en: 'mural', hy: 'որմնանկար' },
-  lightbox: { ru: 'лайтбокс', en: 'light box', hy: 'լուսատուփ' },
-  installation: { ru: 'инсталляция', en: 'installation', hy: 'ինստալյացիա' },
+  film: { ru: 'Фильм', en: 'Film', hy: 'Ֆիլմ' },
+  play: { ru: 'Спектакль', en: 'Play', hy: 'Ներկայացում' },
+  zine: { ru: 'Зин', en: 'Zine', hy: 'Զին' },
+  mosaic: { ru: 'Мозаика', en: 'Mosaic', hy: 'Խճանկար' },
+  mural: { ru: 'Роспись', en: 'Mural', hy: 'Որմնանկար' },
+  lightbox: { ru: 'Лайтбокс', en: 'Light box', hy: 'Լուսատուփ' },
+  installation: { ru: 'Инсталляция', en: 'Installation', hy: 'Ինստալյացիա' },
 } as const satisfies Record<string, Record<Lang, string>>;
 
 export type Medium = keyof typeof mediumLabels;

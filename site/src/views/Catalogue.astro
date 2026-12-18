@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import CatalogueFilters from '../components/CatalogueFilters.astro';
 import NearImages from '../components/NearImages.astro';
 import ProjectTile from '../components/ProjectTile.astro';
-import { getLocalSite, getObjects, getProjects, objectsOfProject, preview, projectObjectStatus } from '../lib/content.ts';
+import { getLocalSite, getObjects, getProjects, objectsOfProject, preview, projectObjectStatus, studioValue } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -15,12 +15,14 @@ const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const projects = await getProjects();
 const objects = await getObjects();
+const studios = [...new Set(projects.flatMap(({ data }) => data.studio ? [data.studio] : []))];
+const studioValues = new Map(await Promise.all(studios.map(async (studio) => [studio, await studioValue(studio, lang, projects)] as const)));
 const tiles = projects
   .map((project) => {
     const { owned, claimed } = objectsOfProject(objects, project.data.id);
     const status = projectObjectStatus(project, owned, claimed);
     // One project, one object: the cut-out only when it is settled; otherwise a grey or red circle.
-    return { project, status, cutout: status === 'certain' ? owned[0]?.object : undefined };
+    return { project, status, cutout: status === 'certain' ? owned[0]?.object : undefined, studioValue: project.data.studio ? studioValues.get(project.data.studio) ?? project.data.studio : undefined };
   })
   // Outside the preview, projects without objects are never listed (check-content fails published ones).
   .filter((tile) => tile.cutout || preview);
@@ -35,8 +37,8 @@ const tiles = projects
       <>
       <CatalogueFilters projects={tiles.map(({ project }) => project)} lang={lang} />
       <ul class="catalogue">
-        {tiles.map(({ project, status, cutout }) => (
-          <li data-project-id={project.data.id} data-studio={project.data.studio} data-medium={project.data.medium.join(' ')} data-shift={project.data.shift} data-near="no">
+        {tiles.map(({ project, status, cutout, studioValue }) => (
+          <li data-project-id={project.data.id} data-studio={studioValue} data-studio-legacy={project.data.studio} data-medium={project.data.medium.join(' ')} data-shift={project.data.shift} data-near="no">
             <ProjectTile lang={lang} project={project} status={status} cutout={cutout} />
           </li>
         ))}
