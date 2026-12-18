@@ -123,3 +123,11 @@ test('the small map’s credit on a project page is a 48px-high target', async (
   await credit.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   expectTargets(await hitAreas(credit));
 });
+
+test('the studio link on a project page is a 48px-high target', async ({ page }) => {
+  await page.goto(`${base}found/primer-proekta-1/`);
+  const studio = page.locator('.project-facts dd > a');
+  await expect(studio).toHaveCount(1);
+  await studio.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  expectTargets(await hitAreas(studio));
+});

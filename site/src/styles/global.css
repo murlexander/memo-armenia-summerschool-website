@@ -435,6 +435,9 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 }
 .project-facts dt, .project-objects h2, .project-where .place-map-where h2 { color: var(--muted); font-size: var(--text-xs); letter-spacing: var(--tracking-caps); text-transform: uppercase; }
 .project-facts dd { margin: .3rem 0 0; }
+/* The studio is a long link: its 48px target reaches into the facts' empty space above and below the line. */
+.project-facts dd > a { position: relative; }
+.project-facts dd > a::after { content: ""; position: absolute; top: 50%; right: 0; left: 0; height: 48px; transform: translateY(-50%); }
 /* On the project page the object and «where is it» are labelled like the facts beside them, their pictures level with
    the facts' text. */
 .project-objects h2, .project-where .place-map-where h2 { margin: 0 0 .3rem; font-weight: var(--weight-regular); line-height: inherit; }
