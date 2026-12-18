@@ -153,21 +153,31 @@ export async function localizeProject(project: Project, lang: Lang) {
   };
 }
 
-async function translateProject(project: Project, lang: Lang) {
+type ProjectText = {
+  title: string | null;
+  studio: string | null | undefined;
+  team: (string | null)[];
+  materials: string | null;
+  history: string | null;
+  fromAuthor: string | null;
+  media: { alt: string | null; caption: string; nightAlt: string | null }[];
+};
+
+async function translateProject(project: Project, lang: Lang): Promise<ProjectText> {
   const { data } = project;
   if (lang === defaultLang) {
     return {
-      title: data.title as string | null,
-      studio: data.studio as string | null | undefined,
-      team: data.team as (string | null)[],
-      materials: data.materials as string | null,
-      history: data.history as string | null,
-      fromAuthor: data.fromAuthor as string | null,
+      title: data.title,
+      studio: data.studio,
+      team: data.team,
+      materials: data.materials,
+      history: data.history,
+      fromAuthor: data.fromAuthor,
       media: data.media.map((item) => ({
         alt: item.type === 'image' ? item.alt : item.title,
         caption: item.type === 'image' ? item.caption : '',
         nightAlt: item.type === 'image' && item.night ? item.night.alt : null,
-      })) as { alt: string | null; caption: string; nightAlt: string | null }[],
+      })),
     };
   }
   const t = (await getEntry('projectTranslations', `${data.id}/${lang}`))?.data;

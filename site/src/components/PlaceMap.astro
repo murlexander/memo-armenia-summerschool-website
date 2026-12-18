@@ -42,9 +42,9 @@ const linkFor = async (id: string) => {
 };
 
 // Only what can show on the drawing: most of the base lies outside every frame.
-const drawBase = (frame: Box) => {
+const drawBase = (base: MapData['base'], frame: Box) => {
   const { width, height, project } = projection(frame);
-  return map!.base.features.filter((feature) => reaches(feature.line.map(([lon, lat]) => project(lon, lat)), width, height)).map((feature) => ({
+  return base.features.filter((feature) => reaches(feature.line.map(([lon, lat]) => project(lon, lat)), width, height)).map((feature) => ({
     kind: feature.kind,
     d: linePath(feature.line, project, feature.kind === 'building' || feature.kind === 'water'),
   }));
@@ -58,7 +58,7 @@ const full = map && mode === 'full' ? await (async () => {
     ...place,
     links: (await Promise.all(place.projectIds.map(linkFor))).flat(),
   })));
-  return { ...layout, places, base: drawBase(map.base.frame) };
+  return { ...layout, places, base: drawBase(map.base, map.base.frame), attribution: map.base.attribution };
 })() : undefined;
 
 // Per-project map. By default its box shows the frame around the project's places; on the project page it
@@ -84,7 +84,8 @@ const small = map && mode === 'project' && projectId ? (() => {
     height,
     frameRatio,
     shortestRatio: Math.min(frameRatio, Math.max(shortest, needed)),
-    base: drawBase(drawn),
+    base: drawBase(map.base, drawn),
+    attribution: map.base.attribution,
     own: ownPoints,
     others: others.map((place) => project(place.lon, place.lat)),
   };
@@ -98,8 +99,8 @@ const notePlaces = full?.places.filter((place) => place.kind !== 'project') ?? [
 // every language; the rest wait for a translation.
 const nameOf = (place: { name: string; kind: string; links: { title: string | null }[]; translations: MapPlace['translations'] }) =>
   place.kind === 'project' && place.links.length === 1 ? place.links[0].title
-  : russian ? place.name
-  : place.translations[lang as Exclude<Lang, typeof defaultLang>]?.name || (!/[а-яё]/i.test(place.name) ? place.name : null);
+  : lang === defaultLang ? place.name
+  : place.translations[lang]?.name || (!/[а-яё]/i.test(place.name) ? place.name : null);
 const rowId = (id: string) => `place-${id}`;
 const r1 = (value: number) => Math.round(value * 10) / 10;
 ---
@@ -149,12 +150,12 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
           </g>
         </svg>
         </div>
-        <p class="place-map-credit"><a href="https://www.openstreetmap.org/copyright">{map!.base.attribution}</a></p>
+        <p class="place-map-credit"><a href="https://www.openstreetmap.org/copyright">{full.attribution}</a></p>
         <p class="place-map-tip" hidden></p>
       </figure>
       {/* A phone's strip has no room for a 48px target around the credit, so there it stands under the strip (CSS
           shows one of the two). */}
-      <p class="place-map-credit-phone place-map-credit-inline"><a href="https://www.openstreetmap.org/copyright">{map!.base.attribution}</a></p>
+      <p class="place-map-credit-phone place-map-credit-inline"><a href="https://www.openstreetmap.org/copyright">{full.attribution}</a></p>
       </div>
 
       <div class="place-map-lists">
@@ -216,7 +217,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
     </svg>
     </a>
     <figcaption>
-      <span class="place-map-credit-inline"><a href="https://www.openstreetmap.org/copyright">{map!.base.attribution}</a></span>
+      <span class="place-map-credit-inline"><a href="https://www.openstreetmap.org/copyright">{small.attribution}</a></span>
     </figcaption>
   </figure>
   </section>
@@ -289,10 +290,13 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       const box = figure.getBoundingClientRect();
       const x = dot ? dot.left + dot.width / 2 - box.left : -1;
       const y = dot ? dot.top + dot.height / 2 - box.top : -1;
-      tip.hidden = !name || !dot || x < 0 || x > box.width || y < 0 || y > box.height;
-      if (tip.hidden) return;
+      if (!nameElement || !name || !dot || x < 0 || x > box.width || y < 0 || y > box.height) {
+        tip.hidden = true;
+        return;
+      }
+      tip.hidden = false;
       // The name as plain text, keeping only the language of a part written in another one (<span lang="hy">).
-      tip.replaceChildren(...[...nameElement!.childNodes].map((node) => {
+      tip.replaceChildren(...[...nameElement.childNodes].map((node) => {
         if (!(node instanceof HTMLElement) || !node.lang) return node.textContent ?? '';
         const part = document.createElement('span');
         part.lang = node.lang;
@@ -393,9 +397,9 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       if (pinned) {
         top = scrollY + box.top - (parseFloat(getComputedStyle(item).scrollMarginTop) || 0);
       } else if (held) {
-        const layout = main.parentElement!.getBoundingClientRect();
+        const layout = main.parentElement?.getBoundingClientRect();
         const stuck = parseFloat(style.top) || 0;
-        top = Math.min(Math.max(top, scrollY + layout.top - stuck), scrollY + layout.bottom - stuck - main.offsetHeight);
+        if (layout) top = Math.min(Math.max(top, scrollY + layout.top - stuck), scrollY + layout.bottom - stuck - main.offsetHeight);
       }
       scrolling = true;
       const done = () => {
@@ -439,7 +443,7 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       const target = event.target instanceof Element ? event.target.closest<SVGElement>('.pm-marker') : null;
       // A click from the keyboard has no position, and a mouse picks exactly the dot its hover shows; only a finger
       // gets the nearest dot. Browsers without pointerType on click fall back to the pointer media query.
-      const pointer = (event as PointerEvent).pointerType;
+      const pointer = 'pointerType' in event && typeof event.pointerType === 'string' ? event.pointerType : '';
       const finger = pointer ? pointer !== 'mouse' : matchMedia('(pointer: coarse)').matches;
       const marker = event.detail === 0 || !finger ? target : nearest(event.clientX, event.clientY) ?? target;
       const id = marker?.dataset.place;
@@ -449,8 +453,9 @@ const r1 = (value: number) => Math.round(value * 10) / 10;
       // shown the name). A finger has no hover, so its first tap shows the name and the row, and a second tap opens.
       if (marker.hasAttribute('data-direct') && (!finger || event.detail === 0 || selected === id)) {
         if (marker !== target) {
+          const href = marker.getAttribute('href');
           event.preventDefault();
-          location.assign(marker.getAttribute('href')!);
+          if (href) location.assign(href);
         }
         return;
       }
