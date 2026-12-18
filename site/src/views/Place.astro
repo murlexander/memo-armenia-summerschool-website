@@ -15,6 +15,7 @@ import MarginNote from '../components/MarginNote.astro';
 import YouTube from '../components/YouTube.astro';
 import PlaceMap from '../components/PlaceMap.astro';
 import { getLocalSite, getLongreadFor, getLongreadStructure } from '../lib/content.ts';
+import { longreadDescription } from '../lib/meta-description.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
 interface Props {
@@ -31,8 +32,8 @@ const title = page?.data.title ?? site.menu.place;
 // What a shared link is called in a message: the page and the site, as in the browser tab.
 const shareTitle = `${title} — ${site.title}`;
 const contents = (await getLongreadStructure(lang))?.contents ?? [];
-// A shared link describes the longread with its own description, or else with the site's home text.
-const description = page?.data.description ?? site.home.lead ?? undefined;
+// A shared link describes the longread with its own description, else the first sentence of its text.
+const description = longreadDescription(page?.data.description, page?.body, site.title);
 ---
 <Base title={title} description={description} section="place" ogType={page ? 'article' : 'website'} longText={Boolean(page)}>
   <article class="page-shell longread">

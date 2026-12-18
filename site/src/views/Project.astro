@@ -17,6 +17,7 @@ import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
 import { getLocalSite, getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
 import { storyOf } from '../lib/longread.ts';
+import { projectDescription } from '../lib/meta-description.ts';
 import { relatedSizes } from '../lib/tile-sizes.ts';
 import { mapStrings } from '../lib/map.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
@@ -35,6 +36,7 @@ const { data } = project;
 const text = await localizeProject(project, lang);
 const title = text.title ?? ui.pendingTitle;
 const team = text.team.some((name) => name === null) ? null : text.team.join(', ');
+const description = projectDescription(text.history, `${title}. ${ui.team}: ${team ?? ui.pendingName}`);
 
 // One project, one object: its object is shown only when settled; otherwise the same circle as on LOST and FOUND.
 const status = projectObjectStatus(project, owned, claimed);
@@ -122,7 +124,7 @@ const story = storyOf((await getLongreadStructure(lang))?.blocks ?? [], data.id)
 const { menu } = await getLocalSite(lang);
 const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { href: href('pokr-ayrum/', lang), label: menu.place } };
 ---
-<Base title={title} section="found" sectionIndex={false} description={`${title}. ${ui.team}: ${team ?? ui.pendingName}`} longText={Boolean(text.history || text.fromAuthor)}>
+<Base title={title} section="found" sectionIndex={false} description={description} longText={Boolean(text.history || text.fromAuthor)}>
   <article class="page-shell project">
     <p class="back-row"><a class="back-link" href={href('found/', lang)} data-back={JSON.stringify(backTo)}>{`← ${ui.allProjects}`}</a></p>
 

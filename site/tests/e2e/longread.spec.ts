@@ -25,6 +25,21 @@ test('every page carries a share card, and the longread is an article', async ({
   await expect(meta('og:url')).toHaveAttribute('content', /\/en\/found\/$/);
 });
 
+test('the longread and a project describe themselves in the share card, not with the home text', async ({ page }) => {
+  const description = () => page.locator('meta[name="description"]').getAttribute('content');
+  await page.goto(base);
+  const home = await description();
+  // FOUND has no text of its own and keeps the home text, not the camp credit line of the footer.
+  await page.goto(`${base}found/`);
+  expect(await description()).toBe(home);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', home!);
+  await page.goto(longread);
+  expect(await description()).toBe('Это вымышленный текст-заглушка.');
+  expect(await description()).not.toBe(home);
+  await page.goto(`${base}found/primer-proekta-1/`);
+  expect(await description()).toBe('Это вымышленный текст для проверки вёрстки.');
+});
+
 test('the contents list chapters and the topics of the chapter with stories, once per width', async ({ page }) => {
   await page.goto(longread);
   const details = page.locator('.longread-toc details');
