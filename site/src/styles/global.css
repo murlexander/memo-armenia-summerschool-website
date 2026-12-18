@@ -268,12 +268,14 @@ strong, b { font-weight: var(--weight-strong); }
 .title-menu a {
   display: inline-flex; align-items: center;
   min-height: 48px;
-  text-decoration: none;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--muted);
   text-decoration-thickness: .07em;
   text-underline-offset: .07em;
 }
-.title-menu a:hover { text-decoration-line: underline; text-decoration-color: var(--muted); }
-.title-menu a[aria-current] { text-decoration-line: underline; text-decoration-color: var(--clay); }
+.title-menu a:hover { text-decoration-style: solid; }
+.title-menu a[aria-current] { text-decoration-style: solid; text-decoration-color: var(--clay); }
 .title-amp { color: var(--muted); font-weight: var(--weight-regular); }
 
 /* LOST (home) */
