@@ -19,6 +19,7 @@ export default defineConfig({
   // another language than the page's (src/lib/prose-lang.ts). MDX takes the same processor.
   markdown: { processor: satteri({ hastPlugins: [voices, proseLang] }) },
   integrations: [mdx()],
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   devToolbar: { enabled: false },
   vite: {
     server: {

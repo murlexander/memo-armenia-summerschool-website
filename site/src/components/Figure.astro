@@ -32,7 +32,7 @@ const widths = [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000].filt
   {illustration ? (
     <Photo src={src} alt={alt ?? ui.pendingAlt} widths={widths} sizes="(min-width: 1180px) 400px, (min-width: 720px) 300px, 240px" loading={eager ? 'eager' : 'lazy'} />
   ) : (
-    <a class="zoomable" href={large} aria-describedby="lightbox-hint">
+    <a class="zoomable" href={large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
       <Photo
         src={src}
         alt={alt ?? ui.pendingAlt}
