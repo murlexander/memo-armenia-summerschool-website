@@ -3,7 +3,8 @@
 // the listed projects, and only when it has at least two. Chips toggle (OR within a group, AND across groups) and
 // hide the non-matching `ul.catalogue > li`, which carry data-studio (the Russian studio name), data-medium
 // (space-separated keys) and data-shift. The choice lives in the URL query, so a filtered view can be shared and
-// Back returns to it. Without JavaScript the bar stays hidden and every project shows.
+// Back returns to it. The bar ships in the HTML so its space is reserved from the first paint; without JavaScript
+// CSS hides it and every project shows.
 import LangText from './LangText.astro';
 import { catalogueFilterGroups, type Project } from '../lib/content.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
@@ -19,7 +20,7 @@ const ui = uiFor(lang);
 const groups = await catalogueFilterGroups(projects, lang);
 ---
 {groups.length > 0 && (
-  <section class="found-filters" aria-label={ui.filters} data-found-filters data-count-text={ui.filterCount} data-none-text={ui.filterNone} hidden>
+  <section class="found-filters" aria-label={ui.filters} data-found-filters data-count-text={ui.filterCount} data-none-text={ui.filterNone}>
     {groups.map((group) => (
       <div class="filter-group" role="group" aria-labelledby={`filter-${group.key}`}>
         <span class="filter-group-label" id={`filter-${group.key}`}>{group.label}</span>
@@ -125,7 +126,6 @@ const groups = await catalogueFilterGroups(projects, lang);
       apply();
     });
 
-    root.hidden = false;
     apply();
     for (const group of chipGroups.values()) reveal(group);
   }

@@ -266,6 +266,22 @@ test('the server-rendered object field keeps usable project links without JavaSc
   }
 });
 
+test('the FOUND filter bar is visible from the start and hides without JavaScript', async ({ browser, baseURL, page }) => {
+  await page.goto(`${base}found/`);
+  const bar = page.locator('.found-filters');
+  await expect(bar).toBeVisible();
+  expect(await bar.getAttribute('hidden')).toBeNull();
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const noJs = await context.newPage();
+    await noJs.goto(`${base}found/`);
+    await expect(noJs.locator('.found-filters')).toBeHidden();
+    await expect(noJs.locator('ul.catalogue > li').first()).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 test('without JavaScript a phone reaches every object of the server layout', async ({ browser, baseURL }) => {
   // The server lays the field out for 1024px; on a narrower screen the cards wrap instead of running past its edge.
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL, viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });

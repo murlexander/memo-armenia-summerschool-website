@@ -1200,7 +1200,9 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 /* FOUND opens on its filters, under the header word that names it, and the tiles follow close below (Alex, 2026-12-09). */
 .found-filters { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1.5rem; margin: 0; }
 .found-filters ~ .catalogue { margin-top: var(--step-3); }
-.found-filters[hidden], .filter-reset[hidden] { display: none; }
+.filter-reset[hidden] { display: none; }
+/* Without JavaScript the bar hides and every project shows, as a plain list. */
+html:not(.js) .found-filters { display: none; }
 /* With no filter on, the count line is empty and takes no room. */
 .filter-status:has([data-filter-count]:empty):has(.filter-reset[hidden]) { min-height: 0; }
 .filter-group { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; }
