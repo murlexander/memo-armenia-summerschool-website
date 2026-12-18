@@ -37,11 +37,17 @@ Source materials (Google Drive) and editorial records stay outside this public r
 
 From `site/` (Node 22.23 or later): `npm ci`, then
 
-- `npm run dev` for the dev server, at `/memo-armenia-summerschool-website/`;
+- `npm run dev` for the dev server, at `/memo-armenia-summerschool-website/` (or `SITE_BASE`);
 - `npm run validate` to check content, run unit tests, type-check and build into `site/dist/`;
 - `npm run test:e2e` for the Playwright smoke tests against that build (`npx playwright install chromium` once).
 
 By default the site builds from the fictional fixture in `site/src/content/`. To build from another content directory, set `SITE_CONTENT_DIR` to its absolute path.
+
+`SITE_URL` and `SITE_BASE` set the public address and base path used in every internal link, asset and share card. They default to `https://murlexander.github.io` and `/memo-armenia-summerschool-website/`. For the planned subdomain at the root:
+```sh
+SITE_URL=https://your-subdomain.example SITE_BASE=/ npm run build
+```
+Use the same values for `npm run dev` or `npx astro preview`.
 
 **Team alpha.** A preview build includes unpublished content, so it must be written outside this repository:
 

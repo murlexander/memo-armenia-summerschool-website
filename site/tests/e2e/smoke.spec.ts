@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 
 async function expectNoHorizontalScroll(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

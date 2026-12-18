@@ -2,7 +2,7 @@
 // stranded letter, labels and captions that stay on the screen, and maps that keep a readable scale.
 import { expect, test, type Page } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 const project = `${base}found/primer-proekta-1/`;
 // The fixture's project with five process photos of every shape (a panorama, portraits, a square), and the one with a
 // single tall process photo; both in the fixture's studio, so each lists the other below.

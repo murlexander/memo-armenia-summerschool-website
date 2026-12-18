@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 const longread = `${base}pokr-ayrum/`;
 // The contents stand beside the text from 960px; the found objects take the margins from 1180px.
 const railed = (page: Page) => (page.viewportSize()?.width ?? 0) >= 960;
@@ -10,7 +10,7 @@ test('every page carries a share card, and the longread is an article', async ({
   await page.goto(longread);
   await expect(meta('og:type')).toHaveAttribute('content', 'article');
   await expect(meta('og:title')).toHaveAttribute('content', 'Покр Айрум');
-  await expect(meta('og:url')).toHaveAttribute('content', /^https:\/\/[^/]+\/memo-armenia-summerschool-website\/pokr-ayrum\/$/);
+  await expect(meta('og:url')).toHaveAttribute('content', new RegExp(`^https://[^/]+${base}pokr-ayrum/$`));
   await expect(meta('og:locale')).toHaveAttribute('content', 'ru_RU');
   await expect(meta('og:site_name')).toHaveAttribute('content', /Lost & Found/);
   await expect(meta('og:description')).toHaveAttribute('content', /.+/);
@@ -19,7 +19,7 @@ test('every page carries a share card, and the longread is an article', async ({
 
   await page.goto(base);
   await expect(meta('og:type')).toHaveAttribute('content', 'website');
-  await expect(meta('og:url')).toHaveAttribute('content', /\/memo-armenia-summerschool-website\/$/);
+  await expect(meta('og:url')).toHaveAttribute('content', new RegExp(`^https://[^/]+${base}$`));
   await page.goto(`${base}en/found/`);
   await expect(meta('og:locale')).toHaveAttribute('content', 'en_US');
   await expect(meta('og:url')).toHaveAttribute('content', /\/en\/found\/$/);
@@ -290,7 +290,7 @@ test('without JavaScript the contents, the share links and the ways on still wor
     await expect(page.locator('.longread-toc .toc-list a').first()).toBeVisible();
     const row = page.locator('.longread-end .share-row');
     const telegram = await row.locator('a[data-share-network="telegram"]').getAttribute('href');
-    expect(decodeURIComponent(telegram ?? '')).toMatch(/https:\/\/[^/]+\/memo-armenia-summerschool-website\/pokr-ayrum\//);
+    expect(decodeURIComponent(telegram ?? '')).toMatch(new RegExp(`https://[^/]+${base}pokr-ayrum/`));
     await expect(row.locator('a[data-share-instagram]')).toBeHidden();
   } finally {
     await context.close();

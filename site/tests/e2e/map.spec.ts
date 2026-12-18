@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 
 for (const lang of ['', 'en/']) {
   test(`the map of places on /${lang}pokr-ayrum/ links to project pages`, async ({ page, request }) => {

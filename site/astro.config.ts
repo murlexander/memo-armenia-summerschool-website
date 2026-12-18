@@ -1,15 +1,15 @@
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import { satteri } from '@astrojs/markdown-satteri';
-import { contentDir, isPreview, previewDirs, siteDir } from './src/lib/build-env.ts';
+import { contentDir, isPreview, previewDirs, siteBase, siteDir, siteUrl } from './src/lib/build-env.ts';
 import { voices } from './src/lib/voices.ts';
 
 const preview = isPreview();
 const dirs = preview ? previewDirs() : undefined;
 
 export default defineConfig({
-  site: 'https://murlexander.github.io',
-  base: '/memo-armenia-summerschool-website/',
+  site: siteUrl(),
+  base: siteBase(),
   trailingSlash: 'always',
   output: 'static',
   build: { format: 'directory' },

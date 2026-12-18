@@ -13,6 +13,21 @@ export function isPreview(env: Env = process.env): boolean {
   return env.SITE_PREVIEW === '1';
 }
 
+const defaultSiteUrl = 'https://murlexander.github.io';
+const defaultSiteBase = '/memo-armenia-summerschool-website/';
+
+/** Public origin for canonical and share links: SITE_URL or the GitHub Pages address. */
+export function siteUrl(env: Env = process.env): string {
+  return env.SITE_URL || defaultSiteUrl;
+}
+
+/** Base path every page and asset lives under: SITE_BASE or the GitHub Pages subpath. */
+export function siteBase(env: Env = process.env): string {
+  const value = env.SITE_BASE || defaultSiteBase;
+  const path = value.startsWith('/') ? value : `/${value}`;
+  return path.endsWith('/') ? path : `${path}/`;
+}
+
 /** Absolute content directory: SITE_CONTENT_DIR or the public fixture in site/src/content. */
 export function contentDir(env: Env = process.env): string {
   const value = env.SITE_CONTENT_DIR;

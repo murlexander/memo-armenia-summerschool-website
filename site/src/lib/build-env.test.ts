@@ -3,7 +3,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { previewDirs, repoDir } from './build-env.ts';
+import { previewDirs, repoDir, siteBase, siteUrl } from './build-env.ts';
+
+test('the site address and base path come from the environment, with today\'s defaults', () => {
+  assert.equal(siteUrl({}), 'https://murlexander.github.io');
+  assert.equal(siteBase({}), '/memo-armenia-summerschool-website/');
+  assert.equal(siteUrl({ SITE_URL: 'https://example.org' }), 'https://example.org');
+  assert.equal(siteBase({ SITE_BASE: '/' }), '/');
+  assert.equal(siteBase({ SITE_BASE: '/sub' }), '/sub/');
+  assert.equal(siteBase({ SITE_BASE: 'sub/' }), '/sub/');
+});
 
 test('preview output must not overlap the repository or the content directory', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'site-preview-'));

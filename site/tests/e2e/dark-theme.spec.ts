@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 
 /** WCAG relative luminance of a computed `rgb(…)` colour. */
 function luminance(rgb: string): number {

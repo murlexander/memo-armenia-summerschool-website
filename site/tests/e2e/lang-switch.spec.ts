@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 
 async function openProject(page: Page) {
   await page.goto(`${base}found/`);

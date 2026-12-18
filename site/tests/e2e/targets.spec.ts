@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 // reaches it (elementFromPoint), so a hit area grown past the visible box counts, and one covered by something else
 // doesn't. A grown hit area must not reach over another link or button. The map's markers are the one exception
 // (the map picks the nearest marker for a finger) and are not measured here.
-const base = '/memo-armenia-summerschool-website/';
+import { base } from './base.ts';
 const longread = `${base}pokr-ayrum/`;
 const railed = (page: Page) => (page.viewportSize()?.width ?? 0) >= 960;
 
