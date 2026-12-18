@@ -4,10 +4,10 @@
 // screen, the density of 2× (as phoneAt2x in density.ts). Each grid's tile width is worked out below from its CSS,
 // screen width by screen width; change them together.
 /** The zoom of a cover in its square (global.css, .catalogue-photo img). */
-export const COVER_ZOOM = 1.11;
+const COVER_ZOOM = 1.11;
 
 /** From a screen width up (px), the tile's width as a CSS length; the last step, from 0, is the phone's. */
-export type TileStep = readonly [minWidth: number, width: string];
+type TileStep = readonly [minWidth: number, width: string];
 
 /** Steps from 720px up are a tablet's or a computer's; below it a phone's, where a 3× screen takes the 2× file. */
 export function tileSizes(steps: readonly TileStep[]): string {

@@ -9,7 +9,7 @@ export type FilterKey = (typeof filterKeys)[number];
 export type FilterState = Record<FilterKey, string[]>;
 
 /** What one catalogue entry offers to the filter (its `data-studio`, `data-medium`, `data-shift`). */
-export type FilterFacets = Record<FilterKey, string[]>;
+type FilterFacets = Record<FilterKey, string[]>;
 
 export const emptyFilter = (): FilterState => ({ studio: [], medium: [], shift: [] });
 

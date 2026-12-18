@@ -15,12 +15,12 @@
 import type { SatteriProcessorOptions } from '@astrojs/markdown-satteri';
 import { statementEdits } from './quotes.ts';
 
-export type HastText = { type: 'text'; value: string };
+type HastText = { type: 'text'; value: string };
 export type HastElement = { type: 'element'; tagName: string; properties?: Record<string, unknown> | null; children: HastNode[] };
 export type HastNode = HastText | HastElement | { type: string };
 
 /** A speaker line is a name and a few words about the person, never a sentence of the essay. */
-export const SPEAKER_MAX = 140;
+const SPEAKER_MAX = 140;
 /** What ends a speaker line: a colon, or the Armenian mark that does a colon's work. */
 const lineEnd = /[:․]$/;
 

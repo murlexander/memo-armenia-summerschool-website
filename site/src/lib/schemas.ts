@@ -7,7 +7,7 @@ import { mediums, shifts } from './media-kinds.ts';
 const nonEmpty = z.string().trim().min(1);
 const asciiId = (prefix: string) => z.string().regex(new RegExp(`^${prefix}[0-9]+$`), `must look like ${prefix}001`);
 
-export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // Fields a project needs before it can be shown publicly. Checked for published projects
 // by the schema, and for every project by check-content in preview mode.
@@ -174,8 +174,6 @@ export const siteSchema = z.object({
   }),
 });
 
-export type SiteData = z.infer<typeof siteSchema>;
-
 // Map of places: map.yaml (places, from the team's map) and map-base.json (the drawing under them,
 // from OpenStreetMap and SRTM relief), loaded together as one entry. Both are optional in a content directory.
 const latitude = z.number().min(-90).max(90);
@@ -185,8 +183,8 @@ const bbox = z
   .object({ west: longitude, south: latitude, east: longitude, north: latitude })
   .refine((box) => box.west < box.east && box.south < box.north, { message: 'needs west < east and south < north' });
 
-export const mapPlaceKinds = ['project', 'note', 'camp'] as const;
-export const mapFeatureKinds = ['contour', 'contour-index', 'water', 'cliff', 'stream', 'river', 'track', 'path', 'road', 'road-major', 'rail', 'cableway', 'building'] as const;
+const mapPlaceKinds = ['project', 'note', 'camp'] as const;
+const mapFeatureKinds = ['contour', 'contour-index', 'water', 'cliff', 'stream', 'river', 'track', 'path', 'road', 'road-major', 'rail', 'cableway', 'building'] as const;
 
 export const mapPlaceSchema = z.object({
   id: asciiId('pl'),
@@ -201,7 +199,7 @@ export const mapPlaceSchema = z.object({
   translations: z.object({ en: z.object({ name: nonEmpty }).optional(), hy: z.object({ name: nonEmpty }).optional() }).default({}),
 });
 
-export const mapBaseSchema = z.object({
+const mapBaseSchema = z.object({
   attribution: nonEmpty,
   /** Everything is drawn within the extent; the full map shows the frame. */
   extent: bbox,

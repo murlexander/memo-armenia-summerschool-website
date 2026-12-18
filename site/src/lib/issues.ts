@@ -5,7 +5,7 @@
 export const projectIssueCodes = ['title-tentative', 'team-unconfirmed', 'not-in-sheet', 'object-disputed', 'text-draft'] as const;
 /** Problems recorded by hand in an object's `issues` list. */
 export const objectIssueCodes = ['object-disputed', 'cutout-check'] as const;
-export type IssueCode = (typeof projectIssueCodes)[number] | (typeof objectIssueCodes)[number];
+type IssueCode = (typeof projectIssueCodes)[number] | (typeof objectIssueCodes)[number];
 
 /**
  * One project, one object. In the team preview a project's place on LOST and FOUND shows its object only
@@ -16,7 +16,6 @@ export type ObjectStatus = (typeof objectStatuses)[number];
 
 /** Project text fields the index can mark as missing or unconfirmed (shown as placeholders in the preview). */
 export const uncertainFields = ['title', 'team', 'materials', 'history', 'fromAuthor'] as const;
-export type UncertainField = (typeof uncertainFields)[number];
 
 /**
  * The status the index gives a project, or, without one, the status its objects imply: settled only when

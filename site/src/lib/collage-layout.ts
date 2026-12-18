@@ -2,7 +2,7 @@
 // Ported from prototype/lib/collage-layout.ts without the placeholder-shape atlas logic.
 import { phoneAt2x } from './density.ts';
 
-export type VisibleBounds = {
+type VisibleBounds = {
   x: number;
   y: number;
   width: number;
@@ -51,7 +51,7 @@ export type CollagePlacement = {
   layer: number;
 };
 
-export type CollageLayout = {
+type CollageLayout = {
   canvasHeight: number;
   densityColumns: number;
   placements: CollagePlacement[];
@@ -563,7 +563,7 @@ export function storyAlignment(card: { x: number; width: number }, fieldWidth: n
 export const SERVER_WIDTH = 1024;
 export const SERVER_SEED = 20261112;
 /** A placeholder circle fills its link rectangle rather than the box an object would, so it reads as a marker. */
-export const CIRCLE_SCALE = CORE;
+const CIRCLE_SCALE = CORE;
 
 /** Inline styles and attributes of one card, shared by the build's markup and the browser's layout. */
 export function cardLayout(object: Pick<FieldGeometry, 'intrinsicSize' | 'visibleAlphaBounds'>, placement: CollagePlacement, fieldWidth: number, index: number) {

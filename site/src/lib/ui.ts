@@ -96,7 +96,7 @@ const ru = {
   pendingAlt: 'Описание изображения готовится',
 };
 
-export type UiStrings = { [K in keyof typeof ru]: string };
+type UiStrings = { [K in keyof typeof ru]: string };
 
 const en: UiStrings = {
   lang: 'en',

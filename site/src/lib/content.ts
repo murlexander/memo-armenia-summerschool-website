@@ -197,8 +197,6 @@ async function translateProject(project: Project, lang: Lang): Promise<ProjectTe
   };
 }
 
-export type LocalProject = Awaited<ReturnType<typeof localizeProject>>;
-
 /** null: not translated yet. */
 export function localizeObject(object: MuseumObject, lang: Lang): { label: string | null; alt: string | null } {
   const { label, alt } = object.data;
@@ -212,7 +210,7 @@ export async function getLongreadFor(lang: Lang) {
   return page && visible(page) ? page : undefined;
 }
 
-export type LongreadStructure = { blocks: StoryBlock[]; contents: ContentsItem[] };
+type LongreadStructure = { blocks: StoryBlock[]; contents: ContentsItem[] };
 
 const longreadStructures = new Map<Lang, Promise<LongreadStructure | undefined>>();
 
@@ -252,7 +250,7 @@ export async function projectPages() {
     .filter(({ props }) => props.owned.length > 0 || preview);
 }
 
-export type FilterGroup = {
+type FilterGroup = {
   key: FilterKey;
   label: string;
   options: { value: string; label: string }[];

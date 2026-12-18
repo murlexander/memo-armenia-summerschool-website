@@ -50,7 +50,7 @@ function realPathLoose(target: string): string {
   return path.join(fs.realpathSync.native(existing), ...rest);
 }
 
-export function isInside(child: string, parent: string): boolean {
+function isInside(child: string, parent: string): boolean {
   const relative = path.relative(realPathLoose(parent), realPathLoose(child));
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }

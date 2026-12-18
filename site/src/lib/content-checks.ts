@@ -7,7 +7,7 @@ import { parse as parseYaml } from 'yaml';
 import { z } from 'astro/zod';
 import { mapPlaceSchema, missingProjectFields, objectSchema, pageSchema, projectSchema, siteSchema } from './schemas.ts';
 
-export type CheckResult = { errors: string[]; warnings: string[]; summary: string };
+type CheckResult = { errors: string[]; warnings: string[]; summary: string };
 
 const pathString = () => z.string().min(1);
 const projectFileSchema = projectSchema(pathString);
@@ -20,7 +20,7 @@ function readYaml(file: string): unknown {
   return parseYaml(fs.readFileSync(file, 'utf8'));
 }
 
-export function splitFrontmatter(source: string): { data: unknown; body: string } {
+function splitFrontmatter(source: string): { data: unknown; body: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(source);
   if (!match) return { data: {}, body: source };
   return { data: parseYaml(match[1]) ?? {}, body: match[2] };

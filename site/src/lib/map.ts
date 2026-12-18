@@ -4,11 +4,11 @@ import type { MapData, MapPlace } from './schemas.ts';
 import type { Lang } from './ui.ts';
 
 export type Box = { west: number; south: number; east: number; north: number };
-export type Point = { x: number; y: number };
-export type Direction = 'north' | 'south' | 'east' | 'west';
+type Point = { x: number; y: number };
+type Direction = 'north' | 'south' | 'east' | 'west';
 
 /** Drawing width in SVG units; the height follows the frame's proportions. */
-export const viewWidth = 1000;
+const viewWidth = 1000;
 
 const metresPerDegreeLat = 110_540;
 const metresPerDegreeLon = (lat: number) => 111_320 * Math.cos((lat * Math.PI) / 180);
@@ -146,7 +146,7 @@ export function tallerFrame(frame: Box, extent: Box, ratio: number): Box {
   return { ...frame, south: midLat - half, north: midLat + half };
 }
 
-export type LaidOutPlace = MapPlace & {
+type LaidOutPlace = MapPlace & {
   /** Shown on the dot and in the list; the camp has none. */
   number: number | null;
   anchor: Point;

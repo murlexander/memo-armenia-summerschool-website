@@ -5,7 +5,7 @@
 
 import type { Lang } from './ui.ts';
 
-export interface LangRun {
+interface LangRun {
   text: string;
   /** Set only on a run whose language differs from the page's. */
   lang?: Lang;

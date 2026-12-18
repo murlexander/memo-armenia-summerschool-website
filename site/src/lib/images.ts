@@ -4,7 +4,7 @@
 import { getImage } from 'astro:assets';
 import type { GetImageResult, UnresolvedImageTransform } from 'astro';
 
-export interface ImagePair {
+interface ImagePair {
   /** Exactly what `<Image format="webp">` makes: the `<img>` and the fallback. */
   webp: GetImageResult;
   /** Read only its `srcSet`: Astro makes the full-size `src` file only when something asks for it. */
