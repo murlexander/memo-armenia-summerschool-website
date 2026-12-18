@@ -13,6 +13,7 @@ import Pending from '../components/Pending.astro';
 import PlaceMap from '../components/PlaceMap.astro';
 import ProjectTile from '../components/ProjectTile.astro';
 import JustifiedRows from '../components/JustifiedRows.astro';
+import NearImages from '../components/NearImages.astro';
 import Prose from '../components/Prose.astro';
 import YouTube from '../components/YouTube.astro';
 import { getLocalSite, getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
@@ -239,8 +240,8 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
           <h2 id="process" class="visually-hidden">{ui.processPhotos}</h2>
           <ul class="side-photos" data-justify="beside" style={`--columns: ${sideColumns}`}>
             {process.map((photo) => (
-              <li>
-                <a class="zoomable" href={photo.large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
+              <li data-near="no" style={`--ratio: ${(photo.src.width / photo.src.height).toFixed(4)}`}>
+                <a class="zoomable" href={photo.large} aria-label={photo.alt} aria-describedby="lightbox-hint" data-astro-prefetch="false">
                   <Photo src={photo.src} alt={photo.alt} widths={[320, 480, 640, 960, 1280]} sizes={sideSizes} placeholder />
                 </a>
               </li>
@@ -266,8 +267,8 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
         <h2 id="process" class="visually-hidden">{ui.processPhotos}</h2>
         <ul class="process-row" data-justify="row">
           {process.map((photo) => (
-            <li>
-              <a class="zoomable" href={photo.large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
+            <li data-near="no" style={`--ratio: ${(photo.src.width / photo.src.height).toFixed(4)}`}>
+              <a class="zoomable" href={photo.large} aria-label={photo.alt} aria-describedby="lightbox-hint" data-astro-prefetch="false">
                 <Photo src={photo.src} alt={photo.alt} widths={[320, 480, 640, 960, 1280, 1600]} sizes={processSizes(photo.src)} placeholder />
               </a>
             </li>
@@ -312,6 +313,7 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
       </section>
     )}
   </article>
+  <NearImages />
   <Lightbox />
 </Base>
 

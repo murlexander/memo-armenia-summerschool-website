@@ -299,8 +299,11 @@ strong, b { font-weight: var(--weight-strong); }
   .home-keywords, .kw-stage { margin-top: 1.1rem; }
 }
 
-/* A card's image waits until the card is near the screen (NearImages.astro). A printed page shows them all. */
+/* An image waits until its card or photo is near the screen (NearImages.astro). A printed page shows them all. */
 @media screen { html.js [data-near="no"] img { display: none; } }
+html.js .process-row:not(.justified) li[data-near="no"] { width: min(calc(clamp(9rem, 22vw, 20rem) * var(--ratio)), 92vw); aspect-ratio: var(--ratio); }
+html.js .process-row.justified li[data-near="no"], html.js .side-photos li[data-near="no"] { aspect-ratio: var(--ratio); }
+html.js .process-row li[data-near="no"] > a, html.js .side-photos li[data-near="no"] > a { aspect-ratio: var(--ratio); }
 
 /* Object field (ObjectField.astro, docs/collage-algorithm.md) */
 .object-field { position: relative; width: 100%; margin-top: clamp(1rem, 3vw, 3rem); isolation: isolate; overflow-x: clip; }

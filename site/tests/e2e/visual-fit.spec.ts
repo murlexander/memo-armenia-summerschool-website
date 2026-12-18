@@ -9,6 +9,11 @@ const project = `${base}found/primer-proekta-1/`;
 const rows = `${base}found/primer-proekta-4/`;
 const lone = `${base}found/primer-proekta-5/`;
 
+const revealPhotos = async (page: Page) => {
+  await page.locator('.process-row').scrollIntoViewIfNeeded();
+  await expect(page.locator('.process-row li[data-near="no"]')).toHaveCount(0);
+};
+
 const photosOf = (page: Page) => page.locator('.process-row img').evaluateAll((images) => images.map((image) => {
   const box = image.getBoundingClientRect();
   return {
@@ -25,6 +30,7 @@ test('process photos below the texts keep their own proportions, uncropped, and 
   await expect(page.locator('.process-row')).toHaveClass(/justified/);
   for (const width of [360, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
+    await revealPhotos(page);
     await expect.poll(async () => {
       const photos = await photosOf(page);
       const list = await page.locator('.process-row').evaluate((element) => element.getBoundingClientRect().width);
@@ -43,6 +49,7 @@ test('process photos below the texts keep their own proportions, uncropped, and 
 test('a lone process photo is no taller than most of a phone\'s screen, and keeps its height as the toolbar comes and goes', async ({ page }, info) => {
   test.skip(!info.project.use.isMobile, 'the cap matters on a phone, where the photo fills the width');
   await page.goto(lone);
+  await revealPhotos(page);
   const photo = page.locator('.process-row img');
   await expect(photo).toHaveCount(1);
   const screen = page.viewportSize()!;
@@ -59,6 +66,7 @@ test('a lone process photo is no taller than most of a phone\'s screen, and keep
 test('a process photo asks for a file as wide as it is shown', async ({ page }) => {
   for (const path of [project, rows, lone]) {
     await page.goto(path);
+    await revealPhotos(page);
     for (const photo of await photosOf(page)) expect(photo.sizes).toBe(`${Math.ceil(photo.width)}px`);
   }
 });
