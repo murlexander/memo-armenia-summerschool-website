@@ -31,7 +31,6 @@ export async function getFieldObjects(lang: Lang): Promise<FieldObject[]> {
       label: title,
       note: status === 'unknown' ? ui.noObject : ui.objectUncertain,
       projectTitle: title,
-      alt: '',
       placeholder: status,
       ...CIRCLE,
     };
@@ -53,7 +52,6 @@ async function fieldObject({ object, project }: ObjectEntry, lang: Lang): Promis
     href: projectHref(project.data.slug, lang),
     label: text.label ?? ui.pendingTitle,
     projectTitle: projectTitle ?? ui.pendingTitle,
-    alt: text.alt ?? ui.pendingAlt,
     image: {
       src: image.src,
       srcset: image.srcSet.attribute,
