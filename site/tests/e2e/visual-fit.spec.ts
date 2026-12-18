@@ -183,3 +183,18 @@ test('on a wide screen the map and its list stand together', async ({ page }) =>
   const lists = await page.locator('#map .place-map-lists').boundingBox();
   expect(lists!.x - (figure!.x + figure!.width)).toBeLessThanOrEqual(48.5);
 });
+
+test('a process photo that waits to load holds exactly the place it takes once loaded', async ({ page }) => {
+  const boxes = () => page.locator('.process-row li').evaluateAll((items) => items.map((item) => {
+    const box = item.getBoundingClientRect();
+    return { x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height };
+  }));
+  for (const path of [project, rows, lone]) {
+    await page.goto(path);
+    await expect(page.locator('.process-row li[data-near="no"]').first(), path).toBeAttached();
+    const waiting = await boxes();
+    await revealPhotos(page);
+    await expect.poll(async () => (await boxes()).every((box, i) => (['x', 'y', 'width', 'height'] as const)
+      .every((key) => Math.abs(box[key] - waiting[i][key]) <= 1)), path).toBe(true);
+  }
+});

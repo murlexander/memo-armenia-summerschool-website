@@ -30,3 +30,23 @@ test('a project description is the first sentence of its history', () => {
   assert.equal(projectDescription('Вымышленная история проекта. Второй абзац.', 'Старое'), 'Вымышленная история проекта.');
   assert.equal(projectDescription(null, 'Старое'), 'Старое');
 });
+
+test('direct speech, an ellipsis and an abbreviation go on into the same sentence when the next word is lowercase', () => {
+  assert.equal(firstSentence('«Где ты?» — спросила бабушка. Потом ушла.'), '«Где ты?» — спросила бабушка.');
+  assert.equal(firstSentence('Он ждал... и ждал. Потом ушёл.'), 'Он ждал... и ждал.');
+  assert.equal(firstSentence('Высота 30 см. Потом выше.'), 'Высота 30 см.');
+  assert.equal(firstSentence('Ему было 5. Потом 6.'), 'Ему было 5.');
+  assert.equal(firstSentence('Его учил проф. Иванов. Потом другие.'), 'Его учил проф. Иванов.');
+});
+
+test('a description is the first paragraph only, capped at a word, and an Armenian plain colon ends a sentence', () => {
+  assert.equal(firstSentence('Без точки\n\nВторой абзац.'), 'Без точки');
+  const long = firstSentence(`${'слово '.repeat(60)}конец.`);
+  assert.ok(long.length <= 200 && long.endsWith('слово…'), long);
+  assert.equal(firstSentence('Առաջին նախադասություն: Երկրորդը:'), 'Առաջին նախադասություն:');
+});
+
+test('the first paragraph skips MDX comments, multi-line imports and components, and keeps a paragraph that starts with a tag', () => {
+  const mdx = `import {\n  a,\n  b,\n} from './x.ts';\n{/* note\n   for the team */}\n<Figure\n  src={a}\n  alt="x"\n/>\n<StoryProjects ids={['p1']}>\n  <Inner />\n  Текст внутри.\n</StoryProjects>\n\n<span lang="hy">Տուն</span> значит дом. Дальше.\n`;
+  assert.equal(firstSentence(firstParagraph(mdx)), 'Տուն значит дом.');
+});

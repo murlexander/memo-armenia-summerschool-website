@@ -14,14 +14,15 @@ type Props = Omit<LocalImageProps, 'format' | 'quality'> & {
   placeholder?: boolean;
 };
 
-const { placeholder = false } = Astro.props;
-const { webp, avif } = await webpAndAvif(Astro.props as UnresolvedImageTransform);
+// `placeholder` is this component's own: Astro would pass an unknown prop on to the <img>.
+const { placeholder = false, ...props } = Astro.props;
+const { webp, avif } = await webpAndAvif(props as UnresolvedImageTransform);
 const additional: HTMLAttributes<'img'> = webp.srcSet.values.length > 0 ? { srcset: webp.srcSet.attribute } : {};
 const { class: className, style, ...attributes } = { ...additional, ...webp.attributes };
-const blur = placeholder ? await blurDataUri((Astro.props.src as ImageMetadata & { fsPath?: string }).fsPath) : undefined;
+const blur = placeholder ? await blurDataUri((props.src as ImageMetadata & { fsPath?: string }).fsPath) : undefined;
 const backdrop = blur ? `background:url(${blur}) center/cover no-repeat` : undefined;
 ---
 <picture>
-  <source type="image/avif" srcset={avif.srcSet.values.length > 0 ? avif.srcSet.attribute : avif.src} sizes={Astro.props.sizes} />
+  <source type="image/avif" srcset={avif.srcSet.values.length > 0 ? avif.srcSet.attribute : avif.src} sizes={props.sizes} />
   <img src={webp.src} {...attributes} class={className} style={[style, backdrop].filter(Boolean).join(';') || undefined} />
 </picture>
