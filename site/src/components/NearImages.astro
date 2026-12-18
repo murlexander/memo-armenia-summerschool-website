@@ -1,10 +1,10 @@
 ---
-// The picture lists (the LOST field, the FOUND catalogue, a project page's process photos) load an image only once its
-// item comes within 400px of the screen. Not a list that scrolls sideways, such as a project's other projects on a
-// phone: the 400px reach the page, not the inside of a scrolling list, so its cards would wait until scrolled into view. A browser's own lazy loading starts 1250–2500px ahead,
-// which on a phone fetches several screens of pictures before the visitor has scrolled at all. An item marked
-// data-near="no" keeps its image out of the layout (global.css), so the browser does not fetch it; without JavaScript
-// the mark does nothing and lazy loading applies.
+// The picture lists (the LOST field, the FOUND catalogue, a project page's process photos) load an image only once
+// its item comes within 400px of the screen. A browser's own lazy loading starts 1250–2500px ahead, which on a phone
+// fetches several screens of pictures before the visitor has scrolled at all. An item marked data-near="no" keeps its
+// image out of the layout (global.css), so the browser does not fetch it; without JavaScript the mark does nothing and
+// lazy loading applies. A list that scrolls sideways, such as a project's other projects on a phone, is not marked:
+// the 400px margin reaches past the screen's edges but not past the edges of a scrolling list.
 ---
 <script>
   const observer = new IntersectionObserver((entries) => {
