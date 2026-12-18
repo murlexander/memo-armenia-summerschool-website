@@ -202,9 +202,29 @@ test('the share row links to each network with this page’s address and copies 
   for (const href of hrefs) expect(decodeURIComponent(href), href).not.toContain('#map');
   await expect(row.getByRole('link', { name: 'Поделиться в Telegram' })).toBeVisible();
 
+  const button = row.locator('[data-share-copy]');
+  const rowBefore = (await row.boundingBox())!;
   await row.getByRole('button', { name: 'Скопировать ссылку' }).click();
+  await expect(button).toHaveAccessibleName('Скопировано');
   await expect(row.getByRole('status')).toHaveText('Ссылка скопирована');
+  expect((await row.boundingBox())!.height).toBeCloseTo(rowBefore.height, 1);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(here);
+  await expect(button).toHaveAccessibleName('Скопировать ссылку', { timeout: 3000 });
+});
+
+test('copying the link in the contents margin says so in place without moving the share links', async ({ page, context }) => {
+  test.skip(!railed(page), 'the contents stand beside the text from 960px');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(longread);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 3));
+  const row = page.locator('.longread-rail .share-row');
+  const button = row.locator('[data-share-copy]');
+  const before = (await row.boundingBox())!;
+  await button.click();
+  await expect(button).toHaveAccessibleName('Скопировано');
+  await expect(row.getByRole('status')).toHaveText('Ссылка скопирована');
+  expect((await row.boundingBox())!.height).toBeCloseTo(before.height, 1);
+  expect((await row.boundingBox())!.y).toBeCloseTo(before.y, 1);
 });
 
 test('when the clipboard refuses, the share row shows the address to copy by hand', async ({ page }) => {

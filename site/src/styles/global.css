@@ -952,7 +952,12 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .share-network:focus-visible, .share-pill:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
 .share-pill-primary { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .share-icon { display: block; }
-.share-status { flex-basis: 100%; min-height: 1.3em; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.share-status { flex-basis: 100%; margin: 0; color: var(--muted); font-size: var(--text-sm); }
+.share-status:empty { display: none; }
+.share-copy { display: inline-grid; align-items: center; justify-items: start; }
+.share-copy > span { grid-area: 1 / 1; }
+.share-copy-done, .share-copy[data-copied] .share-copy-label { visibility: hidden; }
+.share-copy[data-copied] .share-copy-done { visibility: visible; }
 .share-fallback { flex-basis: 100%; min-width: 0; min-height: 48px; padding: 0 .8rem; border: 1.5px solid var(--line); border-radius: .5rem; background: var(--paper-light); color: var(--ink); font: inherit; font-size: var(--text-sm); }
 /* Under the contents in the margin: the same controls in less room, without their frames. Each is a 48px target:
    «Скопировать ссылку» reaches 4px up into the room above it, and the marks stand 48px apart, the first one's glyph on
@@ -967,7 +972,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @container (max-width: 202.98px) { .share-row-compact .share-networks { max-width: calc(3 * 48px); } }
 .share-row-compact .share-network { width: 100%; min-height: 48px; border: 0; border-radius: .5rem; background: none; color: var(--muted); }
 .share-row-compact .share-network:hover { color: var(--ink); }
-.share-row-compact .share-status:empty { min-height: 0; }
 
 /* 404 */
 .not-found h1 { margin-bottom: 1rem; }

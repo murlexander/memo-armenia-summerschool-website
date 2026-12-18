@@ -31,7 +31,10 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
     {!compact && (
       <button type="button" class="share-pill share-pill-primary" data-share-native hidden>{ui.shareNative}</button>
     )}
-    <button type="button" class="share-pill" data-share-copy>{ui.copyLink}</button>
+    <button type="button" class="share-pill share-copy" data-share-copy>
+      <span class="share-copy-label">{ui.copyLink}</span>
+      <span class="share-copy-done">{ui.copied}</span>
+    </button>
     <ul class="share-networks">
       {shareNetworks.map((network) => (
         <li>
@@ -60,29 +63,44 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
     const pageUrl = () => location.origin + location.pathname;
     const status = row.querySelector<HTMLElement>('[data-share-status]');
     const fallback = row.querySelector<HTMLInputElement>('[data-share-fallback]');
+    const copyButton = row.querySelector<HTMLButtonElement>('[data-share-copy]');
     let timer = 0;
+    let copiedTimer = 0;
 
-    const say = (text: string | undefined, keep = false) => {
+    const say = (text: string | undefined, { keep = false, hidden = false } = {}) => {
       if (!status) return;
       window.clearTimeout(timer);
       status.textContent = text ?? '';
-      if (!keep) timer = window.setTimeout(() => { status.textContent = ''; }, 4000);
+      status.classList.toggle('visually-hidden', hidden && Boolean(text));
+      if (!keep) {
+        timer = window.setTimeout(() => {
+          status.textContent = '';
+          status.classList.remove('visually-hidden');
+        }, 4000);
+      }
     };
     // Copies the page's address; if the browser refuses, shows it in a field, selected, to copy by hand.
-    const copy = async (message: string | undefined, keep = false) => {
+    const copy = async (message: string | undefined, options: { keep?: boolean; hidden?: boolean } = {}) => {
       const url = pageUrl();
       if (await copyText(url)) {
         if (fallback) fallback.hidden = true;
-        say(message, keep);
-        return;
+        say(message, options);
+        return true;
       }
-      say(status?.dataset.failed, true);
+      say(status?.dataset.failed, { keep: true });
       if (fallback) {
         fallback.value = url;
         fallback.hidden = false;
         fallback.focus();
         fallback.select();
       }
+      return false;
+    };
+    const showCopied = () => {
+      if (!copyButton) return;
+      window.clearTimeout(copiedTimer);
+      copyButton.dataset.copied = '';
+      copiedTimer = window.setTimeout(() => { delete copyButton.dataset.copied; }, 2000);
     };
     const openShareMenu = async () => {
       try {
@@ -97,7 +115,9 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
       if (shareNetworks.includes(network)) link.href = shareUrl(network, pageUrl(), title);
     }
 
-    row.querySelector('[data-share-copy]')?.addEventListener('click', () => void copy(status?.dataset.copied));
+    copyButton?.addEventListener('click', async () => {
+      if (await copy(status?.dataset.copied, { hidden: true })) showCopied();
+    });
 
     const canShare = typeof navigator.share === 'function';
     const native = row.querySelector<HTMLButtonElement>('[data-share-native]');
@@ -118,7 +138,7 @@ const on = (network: string) => ui.shareOn.replace('{network}', network);
         event.preventDefault();
         if (sheet) return void openShareMenu();
         // Copy first, while this tab has focus, then open Instagram in a new one.
-        await copy(status?.dataset.instagram, true);
+        await copy(status?.dataset.instagram, { keep: true });
         window.open(instagram.href, '_blank', 'noopener');
       });
     }

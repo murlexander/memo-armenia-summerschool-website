@@ -53,6 +53,7 @@ const ru = {
   share: 'Поделиться',
   shareNative: 'Поделиться…',
   copyLink: 'Скопировать ссылку',
+  copied: 'Скопировано',
   linkCopied: 'Ссылка скопирована',
   copyFailed: 'Скопировать не получилось. Ссылка:',
   /** {network} is Telegram, WhatsApp, Facebook or X. */
@@ -135,6 +136,7 @@ const en: UiStrings = {
   share: 'Share',
   shareNative: 'Share…',
   copyLink: 'Copy link',
+  copied: 'Copied',
   linkCopied: 'Link copied',
   copyFailed: 'Copying didn’t work. The link:',
   shareOn: 'Share on {network}',
@@ -211,6 +213,7 @@ const hy: UiStrings = {
   share: 'Կիսվել',
   shareNative: 'Կիսվել…',
   copyLink: 'Պատճենել հղումը',
+  copied: 'Պատճենված է',
   linkCopied: 'Հղումը պատճենված է',
   copyFailed: 'Չհաջողվեց պատճենել։ Հղումը՝',
   shareOn: 'Կիսվել {network}-ում',
