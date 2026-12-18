@@ -110,6 +110,7 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
     let width = -1;
 
     const render = () => {
+      const focused = document.activeElement instanceof HTMLElement && field.contains(document.activeElement) ? document.activeElement : null;
       const layout = createCollageLayout(objects, width, seed);
       field.dataset.layoutColumns = String(layout.densityColumns);
       field.style.height = `${layout.canvasHeight}px`;
@@ -130,10 +131,10 @@ const geometry: FieldGeometry[] = objects.map(({ id, visualWeight, scale, intrin
           image.loading = card.loading;
           image.setAttribute('style', card.imageStyle);
         }
-        // Placement order is the reading and tab order; move a card only when it is out of place,
-        // so a resize never takes focus away.
+        // Visual reading order is the tab order; move a card only when it is out of place.
         if (field.children[index] !== element) field.insertBefore(element, field.children[index] ?? null);
       });
+      if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
     };
 
     const measure = () => {

@@ -173,6 +173,8 @@ const WIDE_PAIR_OVERLAP = .2;
 /** All its neighbours together may cover at most this much of one rotated box, as a multiple of the pair limit. */
 const TOTAL_OVERLAP = 1.5;
 const LAYERS = 8;
+/** A row band holds the objects whose top edges are less than this share of a footprint apart. */
+const READING_BAND = .5;
 const CANDIDATES = 720;
 const FIELD_TOP = 10;
 const FIELD_BOTTOM = 24;
@@ -525,20 +527,35 @@ function outerRect(shape: Shape, x: number, y: number): Rect {
   };
 }
 
+/** Visual reading and tab order: row bands from top to bottom, left to right inside each band. */
+export function readingOrder<T extends Pick<CollagePlacement, 'x' | 'y'>>(placements: readonly T[], bandHeight: number): T[] {
+  const byTop = [...placements].sort((a, b) => a.y - b.y || a.x - b.x);
+  const ordered: T[] = [];
+  for (let start = 0; start < byTop.length;) {
+    const top = byTop[start].y;
+    let end = start + 1;
+    while (end < byTop.length && byTop[end].y - top < bandHeight) end += 1;
+    ordered.push(...byTop.slice(start, end).sort((a, b) => a.x - b.x));
+    start = end;
+  }
+  return ordered;
+}
+
 /** Lays the field out for a width. The pointer plays no part: every card is the cut-out alone. */
 export function createCollageLayout(objects: CollageItem[], containerWidth: number, seed: number): CollageLayout {
   const metrics = layoutMetrics(containerWidth);
-  const { densityColumns } = metrics;
+  const { densityColumns, nominalWidth } = metrics;
   const ordered = [...objects].sort((a, b) => randomUnit(seed, `${a.id}:order`) - randomUnit(seed, `${b.id}:order`));
   const solved = densityColumns === 1 ? singleStream(ordered, metrics, seed) : scatter(ordered, metrics, seed);
   const bottom = Math.max(0, ...solved.map((shape) => {
     const outer = outerRect(shape, shape.x, shape.y);
     return outer.y + outer.height;
   }));
+  const placements = solved.map(({ id, x, y, width, height, artWidth, artHeight, rotation, layer }) => ({ id, x, y, width, height, artWidth, artHeight, rotation, layer }));
   return {
     canvasHeight: Math.ceil(bottom + FIELD_BOTTOM),
     densityColumns,
-    placements: solved.map(({ id, x, y, width, height, artWidth, artHeight, rotation, layer }) => ({ id, x, y, width, height, artWidth, artHeight, rotation, layer })),
+    placements: readingOrder(placements, nominalWidth * READING_BAND),
   };
 }
 

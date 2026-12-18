@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { cardLayout, createCollageLayout, layoutMetrics, MIN_TARGET, randomUnit, seededSequence, storyAlignment, type CollageItem, type CollagePlacement } from './collage-layout.ts';
+import { cardLayout, createCollageLayout, layoutMetrics, MIN_TARGET, randomUnit, readingOrder, seededSequence, storyAlignment, type CollageItem, type CollagePlacement } from './collage-layout.ts';
 
 // Visible proportions (width / height) from a tall bottle to a folding rule, like the real cut-outs.
 const ASPECTS = [1, .7, 1.3, .5, 2, 1.1, .32, 3.1, .9, 1.8, 7.9];
@@ -53,21 +53,21 @@ test('the solved geometry is pinned', () => {
     '300:223': '8ad8b2661c67f41ccb4c917044eb5439763755fd6d77effc670f9a601711ef5f',
     '300:71391': 'ec0b3e1fbe0af7c57ec429f7919cf489557b8daa4b24045d32459de1fa81a923',
     '300:44109': '2f6723f041e9acc7a4eac935c8fafe36ade38fa1ce8cece30ab8c05cdc0bf312',
-    '390:223': 'ea547b1d06c21d56d19621c2d2fe4d61e4f7a306d9e216225e772b5ae757afa8',
-    '390:71391': '7f83dafabf499fc1c229bba07ec7f9a82737c214b9c5b6303b85c492ac2a631e',
-    '390:44109': 'bb4fb0929fece17d0385c67443cbfead4d5fdc8e38a8eae04035477cef7abcda',
-    '768:223': 'd69091d717b55fe8f5d1503f6d59eb0b4ca21c724e91e9636169564067c54fff',
-    '768:71391': '50f9e4ae521ea8f5651930e9bf8a34d633a221ea93f66eab41a47e192209f536',
-    '768:44109': '7a068ae779f26ce18e8a9bd0ebbe9386ce4faa6f56555d28f6cda55e56adaffa',
-    '1024:223': 'b62c55437322ca4353a7a372907e575669e8709de2b121ee7c54f05a4a45d972',
-    '1024:71391': '59a901079471f6e313f624548cfc6492cffc720cb7c3219b3d7f27f43d9cbeb6',
-    '1024:44109': 'a25c1a0b9a938ddc2fb88e5b5c3d12e1330b88422ff71218f054c1fb21134f81',
-    '1440:223': '9b08dba17efb7fa64a0934c39acd39b47cd63e319c132952c95be931d60081cb',
-    '1440:71391': 'd0ef6971fb3f5e65bed39af4b60e3b73dd58cdb87595b6444be76de9c33bd400',
-    '1440:44109': '3f0a4088aaa6433f3846ed3dc3ab4c81ddf332f167944da159079b2a7af50d01',
-    '1920:223': '2f8086706a6ff74ff361a26850bda672c7c020b7920d1faf02bae24d0261355b',
-    '1920:71391': 'e71288f25394c77474fd251d54ef4f3a860c77de00e494e83aabe5dd3bb20df8',
-    '1920:44109': '5fe9e29f7ee9b99dbfdef4b3a7cbd6b7cdefa0e5a77f13172e4dc81a99e8260e',
+    '390:223': 'bb81b5c9aef24f90d5709cb10c7476c1e6cc941a0c426fd6c052448431afd254',
+    '390:71391': '0201d48e4e5ad8ac5bd83ebf82f95c263bf0cadac89c014d06453adad760f62b',
+    '390:44109': 'a9e9dfb17fc61c02e0c35ea7a025e4e4ad46e0e06c416b46da6a6c900a360cdc',
+    '768:223': '8e7b5150b71dd642c14e7b37e885c7aba21779b9956c3715cdde5a386544ab86',
+    '768:71391': '8def48db168c40873f49162e6a05dc11244d6f4772ba0689b8e1b9c2dcc900ca',
+    '768:44109': '02264c205b42b0745bd5e65af6cc8fd550cf4904f42554f7dd24ce70f33c2e07',
+    '1024:223': 'e7ab6b6721f91ab80930efc1f8d54c8d8bfc2adfc53f3da18099668c8bb9aeac',
+    '1024:71391': '7bf9f00638cad54d7808174ec1f3bde7958ecdb94de35d696b8ed2d341597617',
+    '1024:44109': 'c59ca1b1476020fcc49e7fdd15319f308b3e6131186f6c0d5e1eccaa6138d1d3',
+    '1440:223': '8800d98197f3533b6e181072213d01c90980e7647e3e405e7cc0c48052188f3e',
+    '1440:71391': '71171f86ff6706de1f3991e52b029dbf3586d53a094873f5e7bf5587f961cbdf',
+    '1440:44109': '4206a83bfb7f4498d4f2705d04c2c9fb36d11b5936785473433c56fc5d49be45',
+    '1920:223': '948931adb5280424cca3d7d0c3ccb52dec6324b077d7b1345aa565fc3b256937',
+    '1920:71391': '6ab8a2e7003f7f96991017374fafd0e73dd31d8dfe0955f30b7c6ed98ee47819',
+    '1920:44109': 'ad6409f2c9c82df27a1fe9e986143b557121c39c9888a54e00f8fcc0965a42e9',
   };
   for (const [key, expected] of Object.entries(baseline)) {
     const [width, seed] = key.split(':');
@@ -134,15 +134,20 @@ for (const count of [1, 5, 14, 30, 100]) {
   });
 }
 
-test('preserves seeded object order while density increases with screen width', () => {
+test('reading order runs top to bottom in row bands and left to right inside each band', () => {
+  const at = (id: string, x: number, y: number) => ({ id, x, y });
+  const placements = [at('right-top', 200, 5), at('left-top', 100, 0), at('middle-top', 0, 30), at('right-low', 50, 60), at('left-low', 10, 90)];
+  assert.deepEqual(readingOrder(placements, 60).map(({ id }) => id), ['middle-top', 'left-top', 'right-top', 'left-low', 'right-low']);
+});
+
+test('lists placements in visual reading order while density increases with screen width', () => {
   const widths = [320, 390, 768, 1024, 1440, 1920, 2560];
   const layouts = widths.map((width) => createCollageLayout(objects, width, 44109));
-  const objectOrder = layouts[0].placements.map(({ id }) => id);
-  for (const layout of layouts.slice(1)) {
-    assert.deepEqual(layout.placements.map(({ id }) => id), objectOrder);
-  }
-  for (let index = 1; index < layouts.length; index += 1) {
-    assert.ok(layouts[index].densityColumns >= layouts[index - 1].densityColumns);
+  for (let index = 0; index < layouts.length; index += 1) {
+    const layout = layouts[index];
+    const bandHeight = layoutMetrics(widths[index]).nominalWidth * .5;
+    assert.deepEqual(layout.placements.map(({ id }) => id), readingOrder(layout.placements, bandHeight).map(({ id }) => id));
+    if (index > 0) assert.ok(layout.densityColumns >= layouts[index - 1].densityColumns);
   }
 });
 

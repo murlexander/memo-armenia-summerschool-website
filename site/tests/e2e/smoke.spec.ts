@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { layoutMetrics, readingOrder } from '../../src/lib/collage-layout.ts';
 
 import { base } from './base.ts';
 
@@ -221,27 +222,52 @@ test('in a tab with nothing behind it (a project opened in a new tab), the back 
   }
 });
 
-test('resizing preserves field order and focus, and returning to a width restores its geometry', async ({ page }) => {
+const fieldLinks = (page: Page) => page.locator('.object-field a[data-testid="field-object"]');
+
+async function visualOrder(page: Page) {
+  const width = await page.locator('.object-field').evaluate((field) => Math.round(field.getBoundingClientRect().width));
+  const boxes = await fieldLinks(page).evaluateAll((links) => links.map((link) => {
+    const box = link.getBoundingClientRect();
+    return { id: link.getAttribute('data-object')!, x: box.x, y: box.y };
+  }));
+  return readingOrder(boxes, layoutMetrics(width).nominalWidth * .5).map(({ id }) => id);
+}
+
+test('Tab moves through the field in visual reading order', async ({ page }) => {
   await page.goto(base);
   const field = page.locator('.object-field[data-ready="true"]');
   await expect(field).toBeVisible();
-  const first = field.locator('a[data-testid="field-object"]').first();
+  const order = await visualOrder(page);
+  await page.locator(`.object-field a[data-object="${order[0]}"]`).focus();
+  for (const id of order.slice(1)) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.object)).toBe(id);
+  }
+});
+
+test('resizing keeps focus and returning to a width restores its reading order and geometry', async ({ page }) => {
+  await page.goto(base);
+  const field = page.locator('.object-field[data-ready="true"]');
+  await expect(field).toBeVisible();
+  const first = fieldLinks(page).first();
+  const firstId = await first.getAttribute('data-object');
+  const focused = field.locator(`a[data-object="${firstId}"]`);
   await first.focus();
-  const before = await field.locator('a[data-testid="field-object"]').evaluateAll((links) => links.map((link) => ({
+  const before = await fieldLinks(page).evaluateAll((links) => links.map((link) => ({
     id: link.id, style: link.getAttribute('style'),
   })));
+  expect(await fieldLinks(page).evaluateAll((links) => links.map((link) => link.getAttribute('data-object')))).toEqual(await visualOrder(page));
   const viewport = page.viewportSize()!;
   const initialColumns = await field.getAttribute('data-layout-columns');
   // Cross a density boundary in both test projects, so this requires an actual layout update.
   await page.setViewportSize({ width: viewport.width < 768 ? 1024 : 390, height: viewport.height });
   await expect(field).not.toHaveAttribute('data-layout-columns', initialColumns!);
-  await expect(first).toBeFocused();
-  expect(await field.locator('a[data-testid="field-object"]').evaluateAll((links) => links.map((link) => link.id)))
-    .toEqual(before.map(({ id }) => id));
+  await expect(focused).toBeFocused();
+  expect(await fieldLinks(page).evaluateAll((links) => links.map((link) => link.getAttribute('data-object')))).toEqual(await visualOrder(page));
   await page.setViewportSize(viewport);
   await expect(field).toHaveAttribute('data-layout-columns', initialColumns!);
-  await expect(first).toBeFocused();
-  expect(await field.locator('a[data-testid="field-object"]').evaluateAll((links) => links.map((link) => ({
+  await expect(focused).toBeFocused();
+  expect(await fieldLinks(page).evaluateAll((links) => links.map((link) => ({
     id: link.id, style: link.getAttribute('style'),
   })))).toEqual(before);
 });

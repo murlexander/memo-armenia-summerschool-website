@@ -35,7 +35,7 @@ Every card is the cut-out alone, at every width and with any pointer: no visible
 3. **Size.** Every object gets the same visible area whatever its proportions, so a round plate is no bigger than a long knife. The visible box has the area of a square whose side is a share of the footprint: 0.8 on two footprints, rising to 0.88 at six or more. The seed varies the side by ±10%. A box is scaled down when it would be wider than 45% of a phone's width (54% for an object more than twice as wide as tall), or more than 1.7 times that side on wider planes (2.1 times for a long object), or taller than 1.7 times that side. Last, an object's optional `scale` (0.5 to 1.5) multiplies its size, a hand correction for an object the equal-area rule makes look too big or too small.
 4. **Rotation and layer.** The seed turns each cut-out by up to 7° on two footprints and 8° on wider planes. The solver then works with the bounding box of the turned cut-out, which is what a visitor sees. Smaller boxes lie on higher layers, so where two objects overlap the small one stays whole and the large one loses little.
 5. **Link rectangle.** The link rectangle is the middle 78% of the box, and at least `48 × 48` px.
-6. **Order.** The seed sets the order in which objects are placed. That order is also the reading and tab order.
+6. **Order.** The seed sets the order in which objects are placed. The reading and tab order follow what the visitor sees: row bands run from top to bottom, and inside each band objects run from left to right. A band starts with its topmost object and holds the objects whose top edges lie less than half a footprint below it.
 7. **Candidates.** Each object tries 720 seeded positions anywhere on the plane. The plane's target height follows from the boxes filling 72% of it. A position is rejected when:
    - its link rectangle comes within 4–9 px of another;
    - its box would share more than 16% of the smaller box with any one neighbour, a limit that rises with the footprint count to 20% at six or more;
@@ -51,7 +51,7 @@ Under 320 px the plane is a single stream: objects follow each other at a pitch 
 
 The build renders the field at 1024 px with a fixed seed and hides it until the script has laid it out for the visitor's screen. If the script fails, the server layout appears after three seconds with working links. With JavaScript off, a screen up to 1040 px wide (1024 plus a scrollbar) shows the same cards wrapping in reading order instead, so none lies past the screen's edge.
 
-The seed keeps the order and each object's size and rotation for the whole visit. Resizing solves the plane again for the new width, and returning to a width restores its arrangement.
+The seed keeps the placement order and each object's size and rotation for the whole visit. Resizing solves the plane again for the new width and puts the links in the new reading order without taking focus away; returning to a width restores its arrangement.
 
 ## Interaction
 
@@ -85,6 +85,6 @@ These follow from the footprint count, not from device breakpoints. On two footp
 - `collage-layout.test.ts` sweeps widths from `280` through `2560` px (every 16 px for 30 objects, every 48 px for 1, 5 and 14, every 80 px for 100) with seeds 71391, 223 and 44109. It fails on a missing or duplicate object, a small or clipped target, overlapping link rectangles, a cut-out past the field's edge, or a pair or an object over its overlap share at that width (16% and 24% on two footprints, rising to 20% and 30% at six or more).
 - The same file checks the horizontal bands and the first row at 768, 802, 1024, 1440 and 1920 px for seeds 223, 71391 and 44109.
 - It also pins the solved geometry for a set of widths and seeds. A change to the solver that moves anything fails there, and the commit that updates the hashes says why.
-- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that Back returns to the same field, that resizing keeps order and focus, and that the server layout works without JavaScript. At `360 × 780` with touch and JavaScript off it checks that every link lies inside the screen.
+- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that the links follow visual reading order, that Back returns to the same field, that resizing keeps focus and returning to a width restores its reading order, and that the server layout works without JavaScript. At `360 × 780` with touch and JavaScript off it checks that every link lies inside the screen.
 - For a visual change, compare same-seed screenshots at 440, 390, 768 and 1440 px before and after.
 - Before the public launch, test recognition with at least three people, including one older or less web-confident visitor. A visitor should recognise an object as a link to a project within roughly three seconds. The objects carry no title at any width, so the instruction before the field has to do that work.
