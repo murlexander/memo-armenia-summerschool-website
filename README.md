@@ -35,7 +35,7 @@ Source materials (Google Drive) and editorial records stay outside this public r
 
 ## Run the site
 
-From `site/` (Node 22.23 or later): `npm ci`, then
+From `site/` (Node 24 or later): `npm ci`, then
 
 - `npm run dev` for the dev server, at `/memo-armenia-summerschool-website/` (or `SITE_BASE`);
 - `npm run validate` to check content, run unit tests, type-check and build into `site/dist/`;
