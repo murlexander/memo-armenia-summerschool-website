@@ -1083,6 +1083,20 @@ test('English FOUND labels mediums with capitals, and old Russian studio names s
   await expect(page.locator('ul.catalogue > li:not([hidden])')).toHaveCount(2);
 });
 
+test('on a wide screen, turning a FOUND filter on and off moves no tile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${base}found/`);
+  const firstTile = page.locator('ul.catalogue > li:not([hidden])').first();
+  const top = async () => (await firstTile.boundingBox())!.y;
+  const before = await top();
+  await page.locator('.filter-chips[data-filter-group="medium"] .filter-chip[data-value]').first().click();
+  await expect(page.locator('[data-filter-count]')).not.toBeEmpty();
+  expect(await top()).toBeCloseTo(before, 0);
+  await page.locator('[data-filter-reset]').click();
+  await expect(page.locator('[data-filter-count]')).toBeEmpty();
+  expect(await top()).toBeCloseTo(before, 0);
+});
+
 test('every project cover on FOUND fills its square', async ({ page }) => {
   await page.goto(`${base}found/`);
   const misfits = await page.locator('.catalogue-photo').evaluateAll((tiles) => tiles.flatMap((tile) => {
