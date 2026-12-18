@@ -1,12 +1,12 @@
 ---
-import latin from '@fontsource-variable/noto-sans/files/noto-sans-latin-wght-normal.woff2?url';
-import latinExt from '@fontsource-variable/noto-sans/files/noto-sans-latin-ext-wght-normal.woff2?url';
-import cyrillic from '@fontsource-variable/noto-sans/files/noto-sans-cyrillic-wght-normal.woff2?url';
-import armenian from '@fontsource-variable/noto-sans-armenian/files/noto-sans-armenian-armenian-wght-normal.woff2?url';
-import serifLatin from '@fontsource-variable/noto-serif/files/noto-serif-latin-wght-normal.woff2?url';
-import serifLatinExt from '@fontsource-variable/noto-serif/files/noto-serif-latin-ext-wght-normal.woff2?url';
-import serifCyrillic from '@fontsource-variable/noto-serif/files/noto-serif-cyrillic-wght-normal.woff2?url';
-import serifArmenian from '@fontsource-variable/noto-serif-armenian/files/noto-serif-armenian-armenian-wght-normal.woff2?url';
+import latin from '../assets/fonts/noto-sans-latin.woff2?url';
+import latinExt from '../assets/fonts/noto-sans-latin-ext.woff2?url';
+import cyrillic from '../assets/fonts/noto-sans-cyrillic.woff2?url';
+import armenian from '../assets/fonts/noto-sans-armenian.woff2?url';
+import serifLatin from '../assets/fonts/noto-serif-latin.woff2?url';
+import serifLatinExt from '../assets/fonts/noto-serif-latin-ext.woff2?url';
+import serifCyrillic from '../assets/fonts/noto-serif-cyrillic.woff2?url';
+import serifArmenian from '../assets/fonts/noto-serif-armenian.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absoluteUrl, getLocalSite, href, pageLocation, preview } from '../lib/content.ts';
@@ -58,7 +58,7 @@ const families: [string, [string, string][]][] = [
   ['Site Serif', [[serifLatin, ranges.latin], [serifLatinExt, ranges.latinExt], [serifCyrillic, ranges.cyrillic], [serifArmenian, ranges.armenian]]],
 ];
 const fontFaces = families.flatMap(([family, subsets]) => subsets.map(([url, range]) => (
-  `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:100 900;src:url("${url}") format("woff2");unicode-range:${range}}`
+  `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:400 700;src:url("${url}") format("woff2");unicode-range:${range}}`
 ))).join('');
 // A page with long text fetches the serif at once, so the text does not change face while it is being read: the
 // subset of its language, and the Latin one, which holds the spaces, digits, punctuation, «» and dashes of every
