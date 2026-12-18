@@ -197,3 +197,12 @@ test('an image over 2400 px on its long edge fails', async () => {
   assert.deepEqual((await checkImage((image) => image, { width: 2400, height: 1600 })).errors, []);
   hasError((await checkImage((image) => image, { width: 1600, height: 2401 })).errors, /yt-poster\.jpg: is 1600×2401, over 2400 px on the long edge/);
 });
+
+test('a studio name may hold no comma, and two studios may not share a name in any language', async () => {
+  hasError((await check((dir) => edit(dir, 'projects/p901/ru.md', (text) => text.replace('studio: "Пример студии"', 'studio: "Кино, фото"')))).errors, /ru: studio name «Кино, фото» has a comma/);
+  const shared = await check((dir) => {
+    edit(dir, 'projects/p902/ru.md', (text) => text.replace(/^---\n/, '---\nstudio: "Другая студия"\n'));
+    for (const id of ['p901', 'p902']) fs.writeFileSync(path.join(dir, 'projects', id, 'en.md'), '---\nstudio: "Studio"\n---\n');
+  });
+  hasError(shared.errors, /en: studios Пример студии, Другая студия share the name «Studio»/);
+});

@@ -195,6 +195,31 @@ export async function checkContentDir(root: string, options: { preview: boolean 
   for (const slug of duplicates(projects.map((project) => project.slug))) errors.push(`duplicate project slug ${slug}`);
   for (const id of duplicates(objects.map((object) => object.id))) errors.push(`duplicate object id ${id}`);
 
+  // Studio names are FOUND's filter values in the URL (?studio=Zine,Film), so in each language a name may hold no
+  // comma, and two studios may not share one name.
+  for (const lang of ['ru', 'en', 'hy'] as const) {
+    const studios = new Map<string, Set<string>>();
+    for (const project of projects) {
+      if (!project.studio) continue;
+      let name: string = project.studio;
+      if (lang !== 'ru') {
+        const file = path.join(path.dirname(project.file), `${lang}.md`);
+        if (!fs.existsSync(file)) continue;
+        try {
+          const studio = (splitFrontmatter(fs.readFileSync(file, 'utf8')).data as { studio?: unknown } | null)?.studio;
+          if (typeof studio === 'string' && studio.trim()) name = studio.trim();
+        } catch {
+          continue;
+        }
+      }
+      studios.set(name, (studios.get(name) ?? new Set()).add(project.studio));
+    }
+    for (const [name, russian] of studios) {
+      if (name.includes(',')) errors.push(`${lang}: studio name «${name}» has a comma, which splits FOUND's filter link`);
+      if (russian.size > 1) errors.push(`${lang}: studios ${[...russian].join(', ')} share the name «${name}», so FOUND's filter can't tell them apart`);
+    }
+  }
+
   // Object ↔ project
   const projectsById = new Map<string, ProjectRecord[]>();
   for (const project of projects) projectsById.set(project.id, [...(projectsById.get(project.id) ?? []), project]);
