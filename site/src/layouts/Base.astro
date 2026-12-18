@@ -10,7 +10,7 @@ import serifArmenian from '@fontsource-variable/noto-serif-armenian/files/noto-s
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { absoluteUrl, getLocalSite, href, pageLocation, preview } from '../lib/content.ts';
-import { langLabels, langs, uiFor } from '../lib/ui.ts';
+import { defaultLang, langLabels, langs, uiFor } from '../lib/ui.ts';
 import '../styles/global.css';
 import '../styles/print.css';
 
@@ -38,8 +38,9 @@ const ui = uiFor(lang);
 const site = await getLocalSite(lang);
 const pageTitle = title ? `${title} — ${site.title}` : site.title;
 const metaDescription = description ?? site.home.lead ?? site.title;
-// The share card (Open Graph): what messengers and social networks show for a link to this page.
+// The page's absolute address, for the canonical link and the share card (Open Graph).
 const canonical = absoluteUrl(Astro.url.pathname);
+const isNotFound = here === '404/';
 const ogLocale = { ru: 'ru_RU', en: 'en_US', hy: 'hy_AM' }[lang];
 
 // Two families, each assembled from the subsets of a Noto face and its Armenian companion: "Site Sans" (Noto Sans,
@@ -90,7 +91,9 @@ const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLati
     <meta name="robots" content="noindex,nofollow,noarchive,noimageindex" />
     <link rel="icon" type="image/png" sizes="96x96" href={href('favicon.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={href('apple-touch-icon.png')} />
-    {langs.map((code) => <link rel="alternate" hreflang={code} href={href(path, code)} />)}
+    {!isNotFound && <link rel="canonical" href={canonical} />}
+    {langs.map((code) => <link rel="alternate" hreflang={code} href={absoluteUrl(href(path, code))} />)}
+    <link rel="alternate" hreflang="x-default" href={absoluteUrl(href(path, defaultLang))} />
     <link rel="preload" href={lang === 'ru' ? cyrillic : latin} as="font" type="font/woff2" crossorigin />
     {longText && readingFonts.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <style is:inline set:html={fontFaces}></style>
