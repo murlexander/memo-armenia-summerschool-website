@@ -158,10 +158,10 @@
 }
 /* The place name's width differs by language: English full line ≈ 13.44em; Armenian full line ≈ 14.4em,
    «ՓՈՔՐ ԱՅՐՈՒՄ» ≈ 7.1em (wider than «LOST & FOUND»; the earlier «ՊՈԿՐ ԱՅՐՈՒՄ» was a little wider still). */
-/* The smallest phones (under 380px): page titles start from 2.1rem, so a long word such as «Обездомленный» or
-   «երաժշտությունը» keeps to one line instead of leaving its last letter on the next. */
+/* The smallest phones (under 380px): page titles grow from 2.1rem at 320px to the 380px size, so a long word such as
+   «Обездомленный» or «երաժշտությունը» keeps to one line instead of leaving its last letter on the next. */
 @media (max-width: 379px) {
-  :root { --text-2xl: clamp(2.1rem, 1.6rem + 3.3vw, 4.5rem); }
+  :root { --text-2xl: clamp(2.1rem, 0.6rem + 7.6vw, 4.5rem); }
 }
 html[lang="en"] { --text-title-line: 7.3cqi; }
 html[lang="hy"] { --text-title: 13.6cqi; --text-title-line: 6.8cqi; }
@@ -953,12 +953,12 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* Under the contents in the margin: the same controls in less room, without their frames. Each is a 48px target:
    «Скопировать ссылку» reaches 4px up into the room above it, and the marks stand 48px apart, the first one's glyph on
    the contents' edge and the last one reaching into the room before the text. A margin too narrow for five in a row
-   (under 203px) sets them three and two. */
+   (under 203px) sets them three and two. A 1px row gap keeps each target clear of the next. */
 .share-row-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: .9rem; font-size: inherit; container-type: inline-size; }
-.share-row-compact .share-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.share-row-compact .share-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px 0; }
 .share-row-compact .share-pill { position: relative; justify-self: start; min-height: 44px; padding: 0; border: 0; border-radius: .3rem; background: none; font-size: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .share-row-compact .share-pill::after { content: ""; position: absolute; inset: -4px 0 0; }
-.share-row-compact .share-networks { flex-wrap: wrap; gap: 0; margin: 0 -1.5rem 0 -13px; }
+.share-row-compact .share-networks { flex-wrap: wrap; gap: 1px 0; margin: 0 -1.5rem 0 -13px; }
 .share-row-compact .share-networks li { flex: 0 0 48px; }
 @container (max-width: 202.98px) { .share-row-compact .share-networks { max-width: calc(3 * 48px); } }
 .share-row-compact .share-network { width: 100%; min-height: 48px; border: 0; border-radius: .5rem; background: none; color: var(--muted); }

@@ -686,13 +686,15 @@ test('home keywords: a finger that swipes the rails throws them, and they coast 
   const [x, y] = [Math.round(box.x + box.width * 0.8), Math.round(box.y + box.height / 2)];
   const start = await railPositions(page);
   const touch = await page.context().newCDPSession(page);
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  const startTime = Date.now() / 1000;
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: startTime });
   // The finger lifts right after its last move: one that rests first (over a tenth of a second) throws nothing.
+  // Fixed event times keep a busy test machine from turning the last move into such a rest.
   for (let step = 1; step <= 6; step += 1) {
     if (step > 1) await page.waitForTimeout(16);
-    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - step * 25, y }] });
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - step * 25, y }], timestamp: startTime + step * 0.016 });
   }
-  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: startTime + 7 * 0.016 });
   const lifted = railShift(start, await railPositions(page));
   // The rows went with the finger, all together, and keep going the same way after it lifts.
   expect(lifted[0]).toBeGreaterThan(100);
