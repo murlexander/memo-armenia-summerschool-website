@@ -1,6 +1,9 @@
-// Renders the Markdown strings stored in project frontmatter (materials, history, fromAuthor).
 import { marked } from 'marked';
+import { hastToHtml, htmlToHast } from 'satteri';
+import { markLangTree } from './prose-lang.ts';
+import type { Lang } from './ui.ts';
 
-export function markdown(source: string): string {
-  return marked.parse(source, { async: false, gfm: true, breaks: false });
+export function markdown(source: string, lang: Lang): string {
+  const html = marked.parse(source, { async: false, gfm: true, breaks: false });
+  return hastToHtml(markLangTree(htmlToHast(html, { fragment: true }), lang));
 }

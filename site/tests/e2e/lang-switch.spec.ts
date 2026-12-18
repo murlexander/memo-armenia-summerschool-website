@@ -115,3 +115,15 @@ test('an Armenian part of a title is marked as Armenian on a Russian page, and n
   await expect(parts.first()).toHaveText(' (օրինակ)');
   await expect(parts).toHaveCount(await page.locator('.story-title', { hasText: 'օրինակ' }).count());
 });
+
+test('an Armenian word inside body prose is marked as Armenian on a Russian page', async ({ page }) => {
+  await page.goto(`${base}pokr-ayrum/`);
+  const longread = page.locator('.longread-body p', { hasText: 'կարել' });
+  await expect(longread.locator('span[lang="hy"]')).toHaveText([' «կարել»']);
+  await page.goto(`${base}found/primer-proekta-1/`);
+  const history = page.locator('.project-text .prose p', { hasText: 'կարել' });
+  await expect(history.locator('span[lang="hy"]')).toHaveText([' «կարել»']);
+  await page.goto(`${base}found/primer-proekta-3/`);
+  const author = page.locator('.project-text .prose p', { hasText: 'տուն' });
+  await expect(author.locator('span[lang="hy"]')).toHaveText([' «տուն»']);
+});

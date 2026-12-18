@@ -1,10 +1,11 @@
 ---
+import { pageLocation } from '../lib/content.ts';
 import { markdown } from '../lib/markdown.ts';
 
 interface Props {
   source: string;
 }
 
-const html = markdown(Astro.props.source);
+const html = markdown(Astro.props.source, pageLocation(Astro.url).lang);
 ---
 <div class="prose" set:html={html} />

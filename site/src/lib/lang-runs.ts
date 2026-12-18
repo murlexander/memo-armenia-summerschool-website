@@ -1,11 +1,11 @@
-// Language of parts (WCAG 3.1.2): a title, label or name written in another script than the page's is marked with
+// Language of parts (WCAG 3.1.2): a title, label, name or prose text written in another script than the page's is marked with
 // its language, so a screen reader reads Armenian letters with an Armenian voice on a Russian page, and Cyrillic with
 // a Russian one on an Armenian or English page. Latin, digits, punctuation and spaces carry no language of their own
 // and join a neighbouring run. Pure, so the unit tests run in plain Node.
 
 import type { Lang } from './ui.ts';
 
-interface LangRun {
+export interface LangRun {
   text: string;
   /** Set only on a run whose language differs from the page's. */
   lang?: Lang;
