@@ -1009,7 +1009,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .footer-social { margin: 0; }
 .footer-social a { display: inline-flex; align-items: center; min-height: 48px; }
 .footer-credit p { margin: 0; }
-.footer-credit a { display: inline-flex; align-items: center; min-height: 48px; }
+.footer-credit a { display: inline-flex; align-items: center; min-height: 32px; }
 @media (min-width: 900px) {
   .site-footer { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 3rem; }
   .footer-text { white-space: nowrap; }
