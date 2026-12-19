@@ -49,5 +49,8 @@ const logoOf = (url: string | null | undefined) => {
       })}
     </ul>
   )}
-  <p class="footer-credit">{ui.siteBy} <a href="https://alex-markin.com/" rel="noopener">{ui.siteAuthor}</a></p>
+  <div class="footer-credit">
+    <p>{ui.siteBy} <a href="https://alex-markin.com/" rel="noopener">{ui.siteAuthor}</a></p>
+    <p>{ui.thanks} <a href="https://andrey-markin.com/" rel="noopener">{ui.thanksName}</a></p>
+  </div>
 </footer>
