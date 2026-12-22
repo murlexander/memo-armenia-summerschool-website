@@ -26,18 +26,28 @@ interface Props {
 const { src, alt, caption, credit, eager = false, layout = 'wide', illustration = false } = Astro.props;
 const ui = uiFor(pageLocation(Astro.url).lang);
 const large = illustration ? undefined : (await getImage({ src, width: Math.min(2400, src.width), format: 'webp' })).src;
-const widths = [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000].filter((width) => width < src.width).concat(src.width > 2000 ? [] : [src.width]);
+// A drawing is never wider than 400px, so its copies end at 960px.
+const copies = illustration ? [480, 640, 800, 960] : [480, 960, ...(layout === 'wide' ? [] : [1200]), 1440, 2000];
+const widths = copies.filter((width) => width < src.width).concat(src.width > Math.max(...copies) ? [] : [src.width]);
+// How wide a picture stands (global.css, «Side pictures»). From 1180px a picture beside the text takes up to 400px, and a
+// drawing is at most 20rem tall. From 720px to 1179px no picture is wider than the text column: 38.896 times 17px.
+const drawing = Math.min(400, Math.ceil((320 * src.width) / src.height));
+const sizes = illustration
+  ? `(min-width: 1180px) ${drawing}px, (min-width: 720px) 300px, 240px`
+  : layout === 'wide'
+    ? '(min-width: 1400px) 1100px, (min-width: 1180px) 760px, (min-width: 720px) 662px, calc(100vw - 2rem)'
+    : `(min-width: 1180px) 400px, (min-width: 720px) 662px, ${phoneAt2x('calc(100vw - 2rem)')}, calc(100vw - 2rem)`;
 ---
 <figure class="media-figure" data-layout={layout} data-illustration={illustration || undefined} style={illustration ? `--ratio: ${(src.width / src.height).toFixed(4)}` : undefined}>
   {illustration ? (
-    <Photo src={src} alt={alt ?? ui.pendingAlt} widths={widths} sizes="(min-width: 1180px) 400px, (min-width: 720px) 300px, 240px" loading={eager ? 'eager' : 'lazy'} />
+    <Photo src={src} alt={alt ?? ui.pendingAlt} widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} />
   ) : (
     <a class="zoomable" href={large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
       <Photo
         src={src}
         alt={alt ?? ui.pendingAlt}
         widths={widths}
-        sizes={layout === 'wide' ? '(min-width: 1400px) 1100px, (min-width: 720px) 760px, calc(100vw - 2rem)' : `(min-width: 1180px) 400px, (min-width: 720px) 760px, ${phoneAt2x('calc(100vw - 2rem)')}, calc(100vw - 2rem)`}
+        sizes={sizes}
         loading={eager ? 'eager' : 'lazy'}
         placeholder
       />
