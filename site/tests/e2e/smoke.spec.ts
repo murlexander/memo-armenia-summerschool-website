@@ -75,6 +75,15 @@ test('the grain stays put when the page grows, so Chrome counts no layout shift 
   expect(shift).toBe(0);
 });
 
+test('the grain is a plain layer: a filter or a blend mode would cost a full-screen pass in every frame', async ({ page }) => {
+  await page.goto(base);
+  const layer = await page.evaluate(() => {
+    const { filter, mixBlendMode, backgroundImage } = getComputedStyle(document.querySelector('.background-grain')!, '::before');
+    return { filter, mixBlendMode, drawn: backgroundImage.includes('feTurbulence') };
+  });
+  expect(layer).toEqual({ filter: 'none', mixBlendMode: 'normal', drawn: true });
+});
+
 test('unknown routes get the 404 page', async ({ page }) => {
   const response = await page.goto(`${base}no-such-page/`);
   expect(response?.status()).toBe(404);

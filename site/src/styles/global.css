@@ -49,9 +49,10 @@
   --step-3: 1.5rem; /* blocks */
   --step-4: 2rem;   /* sections */
   --grain-strength: 0.13;
-  --grain-blend: multiply;
   --grain-rate: 840ms;
-  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='1024'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='5' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='1024' height='1024' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* The noise with its contrast (2.55) and brightness (.7) already in the drawing, each clamped as a CSS filter clamps
+     it. As a filter on the layer they were worked out again for every frame drawn. */
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1024' height='1024'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.42' numOctaves='5' stitchTiles='stitch'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.55' intercept='-.775'/%3E%3CfeFuncG type='linear' slope='2.55' intercept='-.775'/%3E%3CfeFuncB type='linear' slope='2.55' intercept='-.775'/%3E%3C/feComponentTransfer%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.7'/%3E%3CfeFuncG type='linear' slope='.7'/%3E%3CfeFuncB type='linear' slope='.7'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='1024' height='1024' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: light dark;
 }
 
@@ -96,9 +97,7 @@
     --veil: rgb(12 10 8 / 96%);
     --veil-backdrop: rgb(12 10 8 / 70%);
     --dim-photos: brightness(.92);
-    /* Multiply leaves no trace on a dark page; screen adds the same noise as light instead. */
     --grain-strength: 0.1;
-    --grain-blend: screen;
   }
 }
 
@@ -214,15 +213,16 @@ strong, b { font-weight: var(--weight-strong); }
 .background-grain { position: absolute; z-index: 9999; inset: 0; overflow: hidden; overflow-anchor: none; pointer-events: none; }
 /* Its top edge stays put when the page grows or shrinks (the home field laid out, a margin object placed): an edge at
    a share of the page's height moved with it, and Chrome counted each move as a shift of the whole screen. So the
-   steps move it by rem down the page, never more than its 3rem above the top. */
+   steps move it by rem down the page, never more than its 3rem above the top.
+   It is a plain see-through layer: a filter or a blend mode here costs an extra full-screen pass in every frame, and a
+   blend mode would not show anyway, since .background-grain is a stacking context with nothing else in it to blend
+   with. */
 .background-grain::before {
   content: "";
   position: absolute;
   inset: -3rem -20% -20%;
   background-image: var(--grain-url);
   background-size: 1024px 1024px;
-  filter: contrast(2.55) brightness(0.7);
-  mix-blend-mode: var(--grain-blend);
   opacity: var(--grain-strength);
   animation: background-grain-shift var(--grain-rate) steps(1) infinite;
   will-change: transform;
