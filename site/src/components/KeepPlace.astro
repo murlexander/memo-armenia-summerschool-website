@@ -1,0 +1,56 @@
+---
+// Switching the language in the longread keeps the reader's place. The three versions have the same blocks in the same
+// order, so the place is a block's number and how far down it the reader is; it is handed over in this tab's session
+// storage and used once. If a translation ever has a different number of blocks, the page opens at its top.
+---
+<script>
+  const KEY = 'longread-place';
+  const body = document.querySelector<HTMLElement>('.longread-body');
+  if (body) {
+    // The text's blocks, then what follows the text: the ways on and the map.
+    const blocks = [...body.children, ...document.querySelectorAll('.longread-end, .place-map')];
+    // A picture in the margin stands beside the text, so it says nothing about how far the reader is.
+    const inText = (block: Element) => block.getClientRects().length > 0 && getComputedStyle(block).position !== 'absolute';
+    const line = () => innerHeight * 0.3; // where the contents mark the section being read, too
+
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('.lang-switch a:not([aria-current])')) {
+      link.addEventListener('click', () => {
+        if (scrollY === 0) return; // nothing read yet: the other language opens at its top too
+        const at = blocks.findIndex((block) => inText(block) && block.getBoundingClientRect().bottom > line());
+        if (at < 0) return;
+        const { top, height } = blocks[at].getBoundingClientRect();
+        try {
+          sessionStorage.setItem(KEY, JSON.stringify({ at, of: blocks.length, part: (line() - top) / height }));
+        } catch {
+          // No storage: the other language opens at its top.
+        }
+      });
+    }
+
+    let place: { at: number; of: number; part: number } | null = null;
+    try {
+      place = JSON.parse(sessionStorage.getItem(KEY) ?? 'null');
+      sessionStorage.removeItem(KEY);
+    } catch {
+      // Nothing to return to.
+    }
+    if (place && place.of === blocks.length && blocks[place.at]) {
+      const { at, part } = place;
+      const go = () => {
+        const { top, height } = blocks[at].getBoundingClientRect();
+        scrollTo({ top: scrollY + top + part * height - line(), behavior: 'instant' });
+      };
+      // At once, and again when the fonts and pictures have settled the text's height, unless the reader has moved.
+      const moved = new AbortController();
+      for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+        addEventListener(type, () => moved.abort(), { passive: true, once: true, signal: moved.signal });
+      }
+      const again = () => {
+        if (!moved.signal.aborted) go();
+      };
+      go();
+      document.fonts?.ready.then(again);
+      addEventListener('load', () => requestAnimationFrame(again), { once: true });
+    }
+  }
+</script>

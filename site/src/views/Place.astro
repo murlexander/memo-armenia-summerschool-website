@@ -5,6 +5,7 @@ import Figure from '../components/Figure.astro';
 import Lightbox from '../components/Lightbox.astro';
 import PhotoSlot from '../components/PhotoSlot.astro';
 import StoryProjects from '../components/StoryProjects.astro';
+import KeepPlace from '../components/KeepPlace.astro';
 import LongreadContents from '../components/LongreadContents.astro';
 import LongreadEnd from '../components/LongreadEnd.astro';
 import LongreadH2 from '../components/LongreadH2.astro';
@@ -48,6 +49,7 @@ const description = longreadDescription(page?.data.description, page?.body, site
         {Content ? <Content components={{ Figure, MarginNote, PhotoSlot, StoryProjects, YouTube, h2: LongreadH2, h3: LongreadH3, a: LongreadLink }} /> : <p>{ui.longreadPending}</p>}
       </div>
       {Content && <MarginColumn />}
+      {Content && <KeepPlace />}
     </div>
     {Content && <LongreadEnd lang={lang} title={shareTitle} />}
     <PlaceMap lang={lang} />

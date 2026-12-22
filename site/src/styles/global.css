@@ -24,10 +24,12 @@
   /* Shadows, each a whole value, so the night theme can change a shadow's shape and not only its colour.
      Lift: a cut-out lying on the paper (the object field, a tile or the project page, a small mark), at rest and raised. */
   --lift-field: drop-shadow(0 14px 10px rgb(47 35 23 / 16%));
-  --lift-field-up: drop-shadow(0 20px 14px rgb(47 35 23 / 22%));
+  --lift-field-up: drop-shadow(0 14px 12px rgb(47 35 23 / 26%));
   --lift-tile: drop-shadow(0 12px 9px rgb(47 35 23 / 16%));
-  --lift-tile-up: drop-shadow(0 12px 9px rgb(47 35 23 / 22%));
+  --lift-tile-up: drop-shadow(0 12px 11px rgb(47 35 23 / 26%));
   --lift-mark: drop-shadow(0 6px 5px rgb(47 35 23 / 18%));
+  --lift-mark-up: drop-shadow(0 6px 6px rgb(47 35 23 / 30%));
+  --shadow-near: 0 5px 16px rgb(47 35 23 / 24%); /* a picture under the pointer */
   --shadow-circle-field: 0 14px 18px rgb(47 35 23 / 14%);
   --shadow-circle: 0 12px 16px rgb(47 35 23 / 12%);
   --shadow-card: 0 10px 28px rgb(47 35 23 / 18%);
@@ -83,10 +85,12 @@
     /* A shadow hardly shows on dark paper, so a cut-out gets a closer, denser one. No light around it: a glow read
        as a haze behind the object (Alex, 2026-12-08), so a dark object lies on dark paper as on a table at night. */
     --lift-field: drop-shadow(0 10px 9px rgb(8 6 4 / 60%));
-    --lift-field-up: drop-shadow(0 16px 13px rgb(8 6 4 / 70%));
+    --lift-field-up: drop-shadow(0 10px 11px rgb(8 6 4 / 78%));
     --lift-tile: drop-shadow(0 9px 8px rgb(8 6 4 / 55%));
-    --lift-tile-up: drop-shadow(0 12px 10px rgb(8 6 4 / 65%));
+    --lift-tile-up: drop-shadow(0 9px 10px rgb(8 6 4 / 75%));
     --lift-mark: drop-shadow(0 4px 4px rgb(8 6 4 / 55%));
+    --lift-mark-up: drop-shadow(0 4px 5px rgb(8 6 4 / 75%));
+    --shadow-near: 0 5px 16px rgb(8 6 4 / 75%);
     --shadow-circle-field: 0 12px 18px rgb(8 6 4 / 50%);
     --shadow-circle: 0 10px 16px rgb(8 6 4 / 45%);
     /* Floating surfaces also get a hairline of light, since their shadow alone no longer separates them. */
@@ -328,7 +332,6 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   border-radius: 1.2rem;
   color: var(--ink);
   text-decoration: none;
-  transition: transform 190ms cubic-bezier(.2,.78,.2,1), filter 190ms ease;
   /* Each card keeps its own compositing layer from the start. Otherwise Safari moves the hovered card, and every card
      overlapping it, onto new layers when the hover begins, redraws their rotated cut-outs with different pixel
      snapping, and the untouched objects visibly twitch. */
@@ -338,7 +341,6 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   position: absolute; inset: 0;
   pointer-events: none;
   transform: rotate(var(--object-rotation));
-  transition: transform 190ms cubic-bezier(.2,.78,.2,1), filter 190ms ease;
 }
 /* Team preview: a project's place without a settled object. Grey: object uncertain; red: none known yet. */
 .object-circle {
@@ -351,27 +353,17 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   position: absolute; left: 50%; top: 50%;
   max-width: none;
   filter: var(--lift-field);
-  transition: filter 190ms cubic-bezier(.2,.78,.2,1); /* the shadow grows as the object rises */
   user-select: none;
 }
-/* Keyboard focus lifts and straightens the object on any device; a mouse's hover does the same (below). */
-/* The lift moves the figure, not the card: the card is what the pointer hovers, and if it rose, a pointer resting near
-   its bottom edge would fall off it, drop it back under the pointer and flicker the hover on and off. */
-.object-card:focus-visible { z-index: 60 !important; filter: brightness(1.025); outline: 3px solid var(--lichen); outline-offset: 6px; }
-.object-card:focus-visible .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
-.object-card:focus-visible img { filter: var(--lift-field-up); }
+/* How an object answers the pointer is one rule for the whole site («Under the pointer», below); here it also comes
+   in front of its neighbours. */
+.object-card:focus-visible { z-index: 60 !important; outline: 3px solid var(--lichen); outline-offset: 6px; }
 .object-card:target { outline: 3px dashed var(--clay); outline-offset: 6px; }
 /* The object's story: a small card under the object on hover and focus, with a mouse or trackpad only
    (on a touch screen it would cost a second tap). */
 .object-story { display: none; }
-@media (hover: none) {
-  .object-card:active .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
-  .object-card:active img { filter: var(--lift-field-up); }
-}
 @media (hover: hover) and (pointer: fine) {
-  .object-card:hover { z-index: 60 !important; filter: brightness(1.025); }
-  .object-card:hover .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
-  .object-card:hover img { filter: var(--lift-field-up); }
+  .object-card:hover { z-index: 60 !important; }
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story {
     position: absolute; z-index: 3; top: calc(100% - .5rem); left: 50%; transform: translateX(-50%);
     width: max(100%, 17rem); max-width: 22rem; padding: .75rem .9rem;
@@ -385,7 +377,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-align="start"] { left: 0; transform: none; }
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-align="end"] { left: auto; right: 0; transform: none; }
   /* Where the screen has no room below the object, the card opens above it (ObjectField.astro), clear of the
-     lifted object and of the focus ring 9px outside the card. Its bridge spans the gap to the object, so the
+     object and of the focus ring 9px outside the card. Its bridge spans the gap to the object, so the
      pointer can move between them without losing the hover. */
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-above] { top: auto; bottom: calc(100% + 12px); }
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-above]::before {
@@ -393,6 +385,33 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   }
 }
 .object-story > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+
+/* Under the pointer, every picture that leads somewhere does one thing: it grows a little where it stands and its
+   shadow deepens (Alex, 2026-12-22). Nothing rises, tilts, or zooms inside its frame. Keyboard focus and a pressing
+   finger do the same; a touch screen's hover does not, since it would stay after the tap. A picture in a frame (a
+   cover, a photo, a video, the small map) grows with its frame, and a cut-out by itself. `scale` stands apart from
+   `transform`, which holds an object's tilt and a cover's crop; the link itself keeps its size, so the pointer
+   can't fall off it. */
+.catalogue-image, .story-thumb, .door-cover, .zoomable img, .video-frame, .place-map-open .place-map-svg {
+  scale: var(--grow, none); box-shadow: var(--cast, none);
+  transition: scale 190ms cubic-bezier(.2,.78,.2,1), box-shadow 190ms cubic-bezier(.2,.78,.2,1);
+}
+.object-figure, .project-object-link img, .door-cutouts .cutout img { scale: var(--grow, none); }
+.object-figure, .object-figure img, .project-object-link img, .door-cutouts .cutout img {
+  transition: scale 190ms cubic-bezier(.2,.78,.2,1), filter 190ms cubic-bezier(.2,.78,.2,1);
+}
+:is(.object-card, .catalogue-tile, .project-object-link, .story-row, .door-link, .zoomable, .place-map-open):is(:focus-visible, :active),
+.video-frame:has(.video-facade:is(:focus-visible, :active)) { --grow: 1.03; --cast: var(--shadow-near); }
+:is(.object-card, .project-object-link, .door-link):is(:focus-visible, :active) {
+  --lift-field: var(--lift-field-up); --lift-tile: var(--lift-tile-up); --lift-mark: var(--lift-mark-up);
+}
+@media (hover: hover) {
+  :is(.object-card, .catalogue-tile, .project-object-link, .story-row, .door-link, .zoomable, .place-map-open):hover,
+  .video-frame:has(.video-facade:hover) { --grow: 1.03; --cast: var(--shadow-near); }
+  :is(.object-card, .project-object-link, .door-link):hover {
+    --lift-field: var(--lift-field-up); --lift-tile: var(--lift-tile-up); --lift-mark: var(--lift-mark-up);
+  }
+}
 
 /* Team preview: dashed boxes stand in for missing text, photos, video or place. */
 .placeholder-box {
@@ -415,21 +434,16 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .catalogue { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(9rem, 20vw, 15rem)), 1fr)); gap: clamp(1rem, 3vw, 2.5rem); margin: clamp(2rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; }
 .catalogue-tile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .35rem; height: 100%; padding-bottom: .5rem; text-decoration: none; }
 .catalogue-image { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 1; padding: 12%; background: var(--paper-light); border-radius: 1.2rem; }
-.catalogue-image img { width: 100%; height: 100%; object-fit: contain; filter: var(--lift-tile); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
-@media (hover: hover) { .catalogue-tile:hover .catalogue-image img { transform: rotate(-2deg) scale(1.04); } }
-.catalogue-tile:is(:active, :focus-visible) .catalogue-image img { transform: rotate(-2deg) scale(1.04); }
-/* A photo of the project fills the box, cropped square; the box clips its slight zoom on hover. */
+.catalogue-image img { width: 100%; height: 100%; object-fit: contain; filter: var(--lift-tile); }
 /* A photo fills its square, cropped: pinned to the square's edges, because a percentage height in the grid cell
    resolves to the photo's own proportions and left wide covers sitting in a band. */
 .catalogue-photo { position: relative; padding: 0; overflow: hidden; }
 /* A cover leaves out 5% at each edge: photos of framed work show the frame, and photos of places a rail or a wire
    along the edge (Alex, 2026-12-10). The longread's row of covers is cut the same way. */
 .catalogue-photo img { position: absolute; inset: 0; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
-@media (hover: hover) { .catalogue-tile:hover .catalogue-photo img { transform: scale(1.14); } }
-.catalogue-tile:is(:active, :focus-visible) .catalogue-photo img { transform: scale(1.14); }
 .project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
 .catalogue-title { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
-.catalogue-tile:hover .catalogue-title { text-decoration: underline; }
+.catalogue-tile:is(:hover, :focus-visible) .catalogue-title { text-decoration: underline; }
 .catalogue-team { color: var(--muted); font-size: var(--text-sm); line-height: var(--leading-caption); }
 /* The smallest phones (320px) still get two tiles in a row, as wider phones do. Narrower than that (a zoomed-in
    phone) one tile per row reads better. Up to 359px a tile is narrow enough that long words in a title hyphenate. */
@@ -467,13 +481,12 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .project-objects ul { display: grid; gap: 2rem; margin: 0; padding: 0; list-style: none; }
 .project-object { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .project-object-link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: .75rem; width: min(100%, 18rem); text-decoration: none; }
-.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); transition: filter 190ms cubic-bezier(.2,.78,.2,1); }
+.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); }
 /* The cut-out's height is held before it loads, so the column doesn't jump: a pixel under what the loaded picture
    takes (288px wide, its sizes, at most as wide as its column), so that alone still decides. --ratio: height / width. */
 .project-object-link img { --shown: min(288px, 18rem, 100cqw); min-height: calc(min(16rem, var(--shown) * var(--ratio)) - 1px); }
 .project-object-name { font-weight: var(--weight-strong); }
 .project-object-link:is(:hover, :focus-visible) .project-object-name { text-decoration: underline; }
-.project-object-link:is(:hover, :focus-visible) img { filter: var(--lift-tile-up); }
 .project-object-circle { color: var(--muted); font-size: var(--text-sm); }
 .project-object-circle a { display: block; width: min(11rem, 60vw); }
 .project-object-circle .project-circle { width: 100%; }
@@ -514,17 +527,15 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .process-row { display: flex; flex-wrap: wrap; gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .process-row li { flex: 0 0 auto; max-width: 100%; }
 .process-row a { display: block; cursor: zoom-in; }
-.process-row img { display: block; width: auto; max-width: 100%; height: auto; max-height: clamp(9rem, 22vw, 20rem); border-radius: .4rem; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.process-row img { display: block; width: auto; max-width: 100%; height: auto; max-height: clamp(9rem, 22vw, 20rem); border-radius: .4rem; filter: var(--dim-photos); }
 /* The script gives each photo its row's height and its own width; cover only hides a fraction of a pixel's rounding. */
 .process-row.justified img { width: 100%; max-height: none; object-fit: cover; }
-@media (hover: hover) { .process-row a:hover img { transform: scale(1.02); } }
 /* Photos beside the texts (a project without «where»): columns that keep each photo's proportions, filled top to
    bottom; under the texts on narrower screens. */
 .side-photos { columns: var(--columns, 2); column-gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .side-photos li { break-inside: avoid; margin-bottom: clamp(.75rem, 2vw, 1.25rem); }
 .side-photos a { display: block; cursor: zoom-in; }
-.side-photos img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
-@media (hover: hover) { .side-photos a:hover img { transform: scale(1.02); } }
+.side-photos img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); }
 /* With scripts (JustifiedRows.astro): justified rows, each photo's width and height set by the script. */
 .side-photos.justified { columns: auto; display: flex; flex-wrap: wrap; gap: clamp(.75rem, 2vw, 1.25rem); }
 .side-photos.justified li { margin: 0; flex: 0 0 auto; }
@@ -586,6 +597,14 @@ html:not(.js) .daynight:has(.daynight-night:checked) .daynight-frame-night,
 .daynight[data-night="ready"]:has(.daynight-night:checked) .daynight-frame-night { visibility: visible; }
 html:not(.js) .daynight:has(.daynight-night:checked) .daynight-frame-day,
 .daynight[data-night="ready"]:has(.daynight-night:checked) .daynight-frame-day { visibility: hidden; }
+/* The lamp behind the piece comes up slowly and goes out quicker. The night photo lies over the day one, which stays
+   under it until the light is full. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .daynight-frame-night { opacity: 0; transition: opacity 260ms ease-out, visibility 0s 260ms; }
+  .js .daynight-frame-day { transition: visibility 0s; }
+  .js .daynight[data-night="ready"]:has(.daynight-night:checked) .daynight-frame-night { opacity: 1; transition: opacity 700ms cubic-bezier(.45,.05,.35,1), visibility 0s; }
+  .js .daynight[data-night="ready"]:has(.daynight-night:checked) .daynight-frame-day { transition: visibility 0s 700ms; }
+}
 
 /* Full-screen photo */
 .lightbox { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--veil); cursor: zoom-out; }
@@ -596,6 +615,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 /* The box is the full copy's from the start (the script gives its size), so the page's own copy, or its blurred preview,
    stands in at full size until the file arrives. */
 .lightbox-image { width: min(96vw, 92dvh * var(--ratio), var(--full) * 1px); height: auto; aspect-ratio: var(--ratio); }
+.lightbox[open] { transition: opacity 160ms ease; }
+@starting-style { .lightbox[open] { opacity: 0; } }
 .lightbox-close {
   position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   min-width: 48px; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px;
@@ -650,14 +671,12 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   position: absolute; left: 50%; top: 50%;
   width: 4.5rem; height: 4.5rem; margin: -2.25rem 0 0 -2.25rem;
   border-radius: 50%; background: var(--photo-clay);
-  transition: transform 190ms ease, background 190ms ease;
 }
 .video-play::after {
   content: ""; position: absolute; left: 38%; top: 30%;
   border-style: solid; border-width: .85rem 0 .85rem 1.4rem;
   border-color: transparent transparent transparent var(--photo-paper);
 }
-.video-facade:hover .video-play, .video-facade:focus-visible .video-play { transform: scale(1.08); background: var(--photo-ink); }
 .video-facade:focus-visible { outline-offset: -6px; outline-color: var(--photo-paper); }
 
 /* Longread */
@@ -822,7 +841,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 
 /* A found object as a small mark (Cutout.astro): the cut-out placed in a square by the part that is drawn. */
 .cutout { position: relative; display: block; width: 100%; aspect-ratio: 1; }
-.cutout img { position: absolute; max-width: none; filter: var(--lift-mark); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.cutout img { position: absolute; max-width: none; filter: var(--lift-mark); }
 
 /* The projects that grew out of the story above, between its paragraphs (StoryProjects.astro): a short list of
    rows, each the project's cover cropped square with its title and team. A project with no picture keeps the same
@@ -845,9 +864,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   .story-projects .story-list:has(> :nth-child(5):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .4rem 0; text-decoration: none; }
-/* The square clips the cover's slight zoom on hover, as a FOUND tile does. */
 .story-thumb { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 4.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .6rem; background: var(--paper-light); }
-.story-thumb .story-photo { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
+.story-thumb .story-photo { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); }
 .story-thumb .cutout { width: 78%; }
 .story-thumb .project-circle { width: 50%; box-shadow: none; }
 .story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }
@@ -855,8 +873,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .story-title { font-weight: var(--weight-strong); hyphens: auto; hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
 .story-team { color: var(--muted); font-size: var(--text-sm); }
 .story-row:is(:hover, :focus-visible) .story-title { text-decoration: underline; }
-.story-row:is(:hover, :focus-visible) .story-photo { transform: scale(1.04); }
-.story-row:is(:hover, :focus-visible) .cutout img { transform: rotate(-3deg) scale(1.05); }
 /* The disclosure mark of «Содержание»'s summary. */
 .longread-toc summary::-webkit-details-marker { display: none; }
 .longread-toc summary::after {
@@ -947,11 +963,8 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 @container (width < 46.4rem) { .door-pictures > :nth-child(n+12) { display: none; } }
 .door-cutouts { margin-left: -.3rem; }
 .door-cutouts .cutout { flex: 0 1 3.5rem; }
-.door-link:is(:hover, :focus-visible) .cutout:nth-child(odd) img { transform: rotate(-4deg); }
-.door-link:is(:hover, :focus-visible) .cutout:nth-child(even) img { transform: rotate(3deg); }
 .door-cover { flex: 0 1 3.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .45rem; background: var(--paper-light); }
-.door-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
-.door-link:is(:hover, :focus-visible) .door-cover img { transform: scale(1.18); }
+.door-cover img { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
 @media (min-width: 720px) {
   .doors { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.5rem; align-items: start; }
 }
@@ -1040,7 +1053,6 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   /* Their new size at once: the script that places the margin's pictures measures them right after it sizes them
      (MarginColumn.astro), and a transition, however short, would show it the old one. */
   .longread-body .media-figure, .longread-body .media-figure :is(img, .photo-slot-frame), .margin-note { transition: none !important; }
-  .object-card:is(:focus-visible, :hover) .object-figure { transform: rotate(0deg) scale(1.035); }
 }
 
 /* Language switch: fixed in the bottom-right corner on every page. */
@@ -1060,7 +1072,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
   opacity: 0; pointer-events: none;
 }
 .lang-switch:focus-within { transition: none; }
-.lang-switch a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; padding: 0 .55rem; border-radius: 999px; color: var(--muted); text-decoration: none; }
+.lang-switch a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; min-height: 48px; padding: 0 .55rem; border-radius: 999px; color: var(--muted); text-decoration: none; transition: color 140ms ease; }
 .lang-switch a:hover:not([aria-current]) { color: var(--ink); }
 .lang-switch a[aria-current] { background: var(--ink); color: var(--paper); }
 .lang-switch a:focus-visible { outline: 3px solid var(--lichen); outline-offset: 2px; }
@@ -1177,8 +1189,7 @@ a.pm-item:hover .pm-name, .place-map-list > li[data-active] .pm-name { text-deco
 .pm-here { fill: var(--clay); stroke: var(--paper-light); stroke-width: 2; }
 /* The drawing itself leads to the full map. */
 .place-map-open { display: block; border-radius: .8rem; }
-.place-map-open .place-map-svg { display: block; transition: box-shadow 190ms ease; }
-.place-map-open:hover .place-map-svg { box-shadow: 0 0 0 2px var(--clay); }
+.place-map-open .place-map-svg { display: block; }
 .place-map-small figcaption { display: flex; justify-content: flex-end; margin-top: .4rem; }
 .place-map-credit-inline { color: var(--muted); font-size: var(--text-xs); }
 /* A 48px touch target around the small line: from just under the drawing (the caption stands .4rem below it, the
@@ -1361,4 +1372,15 @@ html:not(.js) .found-filters { display: none; }
   .place-map-credit-phone { display: block; }
   /* A row reached from its marker, the credit link, or a link reached by keyboard, stops right under the strip. */
   .place-map-list > li, .place-map-list a, .place-map-credit-phone a { scroll-margin-top: calc(clamp(14rem, 42vh, 23rem) + var(--step-2)); scroll-margin-top: calc(clamp(14rem, 42svh, 23rem) + var(--step-2)); }
+}
+
+/* From page to page. The two pages cross-fade, and the thing the visitor chose goes along: an object picked up on
+   LOST straightens and lands on its project page, a cover on FOUND opens into the project's photo, and Back puts it
+   where it was. Base.astro names the pair (`chosen`) only when both are on screen. A browser without page transitions
+   opens the page as before. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: cubic-bezier(.2,.78,.2,1); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+  ::view-transition-old(chosen), ::view-transition-new(chosen) { height: 100%; object-fit: cover; }
 }

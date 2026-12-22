@@ -98,6 +98,38 @@ const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLati
     {longText && readingFonts.map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <style is:inline set:html={fontFaces}></style>
     <script is:inline set:html={`document.documentElement.classList.add('js');`}></script>
+    <script is:inline>
+      // The thing a visitor chose goes with them to the next page (global.css, «From page to page»): named on the page
+      // being left and on the one being opened, only when it is on the screen on both, and unnamed again afterwards.
+      (() => {
+        const seen = (element) => {
+          const box = element?.getBoundingClientRect();
+          return box && box.width && box.bottom > 0 && box.top < innerHeight ? element : null;
+        };
+        const find = (other) => {
+          if (!other || other.origin !== location.origin) return null;
+          if (document.querySelector('.project-main')) {
+            // On a project page: its object when the other page is LOST, else its photo.
+            return seen(document.querySelector(/\/found\/|\/pokr-ayrum\//.test(other.pathname) ? '.main-photo a.zoomable img' : '.project-object-link img'));
+          }
+          for (const link of document.querySelectorAll('a.object-card, a.catalogue-tile')) {
+            if (link.pathname !== other.pathname) continue;
+            // Back on this page anew, its picture still waits to be near the screen (NearImages.astro): show it now.
+            link.closest('[data-near]')?.removeAttribute('data-near');
+            return seen(link.querySelector('.object-figure img, .catalogue-photo'));
+          }
+          return null;
+        };
+        const carry = (transition, address) => {
+          const chosen = transition && address && find(new URL(address));
+          if (!chosen) return;
+          chosen.style.viewTransitionName = 'chosen';
+          transition.finished.finally(() => { chosen.style.viewTransitionName = ''; });
+        };
+        addEventListener('pageswap', (event) => carry(event.viewTransition, event.activation?.entry?.url));
+        addEventListener('pagereveal', (event) => carry(event.viewTransition, window.navigation?.activation?.from?.url));
+      })();
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">{ui.skipToContent}</a>

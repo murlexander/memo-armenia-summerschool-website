@@ -113,12 +113,31 @@ const groups = await catalogueFilterGroups(projects, lang);
         : shown === 0 ? noneText
         : countText.replace('{shown}', String(shown)).replace('{total}', total);
       reset.hidden = !filtered;
+      // Replace, not push: the address always describes the view, and Back from a project returns to it.
       // The same view in another language: the switch takes the filter along. A studio goes by its Russian name, which
       // every language's page understands.
       const carried = { ...state, studio: state.studio.map((name) => legacyOf[name] ?? name) };
       for (const link of document.querySelectorAll<HTMLAnchorElement>('.lang-switch a')) link.search = filterQuery(carried);
-      // Replace, not push: the address always describes the view, and Back from a project returns to it.
       history.replaceState(history.state, '', `${location.pathname}${filterQuery(state, location.search)}${location.hash}`);
+    };
+
+    // The tiles that stay glide to their new places and the ones that come fade in, so it shows what the filter took
+    // away. Only what is on the screen moves; a tile from further off fades in where it now stands.
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const rearrange = () => {
+      if (calm.matches) return apply();
+      const onScreen = (box: DOMRect) => box.width > 0 && box.bottom > 0 && box.top < innerHeight;
+      const before = items.map((item) => item.getBoundingClientRect());
+      apply();
+      const after = items.map((item) => item.getBoundingClientRect());
+      items.forEach((item, index) => {
+        const [from, to] = [before[index], after[index]];
+        if (!onScreen(to)) return;
+        const [dx, dy] = [from.left - to.left, from.top - to.top];
+        const timing = { duration: 260, easing: 'cubic-bezier(.2,.78,.2,1)' };
+        if (!onScreen(from)) item.animate({ opacity: [0, 1] }, timing);
+        else if (dx || dy) item.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, timing);
+      });
     };
 
     root.addEventListener('click', (event) => {
@@ -127,7 +146,7 @@ const groups = await catalogueFilterGroups(projects, lang);
       if (!button || !root.contains(button)) return;
       if (button.hasAttribute('data-filter-reset')) {
         state = emptyFilter();
-        apply();
+        rearrange();
         // The reset button hides itself; keep the keyboard nearby.
         chipGroups.values().next().value?.querySelector<HTMLButtonElement>('[data-filter-all]')?.focus();
         return;
@@ -142,7 +161,7 @@ const groups = await catalogueFilterGroups(projects, lang);
         // Keep the page's order, whatever order the chips were pressed in.
         state = { ...state, [key]: offered[key].filter((other) => chosen.includes(other)) };
       }
-      apply();
+      rearrange();
     });
 
     apply();

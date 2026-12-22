@@ -111,7 +111,7 @@ test('the object field places every object as a separate link that resolves', as
   await expectNoHorizontalScroll(page);
 });
 
-test('a hovered object keeps its hover with the pointer near its bottom edge (the lift moves the picture, not the link)', async ({ page }, info) => {
+test('a hovered object keeps its hover with the pointer near its bottom edge (the picture grows, not the link)', async ({ page }, info) => {
   test.skip(Boolean(info.project.use.hasTouch), 'needs a mouse');
   await page.goto(base);
   const card = page.locator('.object-field[data-ready="true"] a[data-testid="field-object"]').first();
@@ -125,6 +125,43 @@ test('a hovered object keeps its hover with the pointer near its bottom edge (th
   }
   expect(states.every(Boolean), `hover states ${states}`).toBe(true);
   expect((await card.boundingBox())!.y).toBeCloseTo(box.y, 0);
+});
+
+test('under the pointer every linked picture grows by the same small amount around its own middle, and nothing rises or tilts', async ({ page }, info) => {
+  test.skip(Boolean(info.project.use.hasTouch), 'needs a mouse');
+  const pictures: [string, string, string][] = [
+    ['', '.object-field[data-ready="true"] a.object-card', '.object-figure'],
+    ['found/', 'a.catalogue-tile', '.catalogue-image'],
+    ['found/primer-proekta-1/', '.main-photo a.zoomable', 'img'],
+    ['found/primer-proekta-1/', '.process-row a.zoomable, .side-photos a.zoomable', 'img'],
+    ['found/primer-proekta-5/', '.project-object-link', 'img'],
+    ['found/primer-proekta-1/', '.place-map-open', '.place-map-svg'],
+    ['pokr-ayrum/', '.story-row', '.story-thumb'],
+    ['pokr-ayrum/', '.door-link:has(.door-cover)', '.door-cover'],
+  ];
+  for (const [path, links, picture] of pictures) {
+    const name = `${path} ${links}`;
+    await page.goto(base + path);
+    await page.mouse.move(0, 0);
+    const link = page.locator(links).first();
+    await link.scrollIntoViewIfNeeded();
+    const shown = link.locator(picture).first();
+    await expect(shown, name).toBeVisible();
+    const look = () => shown.evaluate((el) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const { transform, scale } = getComputedStyle(el);
+      return { x: left + width / 2 + scrollX, y: top + height / 2 + scrollY, width, transform, scale };
+    });
+    const still = await look();
+    expect(still.scale, name).toBe('none');
+    await link.hover();
+    await expect.poll(async () => (await look()).scale, name).toBe('1.03');
+    const near = await look();
+    expect(near.width / still.width, name).toBeCloseTo(1.03, 2);
+    expect(Math.abs(near.x - still.x), name).toBeLessThan(0.6);
+    expect(Math.abs(near.y - still.y), name).toBeLessThan(0.6);
+    expect(near.transform, name).toBe(still.transform);
+  }
 });
 
 test('the pointer can move onto a hovered object\'s story card, and Escape hides it until the pointer or focus leaves', async ({ page }, info) => {

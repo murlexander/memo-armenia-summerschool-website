@@ -739,3 +739,33 @@ test('the projects a story names all show, none folded away', async ({ page }) =
     await expect(row).toBeVisible();
   }
 });
+
+test('changing the language in the longread keeps the reader’s place, once', async ({ page }) => {
+  // The first block of the text that still reaches below a third of the screen, by number: the languages share the blocks.
+  const place = () => page.evaluate(() => [...document.querySelector('.longread-body')!.children]
+    .findIndex((block) => getComputedStyle(block).position !== 'absolute' && block.getBoundingClientRect().bottom > innerHeight * 0.3 + 1));
+  // The test content has the longread in Russian only, so its page stands in for the English one.
+  await page.route('**/en/pokr-ayrum/', async (route) => route.fulfill({ response: await route.fetch({ url: route.request().url().replace('/en/', '/') }) }));
+  await page.goto(longread);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const blocks = [...document.querySelector('.longread-body')!.children].filter((block) => getComputedStyle(block).position !== 'absolute');
+    scrollTo({ top: blocks[Math.floor(blocks.length / 2)].getBoundingClientRect().top + scrollY - innerHeight * 0.3 + 20, behavior: 'instant' });
+  });
+  const reading = await place();
+  expect(reading).toBeGreaterThan(3);
+  const english = page.locator('.lang-switch a[hreflang="en"]');
+  await english.focus(); // the switch hides while the page scrolls down; the keyboard still reaches it
+  await page.keyboard.press('Enter');
+  await page.waitForURL(/\/en\/pokr-ayrum\/$/);
+  await page.waitForLoadState('load');
+  await expect.poll(place).toBe(reading);
+  // Only that once: the page opened anew starts at its top.
+  await page.goto(longread);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // And from the top, the other language opens at its top.
+  await english.click();
+  await page.waitForURL(/\/en\/pokr-ayrum\/$/);
+  await page.waitForLoadState('load');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});

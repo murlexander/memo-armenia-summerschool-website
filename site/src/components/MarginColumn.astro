@@ -90,7 +90,9 @@
         const picture = pictureOf(element);
         if (picture?.style.width) picture.style.width = '';
         const height = element.getBoundingClientRect().height;
-        const size = picture?.getBoundingClientRect();
+        // Its size in the layout, not on the screen: a picture under the pointer is drawn a little larger.
+        const laid = picture && getComputedStyle(picture);
+        const size = laid && { width: parseFloat(laid.width) || 0, height: parseFloat(laid.height) || 0 };
         // `tall` is the picture's height at full size, `rest` what else the entry holds (a caption, a note's lines).
         return { element, picture, want, low, drawing: element.hasAttribute('data-illustration'), width: size?.width ?? 0, tall: size?.height ?? 0, rest: height - (size?.height ?? 0), fit: 1, height, top: 0 };
       };
