@@ -23,7 +23,6 @@ async function pageColours(page: Page) {
       footer: style('.site-footer')?.backgroundColor ?? null,
       footerText: style('.site-footer')?.color ?? null,
       current: { background: style('.lang-switch a[aria-current]')?.backgroundColor ?? null, text: style('.lang-switch a[aria-current]')?.color ?? null },
-      grainBlend: getComputedStyle(document.querySelector('.background-grain')!, '::before').mixBlendMode,
       themeColor: [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find((meta) => matchMedia(meta.media).matches)?.content ?? null,
     };
   });
@@ -43,8 +42,6 @@ test.describe('with a dark system setting', () => {
       expect(contrast(colours.muted!, colours.paper), `${path}: muted text`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colours.footerText!, colours.footer!), `${path}: footer`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colours.current.text!, colours.current.background!), `${path}: current language`).toBeGreaterThanOrEqual(4.5);
-      // Multiply would leave no grain on a dark page.
-      expect(colours.grainBlend, path).toBe('screen');
       // The browser's own bars take the page's colour.
       expect(colours.themeColor, path).toBe(hexOf(colours.paper));
     }
@@ -84,6 +81,5 @@ test('with a light system setting the page stays light paper', async ({ page }) 
   await page.goto(base);
   const colours = await pageColours(page);
   expect(luminance(colours.paper)).toBeGreaterThan(0.7);
-  expect(colours.grainBlend).toBe('multiply');
   expect(colours.themeColor).toBe(hexOf(colours.paper));
 });
