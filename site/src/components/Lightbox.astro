@@ -25,8 +25,14 @@ const ui = uiFor(pageLocation(Astro.url).lang);
   const next = dialog?.querySelector<HTMLButtonElement>('.lightbox-next');
   const count = dialog?.querySelector<HTMLParagraphElement>('.lightbox-count');
   if (dialog && image && prev && next && count) {
-    let photos: { href: string; alt: string }[] = [];
+    type Shot = { href: string; alt: string; onPage: HTMLImageElement | null };
+    let photos: Shot[] = [];
     let index = 0;
+
+    const shotOf = (link: HTMLAnchorElement): Shot => {
+      const onPage = link.querySelector('img');
+      return { href: link.href, alt: onPage?.alt ?? '', onPage };
+    };
 
     // The photos a visitor can see, in page order: of a day/night pair only the frame on show, each image once.
     const visiblePhotos = () => {
@@ -34,13 +40,32 @@ const ui = uiFor(pageLocation(Astro.url).lang);
       return [...document.querySelectorAll<HTMLAnchorElement>('a.zoomable')]
         .filter((link) => link.checkVisibility?.({ visibilityProperty: true }) ?? (link.getClientRects().length > 0 && getComputedStyle(link).visibility !== 'hidden'))
         .filter((link) => !seen.has(link.href) && Boolean(seen.add(link.href)))
-        .map((link) => ({ href: link.href, alt: link.querySelector('img')?.alt ?? '' }));
+        .map(shotOf);
     };
 
     const show = (to: number) => {
       index = (to + photos.length) % photos.length;
-      image.src = photos[index].href;
-      image.alt = photos[index].alt;
+      const { href, alt, onPage } = photos[index];
+      // The count and the photo change together: until the full copy is here, the one already on the page stands in
+      // for it, or its blurred preview when that one has not loaded either.
+      image.alt = alt;
+      image.style.background = onPage?.style.background ?? '';
+      if (onPage) {
+        const { width, height } = { width: Number(onPage.getAttribute('width')), height: Number(onPage.getAttribute('height')) };
+        image.style.setProperty('--ratio', String(width / height));
+        image.style.setProperty('--full', String(Math.min(2400, width)));
+      }
+      const full = new Image();
+      full.src = href;
+      if (full.complete) image.src = href;
+      else {
+        if (onPage?.complete && onPage.currentSrc) image.src = onPage.currentSrc;
+        else image.removeAttribute('src');
+        const arrived = () => {
+          if (dialog.open && photos[index]?.href === href) image.src = href;
+        };
+        full.decode().then(arrived, arrived);
+      }
       const many = photos.length > 1;
       prev.hidden = next.hidden = count.hidden = !many;
       count.textContent = many ? `${index + 1} / ${photos.length}` : '';
@@ -55,7 +80,7 @@ const ui = uiFor(pageLocation(Astro.url).lang);
       event.preventDefault();
       photos = visiblePhotos();
       const at = photos.findIndex((photo) => photo.href === link.href);
-      if (at < 0) photos.unshift({ href: link.href, alt: link.querySelector('img')?.alt ?? '' });
+      if (at < 0) photos.unshift(shotOf(link));
       show(Math.max(at, 0));
       dialog.showModal();
     });

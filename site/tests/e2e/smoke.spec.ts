@@ -1099,6 +1099,7 @@ test('on a wide screen, turning a FOUND filter on and off moves no tile', async 
 
 test('every project cover on FOUND fills its square', async ({ page }) => {
   await page.goto(`${base}found/`);
+  await expect(page.locator('.catalogue [data-near]')).toHaveCount(0); // a cover has no box until its tile is near the screen
   const misfits = await page.locator('.catalogue-photo').evaluateAll((tiles) => tiles.flatMap((tile) => {
     const img = tile.querySelector('img');
     if (!img) return [];
@@ -1109,6 +1110,31 @@ test('every project cover on FOUND fills its square', async ({ page }) => {
     return gap > 1 || Math.abs(a.width - a.height) > 1 ? [`${img.getAttribute('src')}: ${gap}`] : [];
   }));
   expect(misfits).toEqual([]);
+});
+
+test('the language switch takes the FOUND filter along, and lets it go when it is cleared', async ({ page }) => {
+  await page.goto(`${base}found/`);
+  await page.locator('[data-filter-group="medium"] [data-value]').first().click();
+  const filter = new URL(page.url()).search;
+  expect(filter).toContain('medium=');
+  const english = page.locator('.lang-switch a[hreflang="en"]');
+  await expect(english).toHaveAttribute('href', new RegExp(`${filter.replace('?', '\\\\?')}$`));
+  await page.locator('[data-filter-reset]').click();
+  await expect(english).not.toHaveAttribute('href', /medium=/);
+});
+
+test('the full-screen photo never shows one photo under another’s number', async ({ page }) => {
+  await page.goto(`${base}found/primer-proekta-1/`);
+  const links = page.locator('a.zoomable:visible');
+  const large = await links.evaluateAll((all) => all.map((link) => (link as HTMLAnchorElement).href));
+  await page.route((url) => large.includes(url.href), () => {}); // the full copies never arrive
+  await links.first().click();
+  await page.locator('.lightbox-next').click();
+  await expect(page.locator('.lightbox-count')).toHaveText(/^2 /);
+  const shown = await page.locator('.lightbox-image').evaluate((img: HTMLImageElement) => img.currentSrc);
+  const own = await links.nth(1).locator('img').evaluate((img: HTMLImageElement) => img.currentSrc);
+  expect(['', own]).toContain(shown); // its own copy from the page, or the blurred preview alone
+  expect((await page.locator('.lightbox-image').boundingBox())!.width).toBeGreaterThan(100);
 });
 
 test('the full-screen photo steps through a project’s photos by button and arrow key, wrapping at the ends', async ({ page }) => {

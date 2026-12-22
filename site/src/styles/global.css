@@ -351,6 +351,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
   position: absolute; left: 50%; top: 50%;
   max-width: none;
   filter: var(--lift-field);
+  transition: filter 190ms cubic-bezier(.2,.78,.2,1); /* the shadow grows as the object rises */
   user-select: none;
 }
 /* Keyboard focus lifts and straightens the object on any device; a mouse's hover does the same (below). */
@@ -363,6 +364,10 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 /* The object's story: a small card under the object on hover and focus, with a mouse or trackpad only
    (on a touch screen it would cost a second tap). */
 .object-story { display: none; }
+@media (hover: none) {
+  .object-card:active .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
+  .object-card:active img { filter: var(--lift-field-up); }
+}
 @media (hover: hover) and (pointer: fine) {
   .object-card:hover { z-index: 60 !important; filter: brightness(1.025); }
   .object-card:hover .object-figure { transform: translateY(-9px) rotate(0deg) scale(1.035); }
@@ -372,6 +377,9 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
     width: max(100%, 17rem); max-width: 22rem; padding: .75rem .9rem;
     border-radius: .7rem; background: var(--paper-light); box-shadow: var(--shadow-card);
     display: block; color: var(--ink); font-size: var(--text-sm); line-height: var(--leading-caption);
+    /* It fades in once the pointer has rested a moment, so crossing the field doesn't set off card after card. */
+    transition: opacity 140ms ease 130ms;
+    @starting-style { opacity: 0; }
   }
   /* Near the field's edges the card hangs from the object's own edge instead (see storyAlignment). */
   .object-card:is(:hover, :focus-visible):not([data-story-dismissed]) .object-story[data-align="start"] { left: 0; transform: none; }
@@ -408,7 +416,8 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .catalogue-tile { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .35rem; height: 100%; padding-bottom: .5rem; text-decoration: none; }
 .catalogue-image { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; aspect-ratio: 1; padding: 12%; background: var(--paper-light); border-radius: 1.2rem; }
 .catalogue-image img { width: 100%; height: 100%; object-fit: contain; filter: var(--lift-tile); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
-.catalogue-tile:hover .catalogue-image img, .catalogue-tile:focus-visible .catalogue-image img { transform: rotate(-2deg) scale(1.04); }
+@media (hover: hover) { .catalogue-tile:hover .catalogue-image img { transform: rotate(-2deg) scale(1.04); } }
+.catalogue-tile:is(:active, :focus-visible) .catalogue-image img { transform: rotate(-2deg) scale(1.04); }
 /* A photo of the project fills the box, cropped square; the box clips its slight zoom on hover. */
 /* A photo fills its square, cropped: pinned to the square's edges, because a percentage height in the grid cell
    resolves to the photo's own proportions and left wide covers sitting in a band. */
@@ -416,7 +425,8 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 /* A cover leaves out 5% at each edge: photos of framed work show the frame, and photos of places a rail or a wire
    along the edge (Alex, 2026-12-10). The longread's row of covers is cut the same way. */
 .catalogue-photo img { position: absolute; inset: 0; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
-.catalogue-tile:hover .catalogue-photo img, .catalogue-tile:focus-visible .catalogue-photo img { transform: scale(1.14); }
+@media (hover: hover) { .catalogue-tile:hover .catalogue-photo img { transform: scale(1.14); } }
+.catalogue-tile:is(:active, :focus-visible) .catalogue-photo img { transform: scale(1.14); }
 .project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
 .catalogue-title { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
 .catalogue-tile:hover .catalogue-title { text-decoration: underline; }
@@ -457,7 +467,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .project-objects ul { display: grid; gap: 2rem; margin: 0; padding: 0; list-style: none; }
 .project-object { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem clamp(1.5rem, 4vw, 4rem); align-items: start; }
 .project-object-link { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: start; gap: .75rem; width: min(100%, 18rem); text-decoration: none; }
-.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); }
+.project-object-link img { display: block; width: auto; height: auto; max-height: 16rem; filter: var(--lift-tile); transition: filter 190ms cubic-bezier(.2,.78,.2,1); }
 /* The cut-out's height is held before it loads, so the column doesn't jump: a pixel under what the loaded picture
    takes (288px wide, its sizes, at most as wide as its column), so that alone still decides. --ratio: height / width. */
 .project-object-link img { --shown: min(288px, 18rem, 100cqw); min-height: calc(min(16rem, var(--shown) * var(--ratio)) - 1px); }
@@ -507,14 +517,14 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .process-row img { display: block; width: auto; max-width: 100%; height: auto; max-height: clamp(9rem, 22vw, 20rem); border-radius: .4rem; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
 /* The script gives each photo its row's height and its own width; cover only hides a fraction of a pixel's rounding. */
 .process-row.justified img { width: 100%; max-height: none; object-fit: cover; }
-.process-row a:hover img { transform: scale(1.02); }
+@media (hover: hover) { .process-row a:hover img { transform: scale(1.02); } }
 /* Photos beside the texts (a project without «where»): columns that keep each photo's proportions, filled top to
    bottom; under the texts on narrower screens. */
 .side-photos { columns: var(--columns, 2); column-gap: clamp(.75rem, 2vw, 1.25rem); margin: 0; padding: 0; list-style: none; }
 .side-photos li { break-inside: avoid; margin-bottom: clamp(.75rem, 2vw, 1.25rem); }
 .side-photos a { display: block; cursor: zoom-in; }
 .side-photos img { display: block; width: 100%; height: auto; border-radius: .4rem; filter: var(--dim-photos); transition: transform 190ms cubic-bezier(.2,.78,.2,1); }
-.side-photos a:hover img { transform: scale(1.02); }
+@media (hover: hover) { .side-photos a:hover img { transform: scale(1.02); } }
 /* With scripts (JustifiedRows.astro): justified rows, each photo's width and height set by the script. */
 .side-photos.justified { columns: auto; display: flex; flex-wrap: wrap; gap: clamp(.75rem, 2vw, 1.25rem); }
 .side-photos.justified li { margin: 0; flex: 0 0 auto; }
@@ -583,7 +593,9 @@ html:not(.js) .daynight:has(.daynight-night:checked) .daynight-frame-day,
 /* While a photo is open, a swipe doesn't scroll the page behind it. */
 html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lightbox::backdrop { background: var(--veil-backdrop); }
-.lightbox-image { max-width: 96vw; max-height: 92dvh; object-fit: contain; }
+/* The box is the full copy's from the start (the script gives its size), so the page's own copy, or its blurred preview,
+   stands in at full size until the file arrives. */
+.lightbox-image { width: min(96vw, 92dvh * var(--ratio), var(--full) * 1px); height: auto; aspect-ratio: var(--ratio); }
 .lightbox-close {
   position: fixed; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
   min-width: 48px; min-height: 48px; padding: 0 1rem; border: 0; border-radius: 999px;

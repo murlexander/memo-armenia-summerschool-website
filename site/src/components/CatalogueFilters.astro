@@ -71,6 +71,8 @@ const groups = await catalogueFilterGroups(projects, lang);
       if (alias && value && alias !== value) studioAliases[alias] = value;
     }
 
+    const legacyOf = Object.fromEntries(Object.entries(studioAliases).map(([legacy, name]) => [name, legacy]));
+
     const words = (value: string | undefined) => (value ?? '').split(' ').filter(Boolean);
     const facets = items.map((item) => ({
       item,
@@ -111,6 +113,10 @@ const groups = await catalogueFilterGroups(projects, lang);
         : shown === 0 ? noneText
         : countText.replace('{shown}', String(shown)).replace('{total}', total);
       reset.hidden = !filtered;
+      // The same view in another language: the switch takes the filter along. A studio goes by its Russian name, which
+      // every language's page understands.
+      const carried = { ...state, studio: state.studio.map((name) => legacyOf[name] ?? name) };
+      for (const link of document.querySelectorAll<HTMLAnchorElement>('.lang-switch a')) link.search = filterQuery(carried);
       // Replace, not push: the address always describes the view, and Back from a project returns to it.
       history.replaceState(history.state, '', `${location.pathname}${filterQuery(state, location.search)}${location.hash}`);
     };
