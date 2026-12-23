@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { catalogueSizes, coverWidths, mainPhotoWidths, relatedSizes, tileSizes } from './tile-sizes.ts';
+import { catalogueSizes, coverWidths, relatedSizes, squareMainPhotoWidths, tileSizes } from './tile-sizes.ts';
 
 test('a tile asks for its zoomed square, a dense phone for two thirds of it', () => {
   assert.equal(
@@ -25,8 +25,8 @@ test('a cover is cut no larger than the photo\'s shorter side', () => {
   assert.deepEqual(coverWidths(200, 150), [150]);
 });
 
-test('a main photo is cut square up to its shorter side, so a small one keeps all its pixels', () => {
-  assert.deepEqual(mainPhotoWidths(2000, 2000), [480, 720, 960, 1200, 1440]);
-  assert.deepEqual(mainPhotoWidths(1080, 799), [480, 720, 799]);
-  assert.deepEqual(mainPhotoWidths(300, 400), [300]);
+test('a square main photo is cut up to its shorter side, so a small one keeps all its pixels', () => {
+  assert.deepEqual(squareMainPhotoWidths(2000, 2000), [480, 720, 960, 1200, 1440]);
+  assert.deepEqual(squareMainPhotoWidths(799, 1080), [480, 720, 799]);
+  assert.deepEqual(squareMainPhotoWidths(300, 400), [300]);
 });

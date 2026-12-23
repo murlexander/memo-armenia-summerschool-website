@@ -61,10 +61,11 @@ export const relatedSizes = tileSizes([
 ]);
 
 /**
- * A project page's main photo (.main-photo), the same square as the project's cover: half the page from 900px, at most
- * 40rem, and the whole page less its gutters below that.
+ * A project page's main photo (.main-photo): half the page from 900px, at most 40rem, and the whole page less its
+ * gutters below that. An upright one is cut to the same zoomed square as the project's cover (MainPhoto.astro).
  */
-export const mainPhotoSizes = `(min-width: 900px) calc(min(640px, 50vw) * ${COVER_ZOOM}), calc((100vw - 2rem) * ${COVER_ZOOM})`;
+export const mainPhotoSizes = '(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)';
+export const squareMainPhotoSizes = `(min-width: 900px) calc(min(640px, 50vw) * ${COVER_ZOOM}), calc((100vw - 2rem) * ${COVER_ZOOM})`;
 
 /** The square sizes a cover is cut at, up to the photo's shorter side. */
 export function coverWidths(width: number, height: number): number[] {
@@ -73,8 +74,8 @@ export function coverWidths(width: number, height: number): number[] {
   return widths.length > 0 ? widths : [side];
 }
 
-/** The square sizes a project's main photo is cut at; a photo too small for the largest also comes at its full side. */
-export function mainPhotoWidths(width: number, height: number): number[] {
+/** The sizes a square main photo is cut at; a photo too small for the largest also comes at its full side. */
+export function squareMainPhotoWidths(width: number, height: number): number[] {
   const largest = Math.min(width, height, 1440);
   return [...[480, 720, 960, 1200].filter((candidate) => candidate < largest), largest];
 }

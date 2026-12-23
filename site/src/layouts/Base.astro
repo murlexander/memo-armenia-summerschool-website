@@ -110,7 +110,7 @@ const readingFonts = [...new Set([serifLatin, { ru: serifCyrillic, en: serifLati
           if (!other || other.origin !== location.origin) return null;
           if (document.querySelector('.project-main')) {
             // On a project page: its object when the other page is LOST, else its photo.
-            return seen(document.querySelector(/\/found\/|\/pokr-ayrum\//.test(other.pathname) ? '.main-photo-frame' : '.project-object-link img'));
+            return seen(document.querySelector(/\/found\/|\/pokr-ayrum\//.test(other.pathname) ? '.main-photo-frame, .main-photo a.zoomable img' : '.project-object-link img'));
           }
           for (const link of document.querySelectorAll('a.object-card, a.catalogue-tile')) {
             if (link.pathname !== other.pathname) continue;

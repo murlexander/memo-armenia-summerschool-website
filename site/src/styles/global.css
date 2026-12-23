@@ -267,19 +267,25 @@ strong, b { font-weight: var(--weight-strong); }
   .site-header[data-compact] { padding-top: var(--step-1); }
   .site-header[data-compact] .title-menu { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; font-size: var(--text-title-line); line-height: var(--leading-title-line); }
   .site-header[data-compact] .title-break { display: none; }
-  .site-header[data-compact] .title-menu a { text-decoration-thickness: max(.07em, 2.5px); text-underline-offset: max(.07em, 3px); }
+  .site-header[data-compact] .title-menu a { --line-size: max(.07em, 2.5px); --line-drop: max(.07em, 3px); }
 }
 .title-menu a {
   display: inline-flex; align-items: center;
   min-height: 48px;
-  text-decoration-line: underline;
-  text-decoration-style: dotted;
-  text-decoration-color: var(--muted);
-  text-decoration-thickness: .07em;
-  text-underline-offset: .07em;
+  --line-size: .07em; --line-drop: .07em;
+  text-decoration: none;
 }
-.title-menu a:hover { text-decoration-style: solid; }
-.title-menu a[aria-current] { text-decoration-style: solid; text-decoration-color: var(--clay); }
+/* The dotted line under a title word is an SVG line of whole dots (the script in Header.astro counts them), because the
+   browser's own dotted underline cuts its last dot wherever the word ends. Its box is as wide as the word, hangs from
+   the baseline and takes no room of its own. Without scripts the browser's underline stands in. */
+.title-menu a > span { white-space: nowrap; }
+.title-dots { display: inline-block; position: relative; top: calc(var(--line-drop) + var(--line-size)); width: 100%; height: var(--line-size); margin: calc(-1 * var(--line-size)) 0 0 -100%; pointer-events: none; }
+.title-dots svg { position: absolute; top: 0; left: calc(var(--line-size) / 2); width: calc(100% - var(--line-size)); height: 100%; overflow: visible; }
+.title-dots line { stroke: var(--muted); stroke-width: var(--line-size); stroke-linecap: round; stroke-dasharray: 0 1; }
+.title-menu a:is(:hover, [aria-current]) .title-dots { visibility: hidden; }
+:where(html:not(.js)) .title-menu a { text-decoration: underline dotted var(--muted) var(--line-size); text-underline-offset: var(--line-drop); }
+.title-menu a:is(:hover, [aria-current]) { text-decoration: underline solid var(--muted) var(--line-size); text-underline-offset: var(--line-drop); }
+.title-menu a[aria-current] { text-decoration-color: var(--clay); }
 .title-amp { color: var(--muted); font-weight: var(--weight-regular); }
 
 /* LOST (home) */
@@ -439,8 +445,8 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
    resolves to the photo's own proportions and left wide covers sitting in a band. */
 .catalogue-photo { position: relative; padding: 0; overflow: hidden; }
 /* A cover leaves out 5% at each edge: photos of framed work show the frame, and photos of places a rail or a wire
-   along the edge (Alex, 2026-12-10). A project page's main photo and
-   the longread's covers are cut the same way (Alex, 2026-12-22). */
+   along the edge (Alex, 2026-12-10). An upright main photo on a
+   project page and the longread's covers are cut the same way (Alex, 2026-12-22). */
 .catalogue-photo img { position: absolute; inset: 0; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
 .project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
 .catalogue-title { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
@@ -519,7 +525,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .main-media-placeholder { margin: 0; aspect-ratio: 4 / 3; }
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
-/* The same square as the project's cover (.catalogue-photo). */
+/* An upright photo: the same square as the project's cover (.catalogue-photo). */
 .main-photo-frame { display: block; position: relative; aspect-ratio: 1; overflow: hidden; border-radius: .4rem; }
 .main-photo .main-photo-frame img { position: absolute; inset: 0; height: 100%; object-fit: cover; border-radius: 0; transform: scale(1.11); }
 .project-main-media:empty { display: none; }

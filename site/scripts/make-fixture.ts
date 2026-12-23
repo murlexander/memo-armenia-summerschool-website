@@ -114,8 +114,9 @@ const photos: Array<[string, Buffer]> = [
   ['projects/p904/media/04.jpg', photo('#5e6b52', '#a98048', 'Пример фото 8')],
   ['projects/p904/media/05.jpg', photo('#a98048', '#6b7971', 'Фото 9', 1000, 1000)],
   ['projects/p904/media/06.jpg', photo('#26231f', '#4d7592', 'Фото 10', 900, 1350)],
-  // One tall process photo: on a phone it stands alone, no taller than most of the screen.
-  ['projects/p905/media/01.jpg', photo('#7762a0', '#a98048', 'Пример фото 11')],
+  // An upright main photo, which the project page cuts square, and one tall process photo: on a phone it stands alone,
+  // no taller than most of the screen.
+  ['projects/p905/media/01.jpg', photo('#7762a0', '#a98048', 'Фото 11', 800, 1200)],
   ['projects/p905/media/02.jpg', photo('#5e6b52', '#eee7db', 'Фото 12', 600, 1400)],
   ['pages/pokr-ayrum/media/figure-01.jpg', photo('#4d7592', '#a98048', 'Пример иллюстрации')],
 ];

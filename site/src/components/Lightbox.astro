@@ -31,7 +31,7 @@ const ui = uiFor(pageLocation(Astro.url).lang);
 
     const shotOf = (link: HTMLAnchorElement): Shot => {
       const onPage = link.querySelector('img');
-      // A photo cut square on the page gives its whole size on the link.
+      // A photo that may be cut square on the page gives its whole size on the link.
       const size = (name: 'width' | 'height') => Number(link.dataset[name] ?? onPage?.getAttribute(name));
       return { href: link.href, alt: onPage?.alt ?? '', onPage, width: size('width'), height: size('height') };
     };

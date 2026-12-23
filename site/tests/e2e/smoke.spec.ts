@@ -136,12 +136,28 @@ test('a hovered object keeps its hover with the pointer near its bottom edge (th
   expect((await card.boundingBox())!.y).toBeCloseTo(box.y, 0);
 });
 
+test('the dotted lines under the title hold whole dots from the start of a word to its end, at every width', async ({ page }) => {
+  await page.goto(`${base}found/`);
+  for (const width of [320, 390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.locator('.title-menu a > span').evaluateAll((words) => words.map((word) => {
+      const box = word.getBoundingClientRect();
+      const svg = word.querySelector('.title-dots svg')!.getBoundingClientRect();
+      const steps = Number(word.querySelector('.title-dots line')!.getAttribute('pathLength')) - 0.01;
+      const gap = svg.width / steps / svg.height - 1; // between two dots, in dots
+      return Math.abs(svg.left - svg.height / 2 - box.left) < 0.5 && Math.abs(svg.right + svg.height / 2 - box.right) < 0.5
+        && Math.abs(steps - Math.round(steps)) < 1e-6 && gap > 0.85 && gap < 1.15;
+    })), `${width}px`).toEqual([true, true, true]);
+  }
+});
+
 test('under the pointer every linked picture grows by the same small amount around its own middle, and nothing rises or tilts', async ({ page }, info) => {
   test.skip(Boolean(info.project.use.hasTouch), 'needs a mouse');
   const pictures: [string, string, string][] = [
     ['', '.object-field[data-ready="true"] a.object-card', '.object-figure'],
     ['found/', 'a.catalogue-tile', '.catalogue-image'],
-    ['found/primer-proekta-1/', '.main-photo a.zoomable', '.main-photo-frame'],
+    ['found/primer-proekta-1/', '.main-photo a.zoomable', 'img'],
+    ['found/primer-proekta-5/', '.main-photo a.zoomable', '.main-photo-frame'],
     ['found/primer-proekta-1/', '.process-row a.zoomable, .side-photos a.zoomable', 'img'],
     ['found/primer-proekta-5/', '.project-object-link', 'img'],
     ['found/primer-proekta-1/', '.place-map-open', '.place-map-svg'],
@@ -1158,28 +1174,32 @@ test('every project cover on FOUND fills its square', async ({ page }) => {
   expect(misfits).toEqual([]);
 });
 
-test('a project’s main photo is the square of its cover, and opens whole', async ({ page }) => {
-  let cropped = 0;
-  for (const slug of ['primer-proekta-1', 'primer-proekta-3', 'primer-proekta-5']) {
+test('an upright main photo is the square of its cover, one that lies flat stands whole, and both open whole', async ({ page }) => {
+  for (const [slug, upright] of [['primer-proekta-1', false], ['primer-proekta-3', false], ['primer-proekta-5', true]] as const) {
     await page.goto(`${base}found/${slug}/`);
     const link = page.locator('.main-photo a.zoomable:visible').first();
-    const frame = (await link.locator('.main-photo-frame').boundingBox())!;
-    const photo = (await link.locator('img').boundingBox())!;
-    expect(Math.abs(frame.width - frame.height), slug).toBeLessThan(1);
-    expect(photo.width / frame.width, slug).toBeCloseTo(1.11, 2);
-    expect(photo.height / frame.height, slug).toBeCloseTo(1.11, 2);
     const whole = await link.evaluate(async (a: HTMLAnchorElement) => {
       const file = new Image();
       file.src = a.href;
       await file.decode();
       return file.naturalWidth / file.naturalHeight;
     });
-    if (Math.abs(whole - 1) > 0.05) cropped += 1;
+    expect(whole < 1, slug).toBe(upright);
+    const photo = (await link.locator('img').boundingBox())!;
+    const frame = link.locator('.main-photo-frame');
+    if (upright) {
+      const square = (await frame.boundingBox())!;
+      expect(Math.abs(square.width - square.height), slug).toBeLessThan(1);
+      expect(photo.width / square.width, slug).toBeCloseTo(1.11, 2);
+      expect(photo.height / square.height, slug).toBeCloseTo(1.11, 2);
+    } else {
+      await expect(frame, slug).toHaveCount(0);
+      expect(photo.width / photo.height, slug).toBeCloseTo(whole, 1);
+    }
     await link.click();
     const open = (await page.locator('.lightbox-image').boundingBox())!;
     expect(open.width / open.height, slug).toBeCloseTo(whole, 1);
   }
-  expect(cropped, 'a fixture photo that is not square').toBeGreaterThan(0);
 });
 
 test('the language switch takes the FOUND filter along, and lets it go when it is cleared', async ({ page }) => {

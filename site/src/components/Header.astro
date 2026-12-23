@@ -19,11 +19,26 @@ const [placeFirst, ...placeRest] = site.menu.place.split(' ');
 ---
 <header class="site-header" data-compact={compact ? 'true' : undefined}>
   <nav class="title-menu" aria-label={ui.sections}>
-    <a href={href('', lang)} aria-current={current('lost')}>{site.menu.lost}</a>
+    <a href={href('', lang)} aria-current={current('lost')}><span>{site.menu.lost}</span></a>
     <span class="title-amp" aria-hidden="true">&amp;</span>
-    <a href={href('found/', lang)} aria-current={current('found')}>{site.menu.found}</a>
+    <a href={href('found/', lang)} aria-current={current('found')}><span>{site.menu.found}</span></a>
     <span class="title-break" aria-hidden="true"></span>
-    {/* One text in one inner box, so the underline runs under both words; the wider space matches the title's gaps. */}
+    {/* One inner box, so the underline runs under both words; the wider space matches the title's gaps. */}
     <a class="title-place" href={href('pokr-ayrum/', lang)} aria-current={current('place')}><span>{placeFirst}{placeRest.length > 0 && <><span class="title-gap"> </span>{placeRest.join(' ')}</>}</span></a>
   </nav>
 </header>
+<script is:inline>
+  // The dotted lines under the title's words (global.css, .title-dots). A line holds the whole number of dots that comes
+  // closest to gaps one dot wide, the first at the word's start and the last at its end, counted again when the word's
+  // width changes. `pathLength` makes one step between dots 1 long; the hundredth keeps the last dot on the line.
+  for (const word of document.querySelectorAll('.title-menu a > span')) {
+    word.insertAdjacentHTML('beforeend', '<span class="title-dots" aria-hidden="true"><svg><line x2="100%" y1="50%" y2="50%"/></svg></span>');
+    const svg = word.querySelector('svg');
+    const fit = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (height) svg.firstChild.setAttribute('pathLength', Math.max(1, Math.round(width / (2 * height))) + .01);
+    };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(word);
+  }
+</script>
