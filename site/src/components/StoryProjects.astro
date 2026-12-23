@@ -65,7 +65,7 @@ const labelledBy = [labelId, heading?.slug, shared ? firstTitleId : undefined].f
           <a class="story-row" href={projectHref(project.data.slug, lang)}>
             <span class="story-thumb">
               {photo ? (
-                <Photo class="story-photo" src={photo} alt="" width={72} height={72} fit="cover" widths={[72, 144, 216]} sizes="72px" loading="lazy" />
+                <Photo class="story-photo" src={photo} alt="" width={80} height={80} fit="cover" widths={[80, 160, 240]} sizes="80px" loading="lazy" />
               ) : cutout ? (
                 <Cutout object={cutout} size={56} />
               ) : (

@@ -25,13 +25,15 @@ const ui = uiFor(pageLocation(Astro.url).lang);
   const next = dialog?.querySelector<HTMLButtonElement>('.lightbox-next');
   const count = dialog?.querySelector<HTMLParagraphElement>('.lightbox-count');
   if (dialog && image && prev && next && count) {
-    type Shot = { href: string; alt: string; onPage: HTMLImageElement | null };
+    type Shot = { href: string; alt: string; onPage: HTMLImageElement | null; width: number; height: number };
     let photos: Shot[] = [];
     let index = 0;
 
     const shotOf = (link: HTMLAnchorElement): Shot => {
       const onPage = link.querySelector('img');
-      return { href: link.href, alt: onPage?.alt ?? '', onPage };
+      // A photo cut square on the page gives its whole size on the link.
+      const size = (name: 'width' | 'height') => Number(link.dataset[name] ?? onPage?.getAttribute(name));
+      return { href: link.href, alt: onPage?.alt ?? '', onPage, width: size('width'), height: size('height') };
     };
 
     // The photos a visitor can see, in page order: of a day/night pair only the frame on show, each image once.
@@ -45,13 +47,12 @@ const ui = uiFor(pageLocation(Astro.url).lang);
 
     const show = (to: number) => {
       index = (to + photos.length) % photos.length;
-      const { href, alt, onPage } = photos[index];
+      const { href, alt, onPage, width, height } = photos[index];
       // The count and the photo change together: until the full copy is here, the one already on the page stands in
       // for it, or its blurred preview when that one has not loaded either.
       image.alt = alt;
       image.style.background = onPage?.style.background ?? '';
       if (onPage) {
-        const { width, height } = { width: Number(onPage.getAttribute('width')), height: Number(onPage.getAttribute('height')) };
         image.style.setProperty('--ratio', String(width / height));
         image.style.setProperty('--full', String(Math.min(2400, width)));
       }

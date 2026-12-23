@@ -392,7 +392,7 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
    cover, a photo, a video, the small map) grows with its frame, and a cut-out by itself. `scale` stands apart from
    `transform`, which holds an object's tilt and a cover's crop; the link itself keeps its size, so the pointer
    can't fall off it. */
-.catalogue-image, .story-thumb, .door-cover, .zoomable img, .video-frame, .place-map-open .place-map-svg {
+.catalogue-image, .story-thumb, .door-cover, .main-photo-frame, .zoomable > picture > img, .video-frame, .place-map-open .place-map-svg {
   scale: var(--grow, none); box-shadow: var(--cast, none);
   transition: scale 190ms cubic-bezier(.2,.78,.2,1), box-shadow 190ms cubic-bezier(.2,.78,.2,1);
 }
@@ -439,7 +439,8 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
    resolves to the photo's own proportions and left wide covers sitting in a band. */
 .catalogue-photo { position: relative; padding: 0; overflow: hidden; }
 /* A cover leaves out 5% at each edge: photos of framed work show the frame, and photos of places a rail or a wire
-   along the edge (Alex, 2026-12-10). The longread's row of covers is cut the same way. */
+   along the edge (Alex, 2026-12-10). A project page's main photo and
+   the longread's covers are cut the same way (Alex, 2026-12-22). */
 .catalogue-photo img { position: absolute; inset: 0; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
 .project-circle { display: block; width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--circle-uncertain); box-shadow: var(--shadow-circle); }
 .catalogue-title { margin-top: .5rem; font-size: var(--text-md); font-weight: var(--weight-strong); line-height: var(--leading-snug); }
@@ -518,6 +519,9 @@ html.js .object-field[data-ready="false"] { animation: field-hold 3s; }
 .main-media-placeholder { margin: 0; aspect-ratio: 4 / 3; }
 .main-media-placeholder.video-placeholder { aspect-ratio: 16 / 9; }
 .main-photo a { display: block; cursor: zoom-in; }
+/* The same square as the project's cover (.catalogue-photo). */
+.main-photo-frame { display: block; position: relative; aspect-ratio: 1; overflow: hidden; border-radius: .4rem; }
+.main-photo .main-photo-frame img { position: absolute; inset: 0; height: 100%; object-fit: cover; border-radius: 0; transform: scale(1.11); }
 .project-main-media:empty { display: none; }
 .project-process { margin-top: clamp(3rem, 8vw, 5.5rem); }
 /* The process photos below the texts: whole, each at its own proportions (Alex, 2026-12-10), in rows of one height.
@@ -613,8 +617,8 @@ html:not(.js) .daynight:has(.daynight-night:checked) .daynight-frame-day,
 html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lightbox::backdrop { background: var(--veil-backdrop); }
 /* The box is the full copy's from the start (the script gives its size), so the page's own copy, or its blurred preview,
-   stands in at full size until the file arrives. */
-.lightbox-image { width: min(96vw, 92dvh * var(--ratio), var(--full) * 1px); height: auto; aspect-ratio: var(--ratio); }
+   stands in at full size until the file arrives. A copy cut square lies where it was cut from, over the preview. */
+.lightbox-image { object-fit: contain; width: min(96vw, 92dvh * var(--ratio), var(--full) * 1px); height: auto; aspect-ratio: var(--ratio); }
 .lightbox[open] { transition: opacity 160ms ease; }
 @starting-style { .lightbox[open] { opacity: 0; } }
 .lightbox-close {
@@ -865,7 +869,7 @@ html:has(dialog.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 }
 .story-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: .8rem; align-items: center; padding: .4rem 0; text-decoration: none; }
 .story-thumb { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 4.5rem; aspect-ratio: 1; overflow: hidden; border-radius: .6rem; background: var(--paper-light); }
-.story-thumb .story-photo { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); }
+.story-thumb .story-photo { display: block; width: 100%; height: 100%; object-fit: cover; filter: var(--dim-photos); transform: scale(1.11); }
 .story-thumb .cutout { width: 78%; }
 .story-thumb .project-circle { width: 50%; box-shadow: none; }
 .story-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; overflow-wrap: break-word; }

@@ -60,9 +60,21 @@ export const relatedSizes = tileSizes([
   [0, 'calc(42vw - .84rem)'],
 ]);
 
+/**
+ * A project page's main photo (.main-photo), the same square as the project's cover: half the page from 900px, at most
+ * 40rem, and the whole page less its gutters below that.
+ */
+export const mainPhotoSizes = `(min-width: 900px) calc(min(640px, 50vw) * ${COVER_ZOOM}), calc((100vw - 2rem) * ${COVER_ZOOM})`;
+
 /** The square sizes a cover is cut at, up to the photo's shorter side. */
 export function coverWidths(width: number, height: number): number[] {
   const side = Math.min(width, height);
   const widths = [240, 320, 400, 480, 600, 720].filter((candidate) => candidate <= side);
   return widths.length > 0 ? widths : [side];
+}
+
+/** The square sizes a project's main photo is cut at; a photo too small for the largest also comes at its full side. */
+export function mainPhotoWidths(width: number, height: number): number[] {
+  const largest = Math.min(width, height, 1440);
+  return [...[480, 720, 960, 1200].filter((candidate) => candidate < largest), largest];
 }

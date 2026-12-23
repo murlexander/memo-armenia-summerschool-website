@@ -141,7 +141,7 @@ test('under the pointer every linked picture grows by the same small amount arou
   const pictures: [string, string, string][] = [
     ['', '.object-field[data-ready="true"] a.object-card', '.object-figure'],
     ['found/', 'a.catalogue-tile', '.catalogue-image'],
-    ['found/primer-proekta-1/', '.main-photo a.zoomable', 'img'],
+    ['found/primer-proekta-1/', '.main-photo a.zoomable', '.main-photo-frame'],
     ['found/primer-proekta-1/', '.process-row a.zoomable, .side-photos a.zoomable', 'img'],
     ['found/primer-proekta-5/', '.project-object-link', 'img'],
     ['found/primer-proekta-1/', '.place-map-open', '.place-map-svg'],
@@ -1156,6 +1156,30 @@ test('every project cover on FOUND fills its square', async ({ page }) => {
     return gap > 1 || Math.abs(a.width - a.height) > 1 ? [`${img.getAttribute('src')}: ${gap}`] : [];
   }));
   expect(misfits).toEqual([]);
+});
+
+test('a project’s main photo is the square of its cover, and opens whole', async ({ page }) => {
+  let cropped = 0;
+  for (const slug of ['primer-proekta-1', 'primer-proekta-3', 'primer-proekta-5']) {
+    await page.goto(`${base}found/${slug}/`);
+    const link = page.locator('.main-photo a.zoomable:visible').first();
+    const frame = (await link.locator('.main-photo-frame').boundingBox())!;
+    const photo = (await link.locator('img').boundingBox())!;
+    expect(Math.abs(frame.width - frame.height), slug).toBeLessThan(1);
+    expect(photo.width / frame.width, slug).toBeCloseTo(1.11, 2);
+    expect(photo.height / frame.height, slug).toBeCloseTo(1.11, 2);
+    const whole = await link.evaluate(async (a: HTMLAnchorElement) => {
+      const file = new Image();
+      file.src = a.href;
+      await file.decode();
+      return file.naturalWidth / file.naturalHeight;
+    });
+    if (Math.abs(whole - 1) > 0.05) cropped += 1;
+    await link.click();
+    const open = (await page.locator('.lightbox-image').boundingBox())!;
+    expect(open.width / open.height, slug).toBeCloseTo(whole, 1);
+  }
+  expect(cropped, 'a fixture photo that is not square').toBeGreaterThan(0);
 });
 
 test('the language switch takes the FOUND filter along, and lets it go when it is cleared', async ({ page }) => {

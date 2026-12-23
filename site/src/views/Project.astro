@@ -19,7 +19,7 @@ import YouTube from '../components/YouTube.astro';
 import { getLocalSite, getLongreadStructure, getObjects, getProjects, href, localizeObject, localizeProject, objectAnchor, objectsOfProject, preview, projectObjectStatus, studioHref, type ObjectEntry, type Project } from '../lib/content.ts';
 import { storyOf } from '../lib/longread.ts';
 import { projectDescription } from '../lib/meta-description.ts';
-import { relatedSizes } from '../lib/tile-sizes.ts';
+import { mainPhotoSizes, mainPhotoWidths, relatedSizes } from '../lib/tile-sizes.ts';
 import { mapStrings } from '../lib/map.ts';
 import { uiFor, type Lang } from '../lib/ui.ts';
 
@@ -75,6 +75,13 @@ const main = video?.type === 'youtube' ? undefined : film ? undefined : images[0
 // The piece itself (its video or first photo, or the preview's placeholder) opens the page, left of the facts.
 const hasMedia = video?.type === 'youtube' || Boolean(main) || preview;
 const process = main ? images.slice(1) : images;
+// The main photo is the same square as the project's cover on FOUND (Alex, 2026-12-22), cut from its middle at build time;
+// it opens whole in the full-screen viewer, which reads the whole photo's size from the link.
+const square = (src: ImageMetadata) => {
+  const widths = mainPhotoWidths(src.width, src.height);
+  const side = widths.at(-1);
+  return { width: side, height: side, fit: 'cover', widths, sizes: mainPhotoSizes } as const;
+};
 // Without «where» the right of the texts is empty, so the photos stand there instead of in a row below (Alex,
 // 2026-12-17). JustifiedRows sets them in justified rows: each row's photos share one height and fill the column,
 // and the rows are chosen so the photos end as close as they can to where the texts end (on a phone, rows of a
@@ -150,17 +157,17 @@ const backTo = { lost: { href: href('', lang), label: ui.allObjects }, place: { 
                   <label for={`${day}-night`}>{ui.night}</label>
                 </div>
                 <div class="daynight-frames">
-                  <a class="zoomable daynight-frame daynight-frame-day" href={main.large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
-                    <Photo src={main.src} alt={main.alt} widths={[480, 720, 960, 1080, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" placeholder />
+                  <a class="zoomable daynight-frame daynight-frame-day" href={main.large} data-width={main.src.width} data-height={main.src.height} aria-describedby="lightbox-hint" data-astro-prefetch="false">
+                    <span class="main-photo-frame"><Photo src={main.src} alt={main.alt} {...square(main.src)} loading="eager" placeholder /></span>
                   </a>
-                  <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
-                    <Photo src={main.night.src} alt={main.night.alt} widths={[480, 720, 960, 1080, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" placeholder />
+                  <a class="zoomable daynight-frame daynight-frame-night" href={main.night.large} data-width={main.night.src.width} data-height={main.night.src.height} aria-describedby="lightbox-hint" data-astro-prefetch="false">
+                    <span class="main-photo-frame"><Photo src={main.night.src} alt={main.night.alt} {...square(main.night.src)} placeholder /></span>
                   </a>
                 </div>
               </div>
             ) : (
-              <a class="zoomable" href={main.large} aria-describedby="lightbox-hint" data-astro-prefetch="false">
-                <Photo src={main.src} alt={main.alt} widths={[480, 720, 960, 1080, 1200, 1440]} sizes="(min-width: 900px) min(640px, 50vw), calc(100vw - 2rem)" loading="eager" placeholder />
+              <a class="zoomable" href={main.large} data-width={main.src.width} data-height={main.src.height} aria-describedby="lightbox-hint" data-astro-prefetch="false">
+                <span class="main-photo-frame"><Photo src={main.src} alt={main.alt} {...square(main.src)} loading="eager" placeholder /></span>
               </a>
             )}
             {(main.caption || main.credit) && (
