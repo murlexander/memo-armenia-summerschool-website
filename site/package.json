@@ -19,10 +19,10 @@
     "make-fixture": "node scripts/make-fixture.ts"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.5.0",
-    "@astrojs/mdx": "^8.2.0",
-    "astro": "^7.5.2",
-    "marked": "^18.4.2",
+    "@astrojs/markdown-satteri": "^0.5.1",
+    "@astrojs/mdx": "^8.2.1",
+    "astro": "^7.5.3",
+    "marked": "^18.4.4",
     "satteri": "^0.11.7",
     "sharp": "^0.35.6"
   },
@@ -35,6 +35,7 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
+    "css-select": "^7.0.0",
     "css-what": "^8.1.0"
   }
 }
