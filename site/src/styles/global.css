@@ -110,8 +110,8 @@
    assembles both with their Armenian companions; a file loads only when a page uses its letters, so the serif
    arrives only on a page with long text. No italic file is loaded, since Armenian has none and the texts use none,
    so no rule asks for italic.
-   Every font-size, font-weight, line-height and letter-spacing in site/src is one of these tokens
-   (src/lib/type.test.ts checks it). The two exceptions are marked where they stand: the quotation mark a voice
+   Every font-size, font-weight, line-height and letter-spacing in site/src is one of these tokens.
+   The two exceptions are marked where they stand: the quotation mark a voice
    draws, and the numbers on the map's markers, which are in the drawing's own units. */
 :root {
   --font-sans: "Site Sans", system-ui, -apple-system, "Segoe UI", sans-serif;

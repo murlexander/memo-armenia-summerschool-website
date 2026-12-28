@@ -1,5 +1,4 @@
 // Meta descriptions for share cards: each page's own words, without Markdown syntax.
-// Pure, so the unit tests run in plain Node.
 
 /** A share card shows about this much; a longer first sentence is cut at a word and ends with an ellipsis. */
 const MAX_LENGTH = 200;
@@ -27,7 +26,7 @@ function plainText(source: string): string {
 }
 
 /** The first sentence of a text's first paragraph (its Markdown syntax dropped), at most MAX_LENGTH characters. */
-export function firstSentence(source: string): string {
+function firstSentence(source: string): string {
   const text = plainText(source.trim().split(/\n\s*\n/)[0] ?? '');
   if (!text) return '';
   const cut = sentenceCut(text);
@@ -66,7 +65,7 @@ function shortened(text: string, dot: number): boolean {
 }
 
 /** The first prose paragraph of an MDX source, skipping frontmatter, imports, comments, headings, components and blocks. */
-export function firstParagraph(mdx: string): string {
+function firstParagraph(mdx: string): string {
   const body = mdx.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
   const paragraph: string[] = [];
   // What the scan is inside: a code fence, an import over several lines, an MDX comment, a component's opening tag

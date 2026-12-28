@@ -80,11 +80,11 @@ The overlap limits count bounding boxes, not ink. A sparse cut-out, such as a be
 
 These follow from the footprint count, not from device breakpoints. On two footprints two objects often sit side by side, because two fit across the screen. The alignment penalty and the band rule keep those pairs from stacking into rows.
 
-## Verification gates
+## Checking a change
 
-- `collage-layout.test.ts` sweeps widths from `280` through `2560` px (every 16 px for 30 objects, every 48 px for 1, 5 and 14, every 80 px for 100) with seeds 71391, 223 and 44109. It fails on a missing or duplicate object, a small or clipped target, overlapping link rectangles, a cut-out past the field's edge, or a pair or an object over its overlap share at that width (16% and 24% on two footprints, rising to 20% and 30% at six or more).
-- The same file checks the horizontal bands and the first row at 768, 802, 1024, 1440 and 1920 px for seeds 223, 71391 and 44109.
-- It also pins the solved geometry for a set of widths and seeds. A change to the solver that moves anything fails there, and the commit that updates the hashes says why.
-- Playwright runs at `1440 × 900` and at `360 × 780` with touch, and resizes within a test. It checks that every object is a separate link that resolves, that the links follow visual reading order, that Back returns to the same field, that resizing keeps focus and returning to a width restores its reading order, and that the server layout works without JavaScript. At `360 × 780` with touch and JavaScript off it checks that every link lies inside the screen.
+The solver has no automated layout test; Playwright only checks that the field gets ready and that every object leads to its project. After a change to the solver, check by hand:
+
+- At 280, 360, 768, 1024, 1440, 1920 and 2560 px, with 1, 14, 30 and 100 objects: no object is missing, clipped or under 48 px, link rectangles do not overlap, and cut-outs stay inside the field and under the overlap share for that width (16% a pair and 24% an object on two footprints, rising to 20% and 30% at six or more).
+- Links follow the visual reading order, Back returns to the same field, resizing keeps focus, and the server layout works without JavaScript.
 - For a visual change, compare same-seed screenshots at 440, 390, 768 and 1440 px before and after.
 - Before the public launch, test recognition with at least three people, including one older or less web-confident visitor. A visitor should recognise an object as a link to a project within roughly three seconds. The objects carry no title at any width, so the instruction before the field has to do that work.

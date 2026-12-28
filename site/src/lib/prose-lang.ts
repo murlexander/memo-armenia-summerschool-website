@@ -1,6 +1,6 @@
 // Language of parts (WCAG 3.1.2) for body prose: the longread and a project's Markdown texts mark each run of
 // another script than the page's with its language at build time, using the same langRuns as LangText. Code and
-// text already inside a language mark stay as they are. Pure, so the unit tests run in plain Node.
+// text already inside a language mark stay as they are.
 import type { HastNode, HastPluginDefinition, HastPluginEntry, HastVisitorContext, PluginFactoryContext } from 'satteri';
 import { langRuns, type LangRun } from './lang-runs.ts';
 import { langs, type Lang } from './ui.ts';
@@ -14,7 +14,7 @@ const runNode = (run: LangRun): HastNode => run.lang
   ? { type: 'element', tagName: 'span', properties: { lang: run.lang }, children: [{ type: 'text', value: run.text }] }
   : { type: 'text', value: run.text };
 
-export function langNodes(text: string, lang: Lang): HastNode[] {
+function langNodes(text: string, lang: Lang): HastNode[] {
   const runs = langRuns(text, lang);
   return runs.length === 1 && !runs[0].lang ? [{ type: 'text', value: text }] : runs.map(runNode);
 }
@@ -33,7 +33,7 @@ export function markLangTree<T extends HastNode>(node: T, lang: Lang, skipped = 
 }
 
 /** The language a content file is written in: its name without extension (ru.mdx, en.mdx, hy.mdx). */
-export function langOfFile(fileURL: URL | undefined): Lang | undefined {
+function langOfFile(fileURL: URL | undefined): Lang | undefined {
   const name = fileURL ? decodeURIComponent(fileURL.pathname.split('/').at(-1) ?? '').replace(/\.mdx?$/i, '') : '';
   return langs.find((lang) => lang === name);
 }

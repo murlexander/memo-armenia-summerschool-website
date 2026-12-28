@@ -10,7 +10,7 @@ const COVER_ZOOM = 1.11;
 type TileStep = readonly [minWidth: number, width: string];
 
 /** Steps from 720px up are a tablet's or a computer's; below it a phone's, where a 3× screen takes the 2× file. */
-export function tileSizes(steps: readonly TileStep[]): string {
+function tileSizes(steps: readonly TileStep[]): string {
   if (steps.at(-1)?.[0] !== 0) throw new Error('tileSizes needs a last step from 0');
   const zoomed = (width: string) => `${width.replace(/^calc\(/, '(')} * ${COVER_ZOOM}`;
   return steps.flatMap(([minWidth, width]) => {

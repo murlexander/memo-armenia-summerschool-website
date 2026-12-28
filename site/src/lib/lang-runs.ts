@@ -2,7 +2,7 @@
 // its language, so a screen reader reads Armenian letters with an Armenian voice on a Russian page, and Cyrillic with
 // a Russian one on an Armenian or English page. Digits, punctuation and spaces carry no language of their own and join
 // a neighbouring run; so does Latin, except on an English page, where it is the page's own script and keeps a foreign
-// word from pulling the English around it into its language. Pure, so the unit tests run in plain Node.
+// word from pulling the English around it into its language.
 
 import type { Lang } from './ui.ts';
 

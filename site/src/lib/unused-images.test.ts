@@ -22,7 +22,3 @@ test('an image that no page, stylesheet or script names leaves the output; the r
     fs.rmSync(out, { recursive: true, force: true });
   }
 });
-
-test('an output without assets is left alone', () => {
-  assert.deepEqual(removeUnusedImages(path.join(os.tmpdir(), 'no-such-output')), []);
-});

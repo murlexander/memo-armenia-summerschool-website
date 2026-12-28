@@ -10,13 +10,12 @@
 // quotation go, as they do around «От автора» (quotes.ts): the block draws one mark of its own. A quotation that
 // follows a paragraph of the author's text (no speaker line) gets the block without a caption.
 //
-// The functions work on plain HTML trees (hast) and know nothing of Astro, so the unit tests run in plain Node;
-// `voices` at the end is the plugin astro.config.ts gives the Markdown processor.
+// The functions work on plain HTML trees (hast) and know nothing of Astro; `voices` at the end is the plugin astro.config.ts gives the Markdown processor.
 import type { SatteriProcessorOptions } from '@astrojs/markdown-satteri';
 import { statementEdits } from './quotes.ts';
 
 type HastText = { type: 'text'; value: string };
-export type HastElement = { type: 'element'; tagName: string; properties?: Record<string, unknown> | null; children: HastNode[] };
+type HastElement = { type: 'element'; tagName: string; properties?: Record<string, unknown> | null; children: HastNode[] };
 export type HastNode = HastText | HastElement | { type: string };
 
 /** A speaker line is a name and a few words about the person, never a sentence of the essay. */
@@ -53,7 +52,7 @@ function plainCopy(node: HastNode): HastNode {
  * colon, which the caption drops. A name is what the bold text says up to its first comma, so a line set in bold
  * as a whole («**Гагик, бывший инженер:**») reads like the others. Anything else is not a speaker line.
  */
-export function speakerCaption(paragraph: HastNode | undefined): HastElement | undefined {
+function speakerCaption(paragraph: HastNode | undefined): HastElement | undefined {
   if (!isElement(paragraph, 'p')) return undefined;
   const children = paragraph.children.filter((child, index, all) => !(isBlank(child) && (index === 0 || index === all.length - 1)));
   const lead = children[0];
@@ -77,7 +76,7 @@ export function speakerCaption(paragraph: HastNode | undefined): HastElement | u
  * which marks those are; quotations inside the text keep theirs). A quotation holding anything but elements and
  * text comes back as it is.
  */
-export function unquoted(blockquote: HastElement): HastElement {
+function unquoted(blockquote: HastElement): HastElement {
   if (!isPlain(blockquote)) return blockquote;
   const copy = plainCopy(blockquote) as HastElement;
   const texts: HastText[] = [];
@@ -110,7 +109,7 @@ export function unquoted(blockquote: HastElement): HastElement {
  * caption, when the element above is a speaker line (`captioned`: that line now lives in the block and leaves the
  * text), and the quotation without its outer marks.
  */
-export function voiceBlock(blockquote: HastElement, above: HastNode | undefined): { block: HastElement; captioned: boolean } {
+function voiceBlock(blockquote: HastElement, above: HastNode | undefined): { block: HastElement; captioned: boolean } {
   const caption = speakerCaption(above);
   return { block: element('figure', 'voice', [...(caption ? [caption] : []), unquoted(blockquote)]), captioned: Boolean(caption) };
 }

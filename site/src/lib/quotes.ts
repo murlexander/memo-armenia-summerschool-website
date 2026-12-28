@@ -1,5 +1,4 @@
 // «От автора» is shown without the quotation marks around the whole statement; the texts stay as the team wrote them.
-// Pure, so the unit tests run in plain Node.
 
 const closing: Record<string, string> = { '“': '”', '«': '»', '„': '“' };
 const sentenceEnd = /[.!?…։]$/;

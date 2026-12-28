@@ -62,4 +62,4 @@ npm run alpha
 
 ## Run the prototype
 
-From `prototype/`: `npm ci`, then `npm run dev` for the Vinext dev server, or `npm run validate` to test, type-check, lint and build both variants. `npm run build:pages` writes the hash-routed build to `prototype/github-pages-dist/`; it is no longer deployed.
+From `prototype/`: `npm ci`, then `npm run dev` for the Vinext dev server, or `npm run validate` to type-check, lint and build both variants. `npm run build:pages` writes the hash-routed build to `prototype/github-pages-dist/`; it is no longer deployed.

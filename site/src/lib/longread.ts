@@ -1,9 +1,9 @@
 // The longread's structure, read from its MDX source and the headings Astro rendered from it: which heading each
 // <StoryProjects> block stands under (a project page links back to that story), the page's list of contents, and
-// plural forms for its counts. Pure (no astro:content), so the unit tests run in plain Node.
+// plural forms for its counts.
 
 /** A heading as `render(entry).headings` lists it; `slug` is the id Astro gave it. */
-export type Heading = { depth: number; slug: string; text: string };
+type Heading = { depth: number; slug: string; text: string };
 
 export type StoryBlock = {
   /** The project IDs the block names, in its order. */

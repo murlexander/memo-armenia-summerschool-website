@@ -1,5 +1,4 @@
-// Map of places: projection, marker layout and interface strings. Pure (no astro:content),
-// so the unit tests run in plain Node; PlaceMap.astro reads the content and draws.
+// Map of places: projection, marker layout and interface strings. PlaceMap.astro reads the content and draws.
 import type { MapData, MapPlace } from './schemas.ts';
 import type { Lang } from './ui.ts';
 
@@ -49,7 +48,7 @@ export function reaches(points: Point[], width: number, height: number, margin =
  * Push overlapping markers apart (deterministically) so each stays readable; markers keep close to
  * their true positions, and PlaceMap draws a leader line where one had to move.
  */
-export function spreadMarkers(anchors: Point[], radius: number, bounds: { width: number; height: number }, gap = 3): Point[] {
+function spreadMarkers(anchors: Point[], radius: number, bounds: { width: number; height: number }, gap = 3): Point[] {
   const minDistance = 2 * radius + gap;
   const points = anchors.map((point) => ({ ...point }));
   for (let step = 0; step < 400; step += 1) {
@@ -105,7 +104,7 @@ export function shownPlaces<P extends Pick<MapPlace, 'kind' | 'projectIds'>>(pla
 export const inside = (box: Box, lon: number, lat: number) => lon >= box.west && lon <= box.east && lat >= box.south && lat <= box.north;
 
 /** Where a place outside the frame lies: the main compass direction from the frame's centre and the distance to the frame edge. */
-export function offFrame(frame: Box, lon: number, lat: number): { direction: Direction; km: number } {
+function offFrame(frame: Box, lon: number, lat: number): { direction: Direction; km: number } {
   const midLat = (frame.south + frame.north) / 2;
   const dx = (lon - (frame.west + frame.east) / 2) * metresPerDegreeLon(midLat);
   const dy = (lat - midLat) * metresPerDegreeLat;

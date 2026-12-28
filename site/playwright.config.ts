@@ -3,7 +3,7 @@ import { siteBase } from './src/lib/build-env.ts';
 
 // PW_PORT lets two checkouts (git worktrees) run their suites at the same time.
 const port = Number(process.env.PW_PORT ?? 4329);
-export const basePath = siteBase();
+const basePath = siteBase();
 
 // Smoke tests run against the built site (npm run build first; preview builds use SITE_OUT_DIR).
 export default defineConfig({

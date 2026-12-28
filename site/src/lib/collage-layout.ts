@@ -36,9 +36,9 @@ export type FieldObject = {
 
 /** What the solver and the browser need to lay the field out; the rest of an object is already in the markup. */
 export type FieldGeometry = Pick<FieldObject, 'id' | 'visualWeight' | 'scale' | 'intrinsicSize' | 'visibleAlphaBounds'>;
-export type CollageItem = FieldGeometry;
+type CollageItem = FieldGeometry;
 
-export type CollagePlacement = {
+type CollagePlacement = {
   id: string;
   /** The protected link rectangle. */
   x: number;
@@ -58,7 +58,7 @@ type CollageLayout = {
   placements: CollagePlacement[];
 };
 
-export const MIN_TARGET = 48;
+const MIN_TARGET = 48;
 
 const clamp = (minimum: number, value: number, maximum: number) => Math.min(maximum, Math.max(minimum, value));
 
@@ -71,12 +71,12 @@ function hashKey(state: number, key: string) {
   return hash;
 }
 
-export function randomUnit(seed: number, key: string) {
+function randomUnit(seed: number, key: string) {
   return finishUnit(hashKey((2166136261 ^ seed) >>> 0, key));
 }
 
 /** randomUnit(seed, `${prefix}${index}`), hashing the prefix once for the solver's many candidates. */
-export function seededSequence(seed: number, prefix: string) {
+function seededSequence(seed: number, prefix: string) {
   const state = hashKey((2166136261 ^ seed) >>> 0, prefix);
   return (index: number) => finishUnit(hashKey(state, String(index)));
 }
@@ -142,7 +142,7 @@ function horizontalBandTest(placements: Rect[], capacity: number) {
 }
 
 /** Layout constants shared by the solver, the field and the tests. */
-export function layoutMetrics(containerWidth: number) {
+function layoutMetrics(containerWidth: number) {
   const safeWidth = Math.max(280, containerWidth);
   const gutter = clamp(16, safeWidth * .042, 64);
   const usableWidth = safeWidth - gutter * 2;
@@ -529,7 +529,7 @@ function outerRect(shape: Shape, x: number, y: number): Rect {
 }
 
 /** Visual reading and tab order: row bands from top to bottom, left to right inside each band. */
-export function readingOrder<T extends Pick<CollagePlacement, 'x' | 'y'>>(placements: readonly T[], bandHeight: number): T[] {
+function readingOrder<T extends Pick<CollagePlacement, 'x' | 'y'>>(placements: readonly T[], bandHeight: number): T[] {
   const byTop = [...placements].sort((a, b) => a.y - b.y || a.x - b.x);
   const ordered: T[] = [];
   for (let start = 0; start < byTop.length;) {
@@ -569,7 +569,7 @@ const STORY_EDGE = 8;
  * Which edge of its object the hover story card hangs from. Centred by default; anchored to the
  * object's left or right edge when a centred card would cross the field's edge, which clips it.
  */
-export function storyAlignment(card: { x: number; width: number }, fieldWidth: number): 'start' | 'center' | 'end' {
+function storyAlignment(card: { x: number; width: number }, fieldWidth: number): 'start' | 'center' | 'end' {
   const story = Math.min(STORY_MAX_WIDTH, Math.max(card.width, STORY_MIN_WIDTH));
   const centre = card.x + card.width / 2;
   if (centre - story / 2 < STORY_EDGE) return 'start';
